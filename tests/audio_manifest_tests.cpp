@@ -24,8 +24,8 @@ const audio_sound_definition* find_sound(const audio_manifest& manifest, const s
     return nullptr;
 }
 
-// SDL_mixer picks a stream's decoder by the file's extension, so a file
-// whose contents are another format never plays as music.
+// A file whose contents are another format than its extension says is a
+// mislabelled asset.
 bool contents_match_extension(const std::filesystem::path& path) {
     std::ifstream file(path, std::ios::binary);
     std::string head(12, ' ');
@@ -160,7 +160,7 @@ TEST_CASE("audio manifest parser rejects duplicate ids") {
     CHECK(result.error.find("duplicate") != std::string::npos);
 }
 
-TEST_CASE("audio manifest parser keeps SDL_mixer asset classes explicit") {
+TEST_CASE("audio manifest parser keeps SDL3_mixer asset classes explicit") {
     const audio_manifest_parse_result result = parse_audio_manifest(R"({
       "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, 
       "sounds": [
@@ -233,7 +233,7 @@ TEST_CASE("every file in the manifest is the format its extension says") {
     }
 }
 
-TEST_CASE("every file in the manifest has sound in it: SDL_mixer cannot free an empty one") {
+TEST_CASE("every file in the manifest has sound in it: the engine refuses an empty one") {
     const audio_manifest_parse_result result = load_audio_manifest_from_file(asset_root() + "/" + sounds_path);
     REQUIRE(result.manifest.has_value());
     // A wav's header alone is 44 bytes; a placeholder is a short silence (tooling/audio/make_placeholders.py).

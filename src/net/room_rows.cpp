@@ -8,7 +8,7 @@
 namespace {
 net_motion motion_of(const stdb_motion& m) {
     net_motion motion;
-    motion.mode = static_cast<motion_mode>(std::min<std::uint8_t>(m.mode, static_cast<std::uint8_t>(motion_mode::swing)));
+    motion.mode = motion_mode_from_index(m.mode).value_or(motion_mode::swing);
     motion.position = glm::vec3(m.x, m.y, m.z);
     motion.yaw = m.yaw;
     motion.client_time = m.client_time;
@@ -45,9 +45,7 @@ room_shot shot_of(const stdb_shot_event& event) {
     shot.record.seed = event.seed;
     for (std::size_t i = 0; i < event.snapshot_count; ++i) {
         const stdb_snapshot_entry& entry = event.snapshot[i];
-        const snapshot_kind kind = entry.kind <= static_cast<std::uint8_t>(snapshot_kind::body)
-            ? static_cast<snapshot_kind>(entry.kind)
-            : snapshot_kind::person;
+        const snapshot_kind kind = snapshot_kind_from_index(entry.kind).value_or(snapshot_kind::person);
         shot.record.snapshot.push_back(snapshot_entry{kind, glm::vec3(entry.x, entry.y, entry.z), entry.yaw, entry.shooter, entry.account});
     }
     shot.golfer.hand = setup.hand;
@@ -71,8 +69,7 @@ room_contact contact_of(const stdb_ball_contact& event) {
     contact.index = event.index;
     flight_contact& met = contact.contact;
     met.step = event.step;
-    const snapshot_kind kind = event.kind <= static_cast<std::uint8_t>(snapshot_kind::body)
-        ? static_cast<snapshot_kind>(event.kind) : snapshot_kind::person;
+    const snapshot_kind kind = snapshot_kind_from_index(event.kind).value_or(snapshot_kind::person);
     met.mover = snapshot_entry{kind, glm::vec3(event.x, event.y, event.z), event.yaw, event.shooter, event.account};
     met.time = event.time;
     met.speed_mps = event.speed_mps;
@@ -82,9 +79,8 @@ room_contact contact_of(const stdb_ball_contact& event) {
 
 room_bag bag_of(const stdb_player_bag& row) {
     room_bag bag;
-    bag.place.where = row.place <= static_cast<std::uint8_t>(bag_where::on_ground) ? static_cast<bag_where>(row.place)
-                                                                                  : bag_where::on_back;
-    bag.place.seat = row.seat == static_cast<std::uint8_t>(cart_seat::passenger) ? cart_seat::passenger : cart_seat::driver;
+    bag.place.where = bag_where_from_index(row.place).value_or(bag_where::on_back);
+    bag.place.seat = cart_seat_from_index(row.seat).value_or(cart_seat::driver);
     bag.place.cart_owner = row.cart_owner;
     bag.place.position = glm::vec3(row.x, row.y, row.z);
     bag.place.yaw = row.yaw;
@@ -177,7 +173,7 @@ bool room_rows::apply(const stdb_event& event,
     case STDB_TABLE_BALL: {
         const stdb_ball& b = row.ball;
         if (b.account_id == my_account) { ++state.online.ball_updates; }
-        apply_change(balls_, b.account_id, change, room_ball{b.hole, glm::vec3(b.x, b.y, b.z), b.stroke_count, b.in_cup, static_cast<ball_kind>(b.kind), b.tee_mat});
+        apply_change(balls_, b.account_id, change, room_ball{b.hole, glm::vec3(b.x, b.y, b.z), b.stroke_count, b.in_cup, ball_kind_from_index(b.kind).value_or(ball_kind::practice), b.tee_mat});
         break;
     }
     case STDB_TABLE_PRACTICE_BALL: {

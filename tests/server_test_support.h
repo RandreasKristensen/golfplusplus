@@ -4,6 +4,7 @@
 
 #include "game/content_files.h"
 #include "game/course_loader.h"
+#include "game/settings.h"
 #include "server_content.h"
 
 #include "test_support.h"
@@ -38,6 +39,7 @@ inline content_fixture fixture_content_files() {
     for (const char* folder : {"play", "interface/fonts", "world/props", "world/hub"}) {
         add_content_folder(fixture, asset_root(), folder);
     }
+    fixture.texts[setting_definitions_path] = *read_text_file(std::filesystem::path(asset_root()) / setting_definitions_path);
     add_content_folder(fixture, fixture_root(), courses_path);
     for (const auto& [path, text] : fixture.texts) {
         fixture.files.emplace(path, text);

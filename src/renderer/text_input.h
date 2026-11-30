@@ -1,7 +1,7 @@
 #pragma once
 
 // Single-line text field: pure state + a GL-free draw into the overlay batch.
-// Typed characters come from input_state::text_typed (SDL_TEXTINPUT), which
+// Typed characters come from input_state::text_typed (SDL_EVENT_TEXT_INPUT), which
 // app only enables while a field is active, so typing never triggers game keys.
 
 #include <cstddef>

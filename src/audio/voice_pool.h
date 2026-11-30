@@ -5,26 +5,21 @@
 // carts leaves the rest free for strikes and the menus; a loop gets a channel
 // again when it is heard again. A one-shot sound with no free channel takes
 // the quietest playing one-shot's, if it is louder. The mixer is behind
-// mixer_channels: SDL_mixer in the game (audio_engine.cpp), a fake in tests.
+// mixer_channels: SDL3_mixer tracks in the game (audio_engine.cpp), a fake in tests.
 
 #include "audio/sound_placement.h"
 
-#include <atomic>
 #include <cstddef>
 #include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-struct Mix_Chunk;
-
-// A loop played back at its own rate: the mixer's effect reads `chunk` from
-// `position` (frames) on, stepping `ratio` frames each frame, on the audio
-// thread. voice_pool owns it while the loop holds its channel.
+// A loop played back at its own rate: `ratio` is the frames of the sound read
+// per output frame, which the mixer applies on each mix(). voice_pool owns it
+// while the loop holds its channel.
 struct pitched_loop {
-    const Mix_Chunk* chunk = nullptr;
-    double position = 0.0;
-    std::atomic<float> ratio{1.0f};
+    float ratio = 1.0f;
 };
 
 class mixer_channels {
@@ -32,9 +27,10 @@ public:
     virtual ~mixer_channels() = default;
     virtual bool playing(int channel) const = 0;
     // Starts `sound` on the idle `channel` heard as `mix`: once, or with a
-    // `loop` until halted, reading it. False if it did not start, and then
+    // `loop` until halted, at its ratio. False if it did not start, and then
     // the mixer does not read `loop`.
     virtual bool start(int channel, const std::string& sound, const sound_mix& mix, pitched_loop* loop) = 0;
+    // Moves a playing sound to `mix` (and a loop to its current ratio).
     virtual void mix(int channel, const sound_mix& mix) = 0;
     // Stops `channel`; once it returns the mixer never reads its loop again.
     virtual void halt(int channel) = 0;

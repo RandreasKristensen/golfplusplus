@@ -28,8 +28,16 @@ struct online_config {
 std::optional<online_config> parse_online_config_from_text(const std::string& text);
 
 // Development and self-hosting overrides: a non-empty server or database
-// replaces the file's.
-online_config with_overrides(online_config config,
-                             const std::string& server_uri,
-                             const std::string& database,
-                             bool anonymous);
+// replaces the file's. A server that differs from the file's is untrusted:
+// it connects anonymously (no sign-in token ever reaches it) and must be
+// https:// or wss://, except on this machine (localhost, 127.0.0.1, [::1]),
+// where http:// and ws:// also work. Anything else, or a URI with userinfo,
+// is refused with `error` set.
+struct online_override_result {
+    std::optional<online_config> config;
+    std::string error;
+};
+online_override_result with_overrides(online_config config,
+                                      const std::string& server_uri,
+                                      const std::string& database,
+                                      bool anonymous);

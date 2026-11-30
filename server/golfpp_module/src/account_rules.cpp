@@ -1,6 +1,7 @@
 #include "account_rules.h"
 
 #include "game/json_util.h"
+#include "game/shot_setup.h"
 #include "game/utf8.h"
 
 #include <algorithm>
@@ -156,6 +157,15 @@ const char* login_method_name(const login_method method) {
 
 bool is_guest_login(const std::string& stored_method) {
     return stored_method == login_method_name(login_method::anonymous);
+}
+
+bool golfer_choice_valid(const int hand, const int natural, const int colour, const int colour_max) {
+    return handedness_from_index(hand) && (natural == natural_shape_unset || natural_shape_from_index(natural)) &&
+           colour >= 0 && colour <= colour_max;
+}
+
+bool account_ends_with_session(const bool guest, const std::string& display_name) {
+    return guest || display_name.empty();
 }
 
 login_claims parse_login_claims(const std::string& payload) {

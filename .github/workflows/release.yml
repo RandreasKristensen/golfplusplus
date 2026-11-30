@@ -94,14 +94,15 @@ jobs:
 
       - name: Install build tools (Linux)
         if: matrix.platform == 'linux'
-        # SDL2's development files are only for building it: it loads them
-        # at run time.
+        # SDL3's development files are only for building it: it loads them
+        # at run time (the list is SDL's docs/README-linux.md for Ubuntu 22.04).
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build pkg-config libssl-dev libdbus-1-dev \
             libgl1-mesa-dev libegl1-mesa-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
             libxfixes-dev libxi-dev libxss-dev libxkbcommon-dev libwayland-dev libdecor-0-dev \
-            libdrm-dev libgbm-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev
+            libdrm-dev libgbm-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev \
+            libxtst-dev libibus-1.0-dev libusb-1.0-0-dev libgles2-mesa-dev
 
       - name: Install build tools (macOS)
         if: matrix.platform == 'macos'

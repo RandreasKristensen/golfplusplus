@@ -11,7 +11,7 @@
 
 bool save_screenshot(SDL_Window* window, const std::filesystem::path& path, frame_profile* profile) {
     rgba_image image;
-    SDL_GL_GetDrawableSize(window, &image.width, &image.height);
+    SDL_GetWindowSizeInPixels(window, &image.width, &image.height);
     image.width = std::max(1, image.width);
     image.height = std::max(1, image.height);
     image.pixels.resize(static_cast<std::size_t>(image.width) * static_cast<std::size_t>(image.height) * 4U);

@@ -1,7 +1,9 @@
 #include "doctest.h"
 
 #include "account_rules.h"
+#include "game/net_types.h"
 #include "game/pixel_font_data.h"
+#include "game/shot_snapshot.h"
 
 #include <set>
 #include <string>
@@ -147,6 +149,43 @@ TEST_CASE("other tokens are anonymous, allowed only by config or for the owner")
     config.allow_anonymous = true;
     CHECK(check_login(local, config, false) == login_method::anonymous);
     CHECK(check_login(login_claims{}, config, false) == login_method::anonymous);
+}
+
+TEST_CASE("coded numbers become enums only inside their range") {
+    CHECK(move_kind_from_index(0) == move_kind::walk);
+    CHECK(move_kind_from_index(1) == move_kind::cart);
+    CHECK(!move_kind_from_index(2));
+    CHECK(!move_kind_from_index(-1));
+    CHECK(motion_mode_from_index(0) == motion_mode::idle);
+    CHECK(motion_mode_from_index(5) == motion_mode::swing);
+    CHECK(!motion_mode_from_index(6));
+    CHECK(!motion_mode_from_index(255));
+    CHECK(bag_where_from_index(2) == bag_where::on_ground);
+    CHECK(!bag_where_from_index(3));
+    CHECK(cart_seat_from_index(1) == cart_seat::passenger);
+    CHECK(!cart_seat_from_index(2));
+    CHECK(handedness_from_index(1) == handedness::left);
+    CHECK(!handedness_from_index(2));
+    CHECK(ball_kind_from_index(2) == ball_kind::practice);
+    CHECK(!ball_kind_from_index(3));
+    CHECK(snapshot_kind_from_index(3) == snapshot_kind::body);
+    CHECK(!snapshot_kind_from_index(4));
+}
+
+TEST_CASE("a golfer's settings must name a hand, a natural shape and a colour in range") {
+    CHECK(golfer_choice_valid(0, 1, 0, 8));
+    CHECK(golfer_choice_valid(1, natural_shape_unset, 8, 8));
+    CHECK(!golfer_choice_valid(2, 1, 0, 8));
+    CHECK(!golfer_choice_valid(0, 3, 0, 8));
+    CHECK(!golfer_choice_valid(0, 1, 9, 8));
+    CHECK(!golfer_choice_valid(0, 1, 255, 8));
+}
+
+TEST_CASE("an account ends with its session unless it is named") {
+    CHECK(account_ends_with_session(true, "Ada"));
+    CHECK(account_ends_with_session(true, ""));
+    CHECK(account_ends_with_session(false, ""));
+    CHECK(!account_ends_with_session(false, "Ada"));
 }
 
 TEST_CASE("only anonymous logins are guests") {

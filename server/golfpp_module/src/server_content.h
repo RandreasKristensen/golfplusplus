@@ -42,6 +42,7 @@ struct server_content {
     effect_catalog effects;  // the event effects (game/effect_catalog.h)
     loadout default_loadout;  // fits `items`
     pixel_font_data font;
+    int favourite_colour_max = 0;  // the favourite_colour setting's top value: colours 0..this are valid
     std::optional<hub_definition> hub;
     std::vector<course_definition> courses;  // only courses with a world: a room is one
 };

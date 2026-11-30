@@ -60,13 +60,8 @@ void interact(game_state& state) {
         return;
     case interactable_kind::tee: {
         if (state.place.rules.stations) {
-            const bool again = state.ball && state.ball->tee_mat == near->index;
-            const address_state last = state.address;
             send_motion_now(state);
-            if (tee_up_hub(state, near->index)) {
-                step_up_to_ball(state);
-                if (again) { set_up_as(state, last); }
-            }
+            if (tee_up_hub(state, near->index)) { step_up_to_ball(state); }
         } else if (ball_in_play(state)) {
             state.give_up_prompt = near->index;
         } else {

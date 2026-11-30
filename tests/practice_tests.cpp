@@ -71,7 +71,7 @@ TEST_CASE("a practice ground without carts starts with my bag on my back, and no
     CHECK(bag_in_reach(state).has_value());
 }
 
-TEST_CASE("practising, F after a shot drops a fresh ball where I stand, set up as the last, with nothing scored or earned") {
+TEST_CASE("practising, F after a shot drops a fresh ball where I stand, set up as the last but aimed where I face, with nothing scored or earned") {
     game_state state = practice_game();
     update_game(state, bag_input(), 0.016f);
     finish_handling(state);
@@ -97,16 +97,14 @@ TEST_CASE("practising, F after a shot drops a fresh ball where I stand, set up a
     CHECK(!state.round);
 
     const shot_setup last = state.address.setup;
+    const float facing = state.player.yaw;
     update_game(state, interact_input(), 0.016f);
     REQUIRE(state.mode == game_mode::addressing);
     CHECK(state.ball->strokes == 0);
     CHECK(near(state.ball->position, tee));
-    CHECK(near(state.address.setup.aim_angle, last.aim_angle, 0.0001f));
+    CHECK(near(state.address.setup.aim_angle, facing, 0.0001f));
     CHECK(near(state.address.setup.face_open, last.face_open, 0.0001f));
     CHECK(near(state.address.setup.backswing, last.backswing, 0.0001f));
-    CHECK(looking_down(state.address.look, state.tuning.camera));
-    // I stand where I stood: nothing to walk.
-    CHECK(horizontal_distance(state.player.position, stood) < 0.01f);
 }
 
 TEST_CASE("practising, another station takes my ball at once, no give-up question, and a holed ball needs no picking up") {

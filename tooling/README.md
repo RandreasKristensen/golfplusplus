@@ -13,7 +13,8 @@ local multiplayer server.
 | `audio/make_placeholders.py` | A short silence for each placeholder sound in the manifest that has none yet |
 | `gb.cmd` / `gb.ps1` | Windows release build helper, and local multiplayer testing (see below) |
 | `release/build_release.ps1` | What Windows players download: the installer and the zip; the server package (see below) |
-| `release/build_release.sh`, `release/build_deps.sh` | What macOS and Linux players download: the .dmg and the .tar.gz (see below) |
+| `release/build_release.sh` | What macOS and Linux players download: the .dmg and the .tar.gz (see below) |
+| `release/build_deps.sh` | Builds the release's SDL3, SDL3_mixer and GLM from pinned sources, on every platform |
 | `net/dev.ps1` | The local SpacetimeDB server on demand: start, publish, anonymous logins, stop |
 | `net/check_determinism.ps1` | Golden shots, drives and walks natively and in the server's WASM |
 | `shot_lab/` | Hits the bag through the game's simulation and prints carry, apex, landing and curve (its README) |
@@ -76,7 +77,7 @@ py -3 tooling/audio/make_thunder.py
 ## audio/make_placeholders.py
 Writes a tenth of a second of silence for every placeholder `.wav` in
 `assets/sound/sounds.json` (its description starts "Placeholder") that has no
-samples yet: SDL_mixer cannot free a chunk with none. A new sound's
+samples yet: the game does not load a sound with none. A new sound's
 placeholder is its manifest entry, then this script.
 
 ```
@@ -134,12 +135,22 @@ one for a new database).
 builds `build\dist\golfpp-setup-<version>.exe`, `build\dist\golfpp-<version>.zip`
 and `build\dist\golfpp-server-<version>.zip`, the version being
 `project(VERSION)` in `CMakeLists.txt`. It runs the tests,
-builds the game without a console window in `build\installer`, stages it with
-`cmake --install` (`golf++.exe`, `assets\` and the DLLs it loads, found next
-to the compiler), writes `THIRD_PARTY.txt` next to it (`third_party.py`: the
-data credits and library list in `third_party_header.txt`, then every
-licence, MSYS2's for the native libraries and each linked Rust crate's from
-`cargo metadata`) and compiles `golfpp.iss` with Inno Setup 6. Then it builds
+builds SDL3, SDL3_mixer and GLM into `build\deps` (`build_deps.sh` in MSYS2's
+MINGW64 shell, from the same pinned sources as macOS and Linux, in a short
+work folder under `%TEMP%` because SDL3's build fails under long paths;
+skipped while `build\deps` was built by the same script), builds the game
+without a console window in `build\installer` against them (a fresh configure
+with `build\deps` first in the prefix path, ahead of MSYS2's SDL3), stages it
+with `cmake --install` (`golf++.exe`, `assets\` and the MinGW runtime DLLs it
+loads, found next to the compiler: libgcc, libstdc++ and winpthreads), writes
+`THIRD_PARTY.txt` next to it (`third_party.py`: the data credits and library
+list in `third_party_header.txt`, then every licence, `build\deps`'s for SDL3,
+SDL3_mixer and GLM, MSYS2's for the GCC runtime DLLs, and each linked Rust
+crate's from `cargo metadata`) and compiles `golfpp.iss` with Inno Setup 6.
+SDL3 and SDL3_mixer are static (no SDL DLLs ship); SDL3 is built without
+iconv, so no libiconv (LGPL) ships, and SDL3_mixer decodes MP3, OGG and WAV
+itself. Tests and development builds still use MSYS2's `mingw-w64-x86_64-sdl3`
+and `-sdl3-mixer`. Then it builds
 the server module (`spacetime build`, in a shell of its own so the Emscripten
 environment stays out of the game's build) and zips the server package:
 `golfpp.wasm`, `server/hosting.md` as its `README.md`, `LICENSE.txt` and
@@ -164,13 +175,13 @@ which attaches them to that tag's GitHub release (a draft when there is
 none). Each runs
 
 ```bash
-tooling/release/build_deps.sh build/deps        # SDL2, SDL2_mixer, GLM from pinned sources
+tooling/release/build_deps.sh build/deps        # SDL3, SDL3_mixer, GLM from pinned sources
 tooling/release/build_release.sh build/deps
 ```
 
-`build_deps.sh` builds SDL2 and SDL2_mixer (MP3, OGG and WAV only) as static
-libraries, so players need neither installed, and the GLM headers, each with
-its licence in `build/deps/share/licenses`; on macOS, set
+`build_deps.sh` builds SDL3 (without iconv, on every platform) and SDL3_mixer
+(MP3, OGG and WAV only) as static libraries, so players need neither installed,
+and the GLM headers, each with its licence in `build/deps/share/licenses`; on macOS, set
 `CMAKE_OSX_ARCHITECTURES="arm64;x86_64"` and `CMAKE_OSX_DEPLOYMENT_TARGET=11.0`
 first. `build_release.sh` runs the tests, builds the release in
 `build/installer`, stages it with `cmake --install` and writes

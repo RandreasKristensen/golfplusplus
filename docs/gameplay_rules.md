@@ -240,7 +240,11 @@ in `game/my_balls_rules.cpp`, shared with the server; the same mechanism will
 serve a provisional ball (Rule 18.3) and two balls (Rule 20.1c(3)), not built yet.
 F at a ball in a course cup picks it up immediately. Otherwise, on a course
 and in the hub, F tapped at my ball steps up to address it, at a spare plays it (it
-swaps with my ball in play when that lies at rest). A ball already in a cup,
+swaps with my ball in play when that lies at rest). Address always aims where I
+face; teeing up puts me beside the ball without turning me. Stepping back up to
+the ball I last stepped away from or swung at, with the same club, keeps that
+setup's face, ball position and backswing (`game_state::kept_setup`, one at
+most); a club swap forgets it. A ball already in a cup,
 including a holed spare, lifts on a tap in every place. F held
 (`player.ball_pickup_hold_seconds`) lifts the nearest practice ball or spare
 in reach and, held on, the next one after another hold time, so a cluster

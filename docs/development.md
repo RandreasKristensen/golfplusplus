@@ -131,8 +131,14 @@ The version is `project(VERSION)` in `CMakeLists.txt`. Players' builds set
 and `spacetimedb-sdk` (pinned to the CLI's version), the Emscripten SDK (and its zlib port, which inflates the module's embedded content), the
 crates in `net/client_bridge/Cargo.toml`, SpacetimeAuth, Inno Setup 6 and
 Python for releases, GitHub Actions for the macOS and Linux releases, and the
-pinned SDL2, SDL2_mixer and GLM sources in `tooling/release/build_deps.sh`,
-and numpy, scipy and Pillow for the importer's aerial reading (tooling only).
+pinned SDL3, SDL3_mixer and GLM sources in `tooling/release/build_deps.sh`
+(every release, built without iconv so no libiconv ships), MSYS2's
+`mingw-w64-x86_64-sdl3` and `-sdl3-mixer` (Windows development builds and
+tests only), and numpy, scipy and Pillow for import processing (tooling only).
+For the global course pipeline, the owner also approved Rasterio/GDAL and
+pyosmium (tooling only), and PicoSHA2 (MIT) for shared native/WASM SHA-256
+verification. The implementation plan specifies version locking and licence
+distribution; this approval adds no paid service or local GIS/OSM server.
 The Steamworks SDK is approved but **blocked** until the owner has a Steam
 app id.
 

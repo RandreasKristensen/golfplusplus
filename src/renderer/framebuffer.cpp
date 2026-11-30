@@ -1,6 +1,6 @@
 #include "renderer/framebuffer.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include "renderer/gl_loader.h"
 

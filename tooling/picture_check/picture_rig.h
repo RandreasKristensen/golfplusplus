@@ -22,7 +22,7 @@
 #include "renderer/render_data.h"
 #include "renderer/remote_avatar_batch.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <optional>
 

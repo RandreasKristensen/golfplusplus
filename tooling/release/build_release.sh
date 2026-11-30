@@ -8,7 +8,7 @@
 #
 #   tooling/release/build_release.sh <deps>
 #
-# <deps> is the prefix build_deps.sh built SDL2, SDL2_mixer and GLM into
+# <deps> is the prefix build_deps.sh built SDL3, SDL3_mixer and GLM into
 # (on macOS built for arm64 and x86_64). Runs the tests, builds the release
 # in build/installer, stages it with `cmake --install` and writes
 # THIRD_PARTY.txt (third_party.py). The macOS app is signed ad hoc, not by a

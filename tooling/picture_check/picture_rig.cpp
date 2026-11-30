@@ -21,7 +21,7 @@ bool picture_rig::init(SDL_Window* window, const check_course& course, const gam
     SDL_SetWindowSize(window, window_width_, window_height_);
     int drawable_width = 0;
     int drawable_height = 0;
-    SDL_GL_GetDrawableSize(window, &drawable_width, &drawable_height);
+    SDL_GetWindowSizeInPixels(window, &drawable_width, &drawable_height);
     if (drawable_width != window_width_ || drawable_height != window_height_) {
         return false;
     }

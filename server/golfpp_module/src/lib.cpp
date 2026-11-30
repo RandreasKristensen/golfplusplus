@@ -1420,22 +1420,23 @@ void delete_account(ReducerContext& ctx, const std::uint64_t account_id) {
     ctx.db[player_account_id].delete_by_key(account_id);
 }
 
-// Whether the account signs in as a guest, whose account goes with its connection.
-bool account_is_guest(ReducerContext& ctx, const std::uint64_t account_id) {
+// Whether the account goes with its connection: a guest's, or one that has
+// not claimed a name (account_ends_with_session).
+bool account_goes_with_session(ReducerContext& ctx, const std::uint64_t account_id) {
+    bool guest = false;
     for (const account_login_row& login : ctx.db[account_login_account_id].filter(account_id)) {
-        if (is_guest_login(login.login_method)) {
-            return true;
-        }
+        guest = guest || is_guest_login(login.login_method);
     }
-    return false;
+    const std::optional<player_row> account = ctx.db[player_account_id].find(account_id);
+    return account_ends_with_session(guest, account ? account->display_name : std::string());
 }
 
-// Ends an account's presence as its connection closing does: a guest is
-// deleted; anyone else leaves their room (abandoning the hole in play,
-// freeing a cart seat, keeping completed scores and the booking), loses their
-// session and goes offline.
-void end_presence(ReducerContext& ctx, const std::uint64_t account_id, const bool guest) {
-    if (guest) {
+// Ends an account's presence as its connection closing does: a guest or an
+// unnamed account is deleted (account_goes_with_session); anyone else leaves
+// their room (abandoning the hole in play, freeing a cart seat, keeping
+// completed scores and the booking), loses their session and goes offline.
+void end_presence(ReducerContext& ctx, const std::uint64_t account_id) {
+    if (account_goes_with_session(ctx, account_id)) {
         delete_account(ctx, account_id);
         return;
     }
@@ -1605,7 +1606,7 @@ void knock_out_account(ReducerContext& ctx, const std::uint64_t account_id, cons
         ctx.db[knockout_notice_identity].delete_by_key(live->identity);
         ctx.db[knockout_notice].insert(knockout_notice_row{live->identity, ctx.timestamp});
     }
-    end_presence(ctx, account_id, account_is_guest(ctx, account_id));
+    end_presence(ctx, account_id);
 }
 
 // Starts the dazed effect on `account` at `start_ms` (UTC): its earlier
@@ -1801,7 +1802,7 @@ SPACETIMEDB_CLIENT_DISCONNECTED(client_disconnected, ReducerContext ctx) {
     if (!live || live->identity != ctx.sender() || !(live->connection_id == caller_connection(ctx))) {
         return Ok();  // an older session ending after a newer one took over
     }
-    end_presence(ctx, login->account_id, is_guest_login(login->login_method));
+    end_presence(ctx, login->account_id);
     return Ok();
 }
 
@@ -2177,7 +2178,8 @@ SPACETIMEDB_REDUCER(update_motion,
         return refused(me);
     }
     if (me.member->room_id != expected_room) { return Err(error_not_in_room); }
-    if (mode >= motion_mode_count) {
+    const std::optional<motion_mode> wanted_mode = motion_mode_from_index(mode);
+    if (!wanted_mode) {
         return Err(error_invalid_motion);
     }
     const std::uint64_t account = me.member->account_id;
@@ -2187,7 +2189,7 @@ SPACETIMEDB_REDUCER(update_motion,
         return Err(error_not_in_room);
     }
     move_request request;
-    request.motion = net_motion{static_cast<motion_mode>(mode), glm::vec3(x, y, z), yaw, speed, turn_rate, false, client_time};
+    request.motion = net_motion{*wanted_mode, glm::vec3(x, y, z), yaw, speed, turn_rate, false, client_time};
     request.motion.setup = sent_setup{setup_aim, setup_face_open, setup_ball_position, setup_backswing};
     request.motion.crouched = crouched;
     request.first_step = first_step;
@@ -2195,7 +2197,11 @@ SPACETIMEDB_REDUCER(update_motion,
     request.start = glm::vec3(start_x, start_y, start_z);
     request.runs.reserve(runs.size());
     for (const move_run_row& run : runs) {
-        request.runs.push_back(move_run{move_input{static_cast<move_kind>(run.kind), run.forward, run.side, run.run, run.jump,
+        const std::optional<move_kind> kind = move_kind_from_index(run.kind);
+        if (!kind) {
+            return Err(error_invalid_motion);
+        }
+        request.runs.push_back(move_run{move_input{*kind, run.forward, run.side, run.run, run.jump,
                                                    run.yaw, run.steer, run.paced, run.crouched},
                                         run.steps});
     }
@@ -2757,12 +2763,14 @@ SPACETIMEDB_REDUCER(place_bag, ReducerContext ctx, std::uint64_t expected_room, 
     if (!bag || !mover) {
         return Err(error_not_in_room);
     }
-    if (place > static_cast<std::uint8_t>(bag_where::on_ground) || seat > static_cast<std::uint8_t>(cart_seat::passenger)) {
+    const std::optional<bag_where> wanted_place = bag_where_from_index(place);
+    const std::optional<cart_seat> wanted_seat = cart_seat_from_index(seat);
+    if (!wanted_place || !wanted_seat) {
         return Err(error_invalid_motion);
     }
     const std::uint64_t account = me.member->account_id;
     const std::uint64_t room_id = me.member->room_id;
-    const bag_place to{static_cast<bag_where>(place), static_cast<cart_seat>(seat), cart_owner == account ? 0 : cart_owner,
+    const bag_place to{*wanted_place, *wanted_seat, cart_owner == account ? 0 : cart_owner,
                        glm::vec3(x, y, z), yaw};
     const std::optional<golf_cart_row> onto = bag_cart(ctx, to, account, room_id);
     if (onto && onto->condition != static_cast<std::uint8_t>(cart_condition::upright)) {
@@ -2818,8 +2826,7 @@ SPACETIMEDB_REDUCER(set_golfer, ReducerContext ctx, std::uint8_t hand, std::uint
     if (!me.player) {
         return Err(me.error);
     }
-    if (hand > static_cast<std::uint8_t>(handedness::left) ||
-        (!natural_shape_from_index(natural) && natural != natural_shape_unset)) {
+    if (!golfer_choice_valid(hand, natural, colour, cached_content()->favourite_colour_max)) {
         return Err(error_invalid_config);
     }
     me.player->hand = hand;

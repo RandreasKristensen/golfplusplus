@@ -38,6 +38,14 @@ interaction system. Every place manifest (`course.json`, `hub.json`) carries
 
 - No trademarked course names in player-facing text, store material or file
   names.
+- Course identity lookup belongs in the gitignored
+  `tooling/osm_import/.local/course_identity.json`, never in releases or module
+  data. Preserve mandatory source attribution and ODbL provenance; removing
+  branding is not a claim that a real course cannot be identified.
+- Importer and OSM-assistant inputs must be publicly available at no charge
+  under existing published permissions. Ordinary free registration/tokens and
+  attribution are acceptable; paid access, negotiated permissions, expiring
+  trials and billable overages are not. An unsupported source is skipped.
 - Never remove or hide attribution: OpenStreetMap (ODbL), the Danish Elevation
   Model (Klimadatastyrelsen, CC BY 4.0) and the AWS Terrain Tiles and their
   sources, in the main menu's credits and `THIRD_PARTY.txt`. The

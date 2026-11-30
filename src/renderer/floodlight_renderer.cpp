@@ -1,6 +1,6 @@
 #include "renderer/floodlight_renderer.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <type_traits>
 

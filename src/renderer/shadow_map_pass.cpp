@@ -3,7 +3,7 @@
 #include "renderer/gl_loader.h"
 #include "renderer/shadow_map_fit.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <cmath>
 #include <cstddef>

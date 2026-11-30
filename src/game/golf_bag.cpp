@@ -143,6 +143,7 @@ bool update_club_picker(game_state& state, const game_input& input) {
         if (state.selected_club != state.picker->highlighted) {
             const std::string put_back = state.clubs[state.selected_club].id;
             state.selected_club = state.picker->highlighted;
+            state.kept_setup.reset();
             record_club_taken(state, state.clubs[state.selected_club].id);
             push_audio_event(state, audio_event_type::club_change, bag_position(state));
             start_club_swap(state, put_back);

@@ -10,7 +10,7 @@
 
 #include "check_support.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <filesystem>
 #include <string>

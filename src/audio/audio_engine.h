@@ -1,9 +1,13 @@
 #pragma once
 
-// Plays the sounds in assets/sound/sounds.json through SDL_mixer, those in
-// the world from where they happen (audio/sound_placement.h), on channels
-// shared out by audio/voice_pool.h. Missing files and failed loads are logged
-// once and then ignored, so the game runs without audio.
+// Plays the sounds in assets/sound/sounds.json through SDL3_mixer: one mixer
+// on the default playback device, sounds as MIX_Audio, those in the world
+// from where they happen (audio/sound_placement.h) on tracks shared out by
+// audio/voice_pool.h. Tracks sit in groups by what they are (the world's
+// effects and loops, the ambience), so a later bus can be faded or filtered
+// alone; the underwater filter runs on the whole mix. Missing files and
+// failed loads are logged once and then ignored, so the game runs without
+// audio.
 
 #include "audio/audio_manifest.h"
 #include "audio/sound_placement.h"
@@ -20,8 +24,10 @@
 
 #include <glm/vec3.hpp>
 
-struct Mix_Chunk;
-struct Mix_Music;
+struct MIX_Audio;
+struct MIX_Group;
+struct MIX_Mixer;
+struct MIX_Track;
 
 // A looping sound heard from `position` in the world, at `pitch` times its rate.
 struct loop_request {
@@ -62,52 +68,57 @@ public:
     void shutdown();
 
 private:
-    struct chunk_deleter {
-        void operator()(Mix_Chunk* chunk) const;
+    struct mix_deleter {
+        void operator()(MIX_Mixer* mixer) const;
+        void operator()(MIX_Group* group) const;
+        void operator()(MIX_Track* track) const;
+        void operator()(MIX_Audio* audio) const;
     };
-    struct music_deleter {
-        void operator()(Mix_Music* music) const;
-    };
-    struct loaded_chunk {
-        std::unique_ptr<Mix_Chunk, chunk_deleter> chunk;
+    struct loaded_sound {
+        std::unique_ptr<MIX_Audio, mix_deleter> audio;
         float mix_gain = 0.0f;  // sound_mix_gain
         audio_sound_type type = audio_sound_type::sfx;
         std::optional<sound_spread> spread;
     };
-    struct loaded_music {
-        std::unique_ptr<Mix_Music, music_deleter> music;
-        float mix_gain = 0.0f;  // sound_mix_gain
+    // One of the voice pool's channels: a track, and what it plays now.
+    struct voice_track {
+        std::unique_ptr<MIX_Track, mix_deleter> track;
+        const loaded_sound* sound = nullptr;
+        float placed_gain = 1.0f;  // sound_mix::gain of what it plays
+        const pitched_loop* loop = nullptr;
     };
 
-    // SDL_mixer's channels as voices_ drives them.
-    class sdl_channels final : public mixer_channels {
+    // The mixer's tracks as voices_ drives them.
+    class track_channels final : public mixer_channels {
     public:
-        explicit sdl_channels(const audio_engine& engine) : engine_(engine) {}
+        explicit track_channels(audio_engine& engine) : engine_(engine) {}
         bool playing(int channel) const override;
         bool start(int channel, const std::string& sound, const sound_mix& mix, pitched_loop* loop) override;
         void mix(int channel, const sound_mix& mix) override;
         void halt(int channel) override;
 
     private:
-        const audio_engine& engine_;
+        audio_engine& engine_;
     };
 
-    static void filter_mix(void* filter_data, unsigned char* stream, int length);
-    static void play_pitched(int channel, void* stream, int length, void* loop_data);
     // `sound` heard from `position`, or full and centred with none.
-    sound_mix heard(const loaded_chunk& sound, const std::optional<glm::vec3>& position) const;
+    sound_mix heard(const loaded_sound& sound, const std::optional<glm::vec3>& position) const;
+    // The level a track plays `sound` at: where it is placed, and the player's levels.
+    float track_gain(const loaded_sound& sound, float placed_gain) const;
     void unload_manifest();
     void warn_once(const std::string& key, const std::string& message);
 
     bool initialized_ = false;
-    bool mixer_open_ = false;
-    bool filter_registered_ = false;
-    int mix_channels_ = 0;
-    int filter_sample_rate_ = 0;
-    underwater_filter filter_;  // run on the audio thread
-    std::unordered_map<std::string, loaded_chunk> chunks_;
-    std::unordered_map<std::string, loaded_music> music_;
-    sdl_channels channels_{*this};
+    bool mix_initialized_ = false;  // MIX_Init succeeded, so shutdown pairs it with MIX_Quit
+    underwater_filter filter_;  // run on the mixing thread, configured with the mixer locked
+    std::unique_ptr<MIX_Mixer, mix_deleter> mixer_;
+    std::unique_ptr<MIX_Group, mix_deleter> world_group_;
+    std::unique_ptr<MIX_Group, mix_deleter> ambience_group_;
+    std::unique_ptr<MIX_Track, mix_deleter> ambience_track_;
+    std::vector<voice_track> voice_tracks_;
+    std::unordered_map<std::string, loaded_sound> effects_;
+    std::unordered_map<std::string, loaded_sound> ambiences_;
+    track_channels channels_{*this};
     voice_pool voices_{channels_};
     std::unordered_set<std::string> warned_;
     std::string active_ambience_;

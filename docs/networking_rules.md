@@ -33,7 +33,13 @@ Maincloud-only features, no Steam DRM, no forced relaunch through Steam).
 Offline and online progress never mix: nothing imports, exports or merges
 between them. Progress is keyed by an account, which can have several logins;
 an anonymous login is a guest (`is_guest_login`): deleted on disconnect, and
-it cannot link logins.
+it cannot link logins. A signed-in account that never claimed a name is deleted
+the same way when its session ends (`account_ends_with_session`), so an identity
+that never finished registering starts fresh; a named account is never deleted.
+A server from `--server` or `GOLFPP_SERVER` (`with_overrides`, `src/net/online_config.h`) never
+receives a sign-in: it is always anonymous, `https://`/`wss://` only (plain
+`http://`/`ws://` for loopback), no userinfo; a refused one logs and leaves
+online play off. `online.json`'s own server is trusted.
 
 **Offline and online part in one place.** Every progress change goes through
 `src/game/mode_dispatch.h`; both modes run the same `progress_rules`. Read
@@ -329,7 +335,7 @@ by room and account; position and yaw from the contact, bag on back
 from `player_bag`, colour and hand from `player`; times in server microseconds)
 and a `body_expiry` scheduled row (`expire_body` deletes the body), then ends the
 golfer's presence by `end_presence`, the path `client_disconnected` uses (a guest's
-account is deleted, anyone else leaves the room, loses the session and goes
+or unnamed account is deleted, anyone else leaves the room, loses the session and goes
 offline; completed scores and the booking stay) and writes a Private
 `knockout_notice` row, keyed by the session's identity, which the `my_knockout_notice`
 view shows only to that connection. A body belongs to the world, not the golfer:

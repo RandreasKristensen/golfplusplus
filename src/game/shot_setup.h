@@ -11,6 +11,7 @@
 #include "game/game_tuning.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include <glm/vec3.hpp>
@@ -19,6 +20,12 @@ enum class handedness : std::uint8_t {
     right,
     left
 };
+
+// The hand a coded number (a row, a reducer argument) names, or nullopt.
+inline std::optional<handedness> handedness_from_index(const int index) {
+    return index >= 0 && index <= static_cast<int>(handedness::left) ? std::optional<handedness>(static_cast<handedness>(index))
+                                                                      : std::nullopt;
+}
 
 // +1 for a right-hander, -1 for a left-hander: the side a stance and an
 // open face turn to, mirrored.

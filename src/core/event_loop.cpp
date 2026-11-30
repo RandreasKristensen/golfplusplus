@@ -1,8 +1,8 @@
 #include "core/event_loop.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
-#include <cstdlib>
+#include <cmath>
 
 namespace {
 button_state* button_for_scancode(input_state& input, const SDL_Scancode scancode) {
@@ -77,6 +77,11 @@ button_state* button_for_scancode(input_state& input, const SDL_Scancode scancod
     }
 }
 
+// SDL3 reports pointer positions and motion as floats; the game counts whole pixels.
+int whole(const float value) {
+    return static_cast<int>(std::lround(value));
+}
+
 void set_button(button_state& button, const bool down) {
     if (down && !button.is_down) {
         button.pressed = true;
@@ -93,46 +98,46 @@ input_state poll_events(const input_state& previous) {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         switch (event.type) {
-        case SDL_QUIT:
+        case SDL_EVENT_QUIT:
             input.quit_requested = true;
             break;
-        case SDL_TEXTINPUT:
+        case SDL_EVENT_TEXT_INPUT:
             input.text_typed += event.text.text;
             break;
-        case SDL_MOUSEMOTION:
-            input.mouse_x = event.motion.x;
-            input.mouse_y = event.motion.y;
+        case SDL_EVENT_MOUSE_MOTION:
+            input.mouse_x = whole(event.motion.x);
+            input.mouse_y = whole(event.motion.y);
             input.mouse_dx += event.motion.xrel;
             input.mouse_dy += event.motion.yrel;
             if (input.mouse_right.is_down) {
                 input.right_drag_counts += std::abs(event.motion.xrel) + std::abs(event.motion.yrel);
             }
             break;
-        case SDL_MOUSEWHEEL:
-            input.wheel_steps += wheel_steps_away(event.wheel.y, event.wheel.preciseX, event.wheel.preciseY,
+        case SDL_EVENT_MOUSE_WHEEL:
+            input.wheel_steps += wheel_steps_away(event.wheel.integer_y, event.wheel.x, event.wheel.y,
                                                   event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED);
-            input.wheel_x += event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.preciseX : event.wheel.preciseX;
+            input.wheel_x += event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.x : event.wheel.x;
             break;
-        case SDL_MOUSEBUTTONDOWN:
-        case SDL_MOUSEBUTTONUP:
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
             if (event.button.button == SDL_BUTTON_LEFT) {
-                input.mouse_x = event.button.x;
-                input.mouse_y = event.button.y;
-                set_button(input.mouse_left, event.type == SDL_MOUSEBUTTONDOWN);
+                input.mouse_x = whole(event.button.x);
+                input.mouse_y = whole(event.button.y);
+                set_button(input.mouse_left, event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
             } else if (event.button.button == SDL_BUTTON_RIGHT) {
-                if (event.type == SDL_MOUSEBUTTONDOWN && !input.mouse_right.is_down) {
-                    input.right_drag_counts = 0;
+                if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !input.mouse_right.is_down) {
+                    input.right_drag_counts = 0.0f;
                 }
-                set_button(input.mouse_right, event.type == SDL_MOUSEBUTTONDOWN);
+                set_button(input.mouse_right, event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
             } else if (event.button.button == SDL_BUTTON_MIDDLE) {
-                set_button(input.mouse_middle, event.type == SDL_MOUSEBUTTONDOWN);
+                set_button(input.mouse_middle, event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
             }
             break;
-        case SDL_KEYDOWN:
-        case SDL_KEYUP:
-            if (event.key.repeat == 0) {
-                if (button_state* button = button_for_scancode(input, event.key.keysym.scancode)) {
-                    set_button(*button, event.type == SDL_KEYDOWN);
+        case SDL_EVENT_KEY_DOWN:
+        case SDL_EVENT_KEY_UP:
+            if (!event.key.repeat) {
+                if (button_state* button = button_for_scancode(input, event.key.scancode)) {
+                    set_button(*button, event.type == SDL_EVENT_KEY_DOWN);
                 }
             }
             break;
@@ -143,19 +148,19 @@ input_state poll_events(const input_state& previous) {
     return input;
 }
 
-void set_mouse_captured(const bool captured) {
-    if ((SDL_GetRelativeMouseMode() == SDL_TRUE) == captured) {
+void set_mouse_captured(SDL_Window* window, const bool captured) {
+    if (SDL_GetWindowRelativeMouseMode(window) == captured) {
         return;
     }
-    if (SDL_SetRelativeMouseMode(captured ? SDL_TRUE : SDL_FALSE) != 0) {
-        SDL_Log("SDL_SetRelativeMouseMode failed: %s", SDL_GetError());
+    if (!SDL_SetWindowRelativeMouseMode(window, captured)) {
+        SDL_Log("SDL_SetWindowRelativeMouseMode failed: %s", SDL_GetError());
     }
 }
 
-void set_text_input_enabled(const bool enabled) {
-    if (enabled && !SDL_IsTextInputActive()) {
-        SDL_StartTextInput();
-    } else if (!enabled && SDL_IsTextInputActive()) {
-        SDL_StopTextInput();
+void set_text_input_enabled(SDL_Window* window, const bool enabled) {
+    if (enabled && !SDL_TextInputActive(window)) {
+        SDL_StartTextInput(window);
+    } else if (!enabled && SDL_TextInputActive(window)) {
+        SDL_StopTextInput(window);
     }
 }

@@ -16,8 +16,9 @@ bool same_row(const room_bag& a, const room_bag& b) {
 
 void hold_club(game_state& state, const std::string& club_id) {
     for (std::size_t i = 0; i < state.clubs.size(); ++i) {
-        if (state.clubs[i].id == club_id) {
+        if (state.clubs[i].id == club_id && state.selected_club != i) {
             state.selected_club = i;
+            state.kept_setup.reset();
         }
     }
 }

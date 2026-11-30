@@ -67,7 +67,7 @@ bool renderer::init(SDL_Window* window, const std::string& asset_root, const pic
 
     int screen_width = 0;
     int screen_height = 0;
-    SDL_GL_GetDrawableSize(window_, &screen_width, &screen_height);
+    SDL_GetWindowSizeInPixels(window_, &screen_width, &screen_height);
     const auto path = [&asset_root](const char* name) { return shader_path(asset_root, name); };
     const bool ok = ensure_framebuffer_size(screen_width, screen_height) && lighting_uniforms_.init() &&
         terrain_shader_.load_from_files(path("terrain.vert"), path("terrain.frag")) &&
@@ -183,7 +183,7 @@ void renderer::render(const render_data& data, const text_assets& text) {
 
     int screen_width = 0;
     int screen_height = 0;
-    SDL_GL_GetDrawableSize(window_, &screen_width, &screen_height);
+    SDL_GetWindowSizeInPixels(window_, &screen_width, &screen_height);
     screen_width = std::max(1, screen_width);
     screen_height = std::max(1, screen_height);
     if (!ensure_framebuffer_size(screen_width, screen_height)) {
@@ -275,7 +275,7 @@ void renderer::render_loading_screen(const text_assets& text) {
     }
     int screen_width = 0;
     int screen_height = 0;
-    SDL_GL_GetDrawableSize(window_, &screen_width, &screen_height);
+    SDL_GetWindowSizeInPixels(window_, &screen_width, &screen_height);
     screen_width = std::max(1, screen_width);
     screen_height = std::max(1, screen_height);
     if (!ensure_framebuffer_size(screen_width, screen_height)) {

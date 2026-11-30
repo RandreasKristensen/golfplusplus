@@ -56,6 +56,8 @@ TEST_CASE("the server loads the content it needs and only courses with a world")
     CHECK(loaded.error.empty());
     CHECK(loaded.content->clubs.size() == shipped_content().clubs.size());
     CHECK(loaded.content->font.glyphs.size() > 26U);
+    CHECK(loaded.content->favourite_colour_max ==
+          find_setting(shipped_content().settings, setting_favourite_colour)->max);
     REQUIRE(loaded.content->skills.skills.size() == shipped_content().skills.skills.size());
     CHECK(loaded.content->skills.curves.size() == shipped_content().skills.curves.size());
     REQUIRE(loaded.content->courses.size() == 1U);
@@ -152,6 +154,7 @@ TEST_CASE("content hash: shipped files match the server and game fingerprints") 
     for (const char* folder : simulation_content_folders) {
         add_content_folder(fixture, asset_root(), folder);
     }
+    fixture.texts[setting_definitions_path] = *read_text_file(std::filesystem::path(asset_root()) / setting_definitions_path);
     for (const auto& [path, text] : fixture.texts) {
         fixture.files.emplace(path, text);
     }

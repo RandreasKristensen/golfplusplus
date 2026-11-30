@@ -3,7 +3,7 @@
 #include "renderer/gl_loader.h"
 #include "renderer/scattered_light.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <filesystem>
 

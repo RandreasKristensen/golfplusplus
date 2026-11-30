@@ -15,28 +15,37 @@ option(GOLFPP_NO_CONSOLE "Build golf++ without a console window (Windows)" OFF)
 
 # --- Third-party -------------------------------------------------------------
 
-find_package(SDL2 REQUIRED)
-find_package(OpenGL REQUIRED)
-
-# macOS and Linux releases link SDL2 and SDL2_mixer statically
-# (tooling/release/build_deps.sh), so players need neither installed.
-if (TARGET SDL2::SDL2)
-    set(GOLFPP_SDL2 SDL2::SDL2)
-else()
-    set(GOLFPP_SDL2 SDL2::SDL2-static)
+# MSYS2's SDL3_mixer config looks up its codec libraries (opus, wavpack, ...)
+# by plain name, which CMake only finds under the compiler's prefix.
+get_filename_component(GOLFPP_TOOLCHAIN_BIN "${CMAKE_CXX_COMPILER}" DIRECTORY)
+if (MINGW)
+    list(APPEND CMAKE_PREFIX_PATH "${GOLFPP_TOOLCHAIN_BIN}/..")
 endif()
 
-find_package(SDL2_mixer QUIET)
-if (TARGET SDL2_mixer::SDL2_mixer)
-    set(GOLFPP_SDL2_MIXER SDL2_mixer::SDL2_mixer)
-elseif (TARGET SDL2_mixer::SDL2_mixer-static)
-    set(GOLFPP_SDL2_MIXER SDL2_mixer::SDL2_mixer-static)
-elseif (TARGET SDL2::SDL2_mixer)
-    set(GOLFPP_SDL2_MIXER SDL2::SDL2_mixer)
+find_package(SDL3 REQUIRED)
+find_package(OpenGL REQUIRED)
+
+# Releases link SDL3 and SDL3_mixer statically (tooling/release/build_deps.sh),
+# so players need neither installed; development builds use the system ones.
+if (TARGET SDL3::SDL3)
+    set(GOLFPP_SDL3 SDL3::SDL3)
+elseif (TARGET SDL3::SDL3-static)
+    set(GOLFPP_SDL3 SDL3::SDL3-static)
+else()
+    set(GOLFPP_SDL3 SDL3::SDL3-shared)
+endif()
+
+find_package(SDL3_mixer QUIET)
+if (TARGET SDL3_mixer::SDL3_mixer)
+    set(GOLFPP_SDL3_MIXER SDL3_mixer::SDL3_mixer)
+elseif (TARGET SDL3_mixer::SDL3_mixer-static)
+    set(GOLFPP_SDL3_MIXER SDL3_mixer::SDL3_mixer-static)
+elseif (TARGET SDL3_mixer::SDL3_mixer-shared)
+    set(GOLFPP_SDL3_MIXER SDL3_mixer::SDL3_mixer-shared)
 else()
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(SDL2_MIXER REQUIRED IMPORTED_TARGET SDL2_mixer)
-    set(GOLFPP_SDL2_MIXER PkgConfig::SDL2_MIXER)
+    pkg_check_modules(SDL3_MIXER REQUIRED IMPORTED_TARGET sdl3-mixer)
+    set(GOLFPP_SDL3_MIXER PkgConfig::SDL3_MIXER)
 endif()
 
 find_package(glm CONFIG REQUIRED)
@@ -504,8 +513,8 @@ target_compile_definitions(golfpp PRIVATE SDL_MAIN_HANDLED)
 target_link_libraries(golfpp PRIVATE
     golfpp-app-logic
     golfpp-warnings
-    ${GOLFPP_SDL2}
-    ${GOLFPP_SDL2_MIXER}
+    ${GOLFPP_SDL3}
+    ${GOLFPP_SDL3_MIXER}
     OpenGL::GL
 )
 if (WIN32)
@@ -561,7 +570,7 @@ add_executable(golfpp-preview-prop EXCLUDE_FROM_ALL
     tooling/art/preview_prop/preview_prop_main.cpp
     src/core/window.cpp src/core/screenshot.cpp ${GOLFPP_GL_SOURCES})
 target_compile_definitions(golfpp-preview-prop PRIVATE SDL_MAIN_HANDLED GOLFPP_ASSETS_DIR="${GOLFPP_ASSETS_DIR}")
-target_link_libraries(golfpp-preview-prop PRIVATE golfpp-app-logic golfpp-warnings ${GOLFPP_SDL2} OpenGL::GL)
+target_link_libraries(golfpp-preview-prop PRIVATE golfpp-app-logic golfpp-warnings ${GOLFPP_SDL3} OpenGL::GL)
 
 # Rendered checks of the picture through the same GL renderer (tooling/picture_check).
 add_executable(golfpp-picture-check EXCLUDE_FROM_ALL
@@ -588,7 +597,7 @@ add_executable(golfpp-picture-check EXCLUDE_FROM_ALL
     src/core/window.cpp ${GOLFPP_GL_SOURCES})
 target_compile_definitions(golfpp-picture-check PRIVATE SDL_MAIN_HANDLED GOLFPP_ASSETS_DIR="${GOLFPP_ASSETS_DIR}"
     GOLFPP_BUILD_DIR="${CMAKE_BINARY_DIR}")
-target_link_libraries(golfpp-picture-check PRIVATE golfpp-app-logic golfpp-warnings ${GOLFPP_SDL2} OpenGL::GL)
+target_link_libraries(golfpp-picture-check PRIVATE golfpp-app-logic golfpp-warnings ${GOLFPP_SDL3} OpenGL::GL)
 
 if (GOLFPP_NET)
     # A headless client that checks a running server (tooling/net/online_check).
@@ -612,12 +621,11 @@ if (APPLE)
     install(DIRECTORY assets DESTINATION golf++.app/Contents/Resources)
 elseif (WIN32)
     # The DLLs are whichever the exe loads from outside Windows, found at
-    # install time next to the compiler (MinGW's runtime, SDL2, SDL2_mixer
-    # and its codecs).
+    # install time next to the compiler: MinGW's runtime (a release links SDL
+    # statically; a development build with MSYS2's SDL3 also gets its DLLs).
     if (POLICY CMP0207)
         cmake_policy(SET CMP0207 NEW)  # match the DLLs' paths with forward slashes
     endif()
-    get_filename_component(GOLFPP_TOOLCHAIN_BIN "${CMAKE_CXX_COMPILER}" DIRECTORY)
     install(TARGETS golfpp RUNTIME_DEPENDENCY_SET golfpp-runtime RUNTIME DESTINATION .)
     install(RUNTIME_DEPENDENCY_SET golfpp-runtime
         DIRECTORIES "${GOLFPP_TOOLCHAIN_BIN}"

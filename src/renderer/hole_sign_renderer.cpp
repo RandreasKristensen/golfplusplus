@@ -1,6 +1,6 @@
 #include "renderer/hole_sign_renderer.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <cstddef>
 #include <type_traits>

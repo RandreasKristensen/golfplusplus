@@ -5,7 +5,7 @@
 // top of it, then the TV pass to the window (all always on). A still frame
 // keeps the last recording and plays the tape over it. Owns GL storage accounting and delayed frame timings.
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <cstdint>
 #include <string>

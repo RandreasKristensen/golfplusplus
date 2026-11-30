@@ -1,11 +1,12 @@
 """Writes THIRD_PARTY.txt, shipped next to the game: the data credits
 (third_party_header.txt), the list of libraries, then the licence of every
 library the game ships or compiles in on that platform: the native ones from
-a licence folder laid out as <licenses>/<package> (MSYS2's share/licenses on
-Windows, build_deps.sh's on macOS and Linux), and every Rust crate linked
-into the online client, from `cargo metadata`.
+licence folders laid out as <licenses>/<package> (build_deps.sh's
+share/licenses on every platform, plus MSYS2's on Windows for the compiler
+runtime DLLs), and every Rust crate linked into the online client, from
+`cargo metadata`.
 
-    python third_party.py --platform windows|macos|linux --licenses <dir> --out <file>
+    python third_party.py --platform windows|macos|linux --licenses <dir>... --out <file>
 """
 
 import argparse
@@ -30,15 +31,10 @@ ALL = ("windows", "macos", "linux")
 # (shown name, licence folder, licence in short, platforms) for every native
 # library the game ships as a DLL or compiles in.
 NATIVE_PACKAGES = [
-    ("SDL2", "SDL2", "zlib licence", ALL),
-    ("SDL2_mixer", "SDL2_mixer", "zlib licence; on macOS and Linux with minimp3 (CC0) and stb_vorbis (MIT or public domain)", ALL),
-    ("mpg123 (libmpg123)", "mpg123", "LGPL 2.1; source at https://www.mpg123.de", ("windows",)),
-    ("Opus", "opus", "BSD 3-clause", ("windows",)),
-    ("opusfile", "opusfile", "BSD 3-clause", ("windows",)),
-    ("Ogg", "libogg", "BSD 3-clause", ("windows",)),
-    ("libmodplug", "libmodplug", "public domain", ("windows",)),
-    ("GCC runtime (libgcc, libstdc++)", "gcc-libs", "GPL 3 with the GCC Runtime Library Exception", ("windows",)),
-    ("MinGW-w64 winpthreads", "libwinpthread", "MIT and others (see its licence)", ("windows",)),
+    ("SDL3", "SDL3", "zlib licence; with hidapi and yuv2rgb (BSD 3-clause)", ALL),
+    ("SDL3_mixer", "SDL3_mixer", "zlib licence; with dr_mp3 (public domain or MIT-0) and stb_vorbis (MIT or public domain)", ALL),
+    ("GCC runtime (libgcc, libstdc++)", "libgcc", "GPL 3 with the GCC Runtime Library Exception", ("windows",)),
+    ("MinGW-w64 winpthreads", "libwinpthread", "MIT and BSD 3-clause (see its licence)", ("windows",)),
     ("GLM", "glm", "MIT (or the Happy Bunny licence)", ALL),
 ]
 # Listed after the native libraries on every platform.
@@ -50,8 +46,9 @@ COMMON_LISTING = """\
   compiled into the server; its text is the SpacetimeDB licence with the
   Rust crates below."""
 WINDOWS_NOTE = """\
-The DLLs next to golf++.exe are the unchanged libraries; replacing one with
-another build of the same library works as long as it is compatible."""
+The DLLs next to golf++.exe (the GCC runtime and winpthreads) are the unchanged
+libraries; replacing one with another build of the same library works as long
+as it is compatible."""
 
 LICENCE_FILE = re.compile(r"^(licen[cs]e|copying|notice|unlicense)", re.IGNORECASE)
 RULE = "=" * 78
@@ -71,13 +68,16 @@ def library_listing(platform):
     return listing + "\n\n" + WINDOWS_NOTE if platform == "windows" else listing
 
 
-def native_sections(platform, licenses_dir):
+def native_sections(platform, licenses_dirs):
     sections = []
     for name, folder, _, _ in native_packages(platform):
-        directory = licenses_dir / folder
-        files = sorted(p for p in directory.glob("*") if p.is_file()) if directory.is_dir() else []
-        if not files:
-            sys.exit(f"no licence for {name} in {directory}")
+        for licenses_dir in licenses_dirs:
+            directory = licenses_dir / folder
+            files = sorted(p for p in directory.glob("*") if p.is_file()) if directory.is_dir() else []
+            if files:
+                break
+        else:
+            sys.exit(f"no licence for {name} in {', '.join(str(d / folder) for d in licenses_dirs)}")
         for path in files:
             sections.append((f"{name} ({path.name})", read_text(path)))
     sections.append(("JSON for Modern C++", read_text(RELEASE_DIR / "licenses" / "nlohmann_json.txt")))
@@ -139,7 +139,8 @@ def rust_sections(rust_target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--platform", required=True, choices=sorted(RUST_TARGETS))
-    parser.add_argument("--licenses", required=True, type=pathlib.Path, help="the native libraries' licence folder")
+    parser.add_argument("--licenses", required=True, nargs="+", type=pathlib.Path,
+                        help="the native libraries' licence folders, searched in order")
     parser.add_argument("--out", required=True, type=pathlib.Path)
     args = parser.parse_args()
 

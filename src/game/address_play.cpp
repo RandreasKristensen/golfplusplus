@@ -207,6 +207,7 @@ void start_swing(game_state& state) {
     address.setup.shot_at = shot_unix_ms(state);
     address.swing_elapsed = swing_tempo_for(*club_in_hand(state), state.tuning.swing).back_seconds;
     address.answer.reset();
+    state.kept_setup = address.setup;
     push_audio_event(state, audio_event_type::swing_start, state.ball->position);
     // Online the server hears where I stand (others see my club go back
     // from then, and it checks I am beside the ball), then my setup.
@@ -229,26 +230,16 @@ void step_up_to_ball(game_state& state) {
     address_state address;
     address.setup = stock_setup(*club, lie_at(state.area, ball), ball, state.player.yaw, state.hand,
                                 natural_face_bias(*club, my_golfer(state).natural, state.tuning.golfer), state.tuning.setup);
+    if (const std::optional<shot_setup>& kept = state.kept_setup;
+        kept && kept->club_id == club->id && kept->ball_start == ball) {
+        address.setup.face_open = kept->face_open;
+        address.setup.ball_position = kept->ball_position;
+        address.setup.backswing = kept->backswing;
+        address.setup = clamped_setup(address.setup, setup_limits_for(*club, state.tuning.setup));
+    }
     address.look = target_look(state.tuning.camera);
     state.address = address;
     state.mode = game_mode::addressing;
-    stand_to_setup(state, nullptr);
-    refresh_shot_preview(state);
-}
-
-void set_up_as(game_state& state, const address_state& last) {
-    const club_definition* club = club_in_hand(state);
-    address_state& address = state.address;
-    if (club == nullptr || state.mode != game_mode::addressing || last.setup.club_id != address.setup.club_id) {
-        return;
-    }
-    shot_setup setup = address.setup;
-    setup.aim_angle = last.setup.aim_angle;
-    setup.face_open = last.setup.face_open;
-    setup.ball_position = last.setup.ball_position;
-    setup.backswing = last.setup.backswing;
-    address.setup = clamped_setup(setup, setup_limits_for(*club, state.tuning.setup));
-    address.look = last.look;
     stand_to_setup(state, nullptr);
     refresh_shot_preview(state);
 }

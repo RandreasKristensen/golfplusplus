@@ -6,7 +6,8 @@ Entry points for finding the code relevant to a task. Paths are relative to the 
 |---|---|
 | Frame loop, saving, audio dispatch | `src/core/app.cpp` |
 | Sound in the world: where each is heard from, how far it carries | `src/audio/sound_placement.h`, `src/game/world_sounds.h`; each sound's `reference_distance` and `max_distance` (or `placed: false`) in `assets/sound/sounds.json` |
-| Who holds the mixer's channels: loops' share, one-shot priority | `src/audio/voice_pool.h`; `voices` in `assets/sound/sounds.json` |
+| Who holds the mixer's tracks: loops' share, one-shot priority | `src/audio/voice_pool.h`; `voices` in `assets/sound/sounds.json` |
+| The SDL3_mixer engine: one mixer, tracks in groups (world, ambience), the underwater filter on the whole mix | `src/audio/audio_engine.h`, `src/audio/underwater_filter.h`; `underwater` in `assets/sound/sounds.json` |
 | Keys → game actions | `src/core/key_bindings.cpp` |
 | Physical hub tee book, bus and authoritative travel/preparation | `src/core/tee_book.h` (rows and booking), `src/core/tee_book_list.h` (the counts' list request: unknown/updating/old, timeout, retry), `src/core/tee_book_text.cpp`, `src/core/app_hub.cpp`, `src/game/hub_flow.h`, `src/game/hub_scene.h`, tee times in `src/game/tee_times.h`; the course cards (`startup_course_option` in `src/core/startup_flow.h`, the `course_book` screen in `src/renderer/menu_overlay.h`); models drawn by `tooling/practice_ground/make_hub_props.py`, photographed by `tooling/art/preview_prop/`; board text in `prop_boards` (`src/renderer/hole_sign_batch.h`), refreshed in `src/core/app_scene.cpp` (`prop_board_labels`: clocks from `place_clock_text` in `src/core/vcr_frame.h`, distance boards, departure rows); the hub's built things placed from `hub.json` by `place_hub_scene` (`hub_models` in `src/game/model_kinds.h`), its tee strips and floodlights in `build_hub_area`; travel fade in `src/core/tape_tracking.h` |
 | Menus (new screens go here) | `src/core/startup_flow.h`, `src/core/online_menus.h`; drawn by `src/renderer/menu_overlay.h` |
@@ -97,7 +98,7 @@ Entry points for finding the code relevant to a task. Paths are relative to the 
 | Shots, driving, walking and flights with contacts natively vs in WASM | `tooling/net/check_determinism.ps1` |
 | Disposable local SDK/database lifecycle (six headless clients, real walking, UTC booking/bus/dap/start) | `tooling/net/online_check/README.md`, `check_runtime.h`, `booking_checks.cpp`, `social_checks.cpp`, `round_checks.cpp` in that folder |
 | What real golf measures, with sources; what each club does | `tests/fixtures/reference/` (the oracle tests check against); `tooling/shot_lab/` |
-| What players download | `tooling/release/build_release.ps1` (Windows, the server package), `build_release.sh` and `build_deps.sh` (macOS, Linux; run by `.github/workflows/release.yml`), the `install` rules in `CMakeLists.txt` |
+| What players download | `tooling/release/build_release.ps1` (Windows, the server package), `build_release.sh` (macOS, Linux; run by `.github/workflows/release.yml`), `build_deps.sh` (SDL3, SDL3_mixer, GLM for every release), the `install` rules in `CMakeLists.txt` |
 
 ## Shared helpers and coordinates
 

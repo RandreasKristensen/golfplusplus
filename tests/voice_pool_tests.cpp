@@ -16,7 +16,7 @@
 #include <glm/vec3.hpp>
 
 namespace {
-// The mixer's channels as SDL_mixer keeps them: a halted channel's loop is
+// The mixer's channels as SDL3_mixer's tracks keep them: a halted channel's loop is
 // never read again; a one-shot plays until finish_one_shots.
 class fake_mixer final : public mixer_channels {
 public:
@@ -70,7 +70,7 @@ public:
         for (const channel& playing : channels_) {
             if (playing.loop != nullptr) {
                 REQUIRE(pool.holds(playing.loop));
-                CHECK(playing.loop->ratio.load() > 0.0f);
+                CHECK(playing.loop->ratio > 0.0f);
             }
         }
     }
@@ -195,7 +195,7 @@ TEST_CASE("an audible motor keeps its channel and follows its cart's place and p
     CHECK(near(playing[0]->mix.pan, moved.mix.pan));
     CHECK(moved.mix.gain < 0.5f);
     CHECK(std::abs(moved.mix.pan) > 0.9f);
-    CHECK(near(playing[0]->loop->ratio.load(), 1.6f));
+    CHECK(near(playing[0]->loop->ratio, 1.6f));
     audio.mixer.check_reads(audio.pool);
 }
 

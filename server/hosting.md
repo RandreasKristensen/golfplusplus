@@ -109,20 +109,27 @@ spacetime sql golfpp "SELECT auth_issuer, auth_audience, allow_anonymous FROM se
 
 Any of these:
 
-- **Command line**: `golf++ --server http://<host>:3000 --db golfpp`, plus
-  `--anonymous` to connect without signing in. A Windows shortcut can carry them
-  (Properties, Target); on macOS, `open -a golf++ --args --server …`.
-- **Environment**: `GOLFPP_SERVER` and `GOLFPP_DB` (with `--anonymous` as above).
+- **Command line**: `golf++ --server https://<host> --db golfpp`. A Windows
+  shortcut can carry them (Properties, Target); on macOS,
+  `open -a golf++ --args --server …`.
+- **Environment**: `GOLFPP_SERVER` and `GOLFPP_DB`.
 - **The game's settings file**: `assets/play/online.json` next to the game
   (on macOS, in `golf++.app/Contents/Resources`):
   `server_uri`, `database`, and the sign-in provider (step 6). Every launch then
   uses your server.
 
-`<host>` is `localhost` on the same PC, else the server's address. For players
-on other PCs, let port 3000 through the server's firewall (and forward it on
-the router for players outside your network). The connection is plain HTTP:
-unencrypted, so keep it to people and networks you trust, or put the server
-behind a proxy that adds TLS and use `https://`.
+A server given on the command line or in the environment always connects
+anonymously, so a shortcut or launcher can never send a player's sign-in to a
+server they did not choose, and it must be `https://` or `wss://` unless it is
+this PC (`localhost`, `127.0.0.1`). Plain `http://` to another PC, or signing
+in to your server, needs the settings file.
+
+`<host>` is `localhost` on the same PC, else the server's address. **Do not
+forward port 3000 to the internet.** It is SpacetimeDB's whole HTTP API, not
+only the game's: anyone who reaches it can call any of it. Keep the server on
+your own network (LAN), give remote players a VPN into it, or put it behind a
+reverse proxy that adds TLS (`https://`) and passes on only what the game
+needs. Plain HTTP is also unencrypted: on a LAN or VPN only.
 
 An anonymous player is a guest: a new account on every launch, deleted with
 its name, scores and skills when the game disconnects, as nothing is stored

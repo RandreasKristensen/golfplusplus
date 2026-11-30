@@ -2,6 +2,7 @@
 
 #include "game/course_session.h"
 #include "game/game_state.h"
+#include "game/golf_bag.h"
 #include "game/mode_dispatch.h"
 #include "game/progression.h"
 #include "game/swing.h"
@@ -336,6 +337,65 @@ TEST_CASE("cancel returns shot setup to walking") {
 
     CHECK(state.mode == game_mode::walking);
     CHECK(!state.address.swing_elapsed.has_value());
+}
+
+TEST_CASE("teeing up leaves me facing where I faced, not lined up with the hole") {
+    game_state state = started_game(fixture_hub_course());
+    state.player.yaw = wrap_angle(yaw_towards(state.holes.front().tee_position, state.holes.front().pin_position) + 1.0f);
+    const float facing = state.player.yaw;
+
+    REQUIRE(tee_up(state, 0, false));
+
+    CHECK(state.player.yaw == facing);
+    enter_addressing(state);
+    CHECK(near(state.address.setup.aim_angle, facing, 0.0001f));
+}
+
+TEST_CASE("stepping back up to my ball keeps the setup I left, aimed where I face; a club swap forgets it") {
+    game_state state = started_hole();
+    enter_addressing(state);
+    const club_definition& club = state.clubs[state.selected_club];
+    const setup_limits limits = setup_limits_for(club, state.tuning.setup);
+    shot_setup flop = state.address.setup;
+    flop.face_open = limits.face_open_max;
+    flop.ball_position = limits.ball_position_max;
+    flop.backswing = limits.backswing_min;
+    state.address.setup = flop;
+    game_input cancel;
+    cancel.cancel = true;
+    update_game(state, cancel, 0.016f);
+    REQUIRE(state.mode == game_mode::walking);
+
+    // Off reading the green and back, facing another way.
+    state.player.yaw = wrap_angle(state.player.yaw + 1.0f);
+    const float facing = state.player.yaw;
+    enter_addressing(state);
+    REQUIRE(state.mode == game_mode::addressing);
+    CHECK(state.address.setup.face_open == flop.face_open);
+    CHECK(state.address.setup.ball_position == flop.ball_position);
+    CHECK(state.address.setup.backswing == flop.backswing);
+    CHECK(near(state.address.setup.aim_angle, facing, 0.0001f));
+
+    // Another ball, even with the same club, starts from stock.
+    update_game(state, cancel, 0.016f);
+    state.kept_setup->ball_start += glm::vec3(1.0f, 0.0f, 0.0f);
+    enter_addressing(state);
+    CHECK(state.address.setup.face_open == 0.0f);
+    CHECK(state.address.setup.backswing == club.spec.stock_backswing);
+
+    // A club taken from the bag forgets it.
+    state.address.setup = flop;
+    update_game(state, cancel, 0.016f);
+    REQUIRE(state.kept_setup.has_value());
+    state.player.position = bag_position(state) - yaw_direction(state.cart.pose.yaw) * 0.5f;
+    open_club_picker(state);
+    REQUIRE(state.picker.has_value());
+    game_input choose;
+    choose.picker_steps = state.selected_club == 0 ? -1 : 1;
+    update_game(state, choose, 0.02f);
+    update_game(state, interact_input(), 0.02f);
+    CHECK(state.clubs[state.selected_club].id != club.id);
+    CHECK(!state.kept_setup.has_value());
 }
 
 TEST_CASE("hitting launches the ball, counts a stroke and awards swing xp once") {

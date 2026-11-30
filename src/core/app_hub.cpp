@@ -8,7 +8,7 @@
 #include "game/online_play.h"
 #include "game/text_ids.h"
 #include "audio/sound_ids.h"
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <algorithm>
 
 bool app::arrive_at_place(const std::string& place_id) {
@@ -45,12 +45,12 @@ void app::update_hub_menu(const float dt, frame_profile* profile) {
             SDL_Log("Offline destination failed to load"); return_to_menu();
         }
     }
-    set_mouse_captured(false);
+    set_mouse_captured(window_.sdl_window(), false);
     int width = 1, height = 1;
     SDL_GetWindowSize(window_.sdl_window(), &width, &height);
     const glm::vec2 point = mouse_clip_position(input_, width, height);
     menu_pointer pointer;
-    if (input_.mouse_dx || input_.mouse_dy) { pointer.hover = point; }
+    if (input_.mouse_dx != 0.0f || input_.mouse_dy != 0.0f) { pointer.hover = point; }
     if (input_.mouse_left.pressed) { pointer.click = point; }
     const auto sounds = update_tee_book(tee_book_, game_, catalog_, input_, pointer, online_status().reducer_failures);
     for (const auto sound : sounds) {

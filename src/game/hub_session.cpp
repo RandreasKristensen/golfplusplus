@@ -50,7 +50,6 @@ bool tee_up_hub(game_state& state, const std::size_t mat) {
         state.tuning.scale.ball_physics_radius_meters), 0, ball_place::teed, ball_kind::practice, mat});
     state.player.position = tee_stance_position(state.area, state.ball->position, spot.aim,
         state.tuning.player.ball_stand_off_distance);
-    state.player.yaw = yaw_towards(state.ball->position, spot.aim);
     state.look.pitch = 0;
     return true;
 }

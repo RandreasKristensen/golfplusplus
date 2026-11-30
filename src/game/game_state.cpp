@@ -175,6 +175,7 @@ void begin_play(game_state& state, const game_input& input, const float dt, fram
         return;
     }
     if (input.cancel && state.mode == game_mode::addressing && !state.address.swing_elapsed && !state.address.meter_elapsed) {
+        state.kept_setup = state.address.setup;
         state.mode = game_mode::walking;
         return;
     }

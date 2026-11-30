@@ -78,8 +78,8 @@ void voice_pool::set_loops(const std::vector<loop_sound>& loops) {
         const float pitch = std::isfinite(loop->pitch) && loop->pitch > 0.0f ? loop->pitch : 1.0f;
         const auto held = loops_.find(loop->key);
         if (held != loops_.end()) {
+            held->second.pitch->ratio = pitch;
             mixer_.mix(held->second.channel, loop->mix);
-            held->second.pitch->ratio.store(pitch);
             continue;
         }
         const int channel = idle_channel();
@@ -87,7 +87,7 @@ void voice_pool::set_loops(const std::vector<loop_sound>& loops) {
             break;
         }
         auto state = std::make_unique<pitched_loop>();
-        state->ratio.store(pitch);
+        state->ratio = pitch;
         if (!mixer_.start(channel, loop->sound, loop->mix, state.get())) {
             continue;
         }

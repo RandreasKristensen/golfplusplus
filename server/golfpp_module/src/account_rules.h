@@ -5,6 +5,7 @@
 // link codes, and rate limits. Errors are the ids in server_errors.h.
 
 #include "game/game_tuning.h"
+#include "game/golfer.h"
 #include "game/net_types.h"
 #include "game/pixel_font_data.h"
 #include "game/server_errors.h"
@@ -32,6 +33,13 @@ struct name_check {
 // each with a glyph in `font`. The key folds case like to_upper_letter in
 // game/utf8.h, so "Åse" and "åSE" are the same name.
 name_check check_player_name(const std::string& requested, const pixel_font_data& font, const server_tuning& tuning);
+
+// --- Golfer settings ---------------------------------------------------------
+
+// Whether set_golfer's coded numbers name something: a hand (game/shot_setup.h),
+// a natural shape or natural_shape_unset (game/golfer.h), and a favourite
+// colour from 0 (none picked) to `colour_max` (server_content).
+bool golfer_choice_valid(int hand, int natural, int colour, int colour_max);
 
 // --- Link codes --------------------------------------------------------------
 
@@ -89,6 +97,11 @@ const char* login_method_name(login_method method);
 // every row of it are deleted, which frees its name. A guest cannot link
 // logins, as its account goes with it.
 bool is_guest_login(const std::string& stored_method);
+
+// Whether an account goes when its session ends: a guest's does, and so does
+// one that never finished registering by claiming a name (`display_name`
+// empty). A named account is never deleted this way.
+bool account_ends_with_session(bool guest, const std::string& display_name);
 
 // The caller's token, as the host verified it.
 struct login_claims {

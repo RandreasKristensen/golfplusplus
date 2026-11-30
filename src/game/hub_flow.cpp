@@ -40,7 +40,6 @@ void request_ball_preparation(game_state& state, const net_command_type type, co
         state.my_flight_line = flight_line{}; state.give_up_prompt.reset(); state.ball_correction.reset();
         state.player.position = tee_stance_position(state.area, state.ball->position, state.area.cups[hole].centre,
             state.tuning.player.ball_stand_off_distance);
-        state.player.yaw = yaw_towards(state.ball->position, state.area.cups[hole].centre);
         select_putter(state);
         return;
     }
@@ -74,7 +73,10 @@ void clear_online_presentation(game_state& state) {
 }
 void select_putter(game_state& state) {
     for (std::size_t i = 0; i < state.clubs.size(); ++i) {
-        if (state.clubs[i].club_class == "putter") { state.selected_club = i; return; }
+        if (state.clubs[i].club_class == "putter") {
+            if (state.selected_club != i) { state.selected_club = i; state.kept_setup.reset(); }
+            return;
+        }
     }
 }
 void request_bus_travel(game_state& state) {

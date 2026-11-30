@@ -228,7 +228,8 @@ TEST_CASE("completing a hole and the course is saved offline only") {
 
     CHECK(round_finished(*pair.offline.round));
     CHECK(pair.offline.save.holes_completed == 1);
-    CHECK(pair.offline.save.completed_course_ids == std::vector<std::string>{"fixture_hub"});
+    const std::vector<std::string> completed{"fixture_hub"};
+    CHECK(pair.offline.save.completed_course_ids == completed);
     CHECK(pair.offline.save_requested);
     CHECK(round_finished(*pair.online.round));
     CHECK(gameplay_commands(pair.online).empty());

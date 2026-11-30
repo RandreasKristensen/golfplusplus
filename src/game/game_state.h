@@ -443,6 +443,10 @@ struct game_state {
     // every frame: my bag's and cart's paint (game/gear_paint.h).
     std::uint8_t favourite_colour = 0;
     address_state address;
+    // The setup I last stepped away from or swung, at its ball: stepping up
+    // to that ball again with that club starts from its face, ball position
+    // and backswing (the aim is where I face). A club swap forgets it.
+    std::optional<shot_setup> kept_setup;
     // Which side of the ball I stand (a setting, game/settings.h), which
     // app sets every frame.
     handedness hand = handedness::right;

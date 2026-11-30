@@ -29,7 +29,7 @@
 #include "game/text_ids.h"
 #include "game/world_sounds.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <chrono>
@@ -50,7 +50,14 @@ constexpr int screenshot_frame = 120;
 // render_data::clock_seconds wraps at this, so a float keeps sub-millisecond steps.
 constexpr double clock_wrap_seconds = 3600.0;
 
-std::string sdl_path(char* path) {
+// SDL owns the base path; the pref path is ours to free.
+std::string base_path() {
+    const char* path = SDL_GetBasePath();
+    return path != nullptr ? path : "";
+}
+
+std::string pref_path() {
+    char* path = SDL_GetPrefPath("golfplusplus", "golf++");
     const std::string result = path != nullptr ? path : "";
     SDL_free(path);
     return result;
@@ -66,7 +73,7 @@ menu_pointer mouse_menu_pointer(const input_state& input, SDL_Window* window) {
     SDL_GetWindowSize(window, &width, &height);
     const glm::vec2 position = mouse_clip_position(input, width, height);
     menu_pointer pointer;
-    if (input.mouse_dx != 0 || input.mouse_dy != 0) {
+    if (input.mouse_dx != 0.0f || input.mouse_dy != 0.0f) {
         pointer.hover = position;
     }
     if (input.mouse_left.pressed) {
@@ -158,7 +165,7 @@ const course_definition* find_course(const game_content& content, const std::str
 }
 
 bool app::init(const startup_options& options) {
-    const std::string asset_root = resolve_asset_root(sdl_path(SDL_GetBasePath()));
+    const std::string asset_root = resolve_asset_root(base_path());
     const bool sized = options.window_width > 0 && options.window_height > 0;
     if (!window_.init("golf++", sized ? options.window_width : window_width, sized ? options.window_height : window_height,
                       options.vsync, asset_root + "/interface/icons/golfpp-icon.bmp")) {
@@ -237,25 +244,31 @@ bool app::init(const startup_options& options) {
     // bridge the game starts offline only.
     std::optional<net_client> net;
     if (online && options.benchmark_directory.empty()) {
-        net = net_client::create(
-            with_overrides(*online, options.online_server, options.online_database, options.online_anonymous),
-            lookup_text(text_, text_online_browser_signed_in), lookup_text(text_, text_online_browser_failed), content_.content_hash);
+        online_override_result resolved =
+            with_overrides(*online, options.online_server, options.online_database, options.online_anonymous);
+        if (resolved.config) {
+            net = net_client::create(
+                std::move(*resolved.config), lookup_text(text_, text_online_browser_signed_in),
+                lookup_text(text_, text_online_browser_failed), content_.content_hash);
+        } else {
+            SDL_Log("%s", resolved.error.c_str());
+        }
     }
     if (net) {
         online_.emplace(std::move(*net));
     } else if (!online) {
         SDL_Log("Online play is off: cannot load %s from %s", online_config_path, asset_root.c_str());
     } else if (options.benchmark_directory.empty()) {
-        SDL_Log("Online play is off: the client bridge does not match src/net/stdb_bridge.h; rebuild it");
+        SDL_Log("Online play is off: the client bridge does not match src/net/stdb_bridge.h or the server override was refused");
     }
 #endif
 
-    const std::string pref_path = sdl_path(SDL_GetPrefPath("golfplusplus", "golf++"));
+    const std::string pref_directory = pref_path();
     const std::filesystem::path save_root =
-        pref_path.empty() ? std::filesystem::path(asset_root) / "saves" : std::filesystem::path(pref_path);
+        pref_directory.empty() ? std::filesystem::path(asset_root) / "saves" : std::filesystem::path(pref_directory);
     progress_saver_.path = save_file_path(save_root);
     settings_path_ = settings_file_path(save_root);
-    if (!pref_path.empty()) { grass_cache_dir_ = std::filesystem::path(pref_path) / "cache" / "grass"; }
+    if (!pref_directory.empty()) { grass_cache_dir_ = std::filesystem::path(pref_directory) / "cache" / "grass"; }
     const bool review_run = !screenshot_path_.empty() || !options.benchmark_directory.empty();
     menu_.settings = review_run ? settings_values{} : load_settings(settings_path_, content_.settings);
     if (review_run && options.scene_resolution) {
@@ -306,7 +319,7 @@ bool app::init(const startup_options& options) {
     }
 
     // Typing only reaches input_state::text_typed while a text field is focused.
-    set_text_input_enabled(false);
+    set_text_input_enabled(window_.sdl_window(), false);
     // Screenshot and benchmark runs open no sound device, so they are silent.
     if (!review_run) {
         audio_.init();
@@ -385,7 +398,7 @@ void app::apply_settings(const bool write) {
 }
 
 void app::update_menu(const float dt, frame_profile* profile) {
-    set_mouse_captured(false);
+    set_mouse_captured(window_.sdl_window(), false);
     const online_menu_status online = online_status();
     show_golfer_settings();
     const startup_menu_result result =
@@ -417,7 +430,7 @@ void app::update_menu(const float dt, frame_profile* profile) {
         start_play(result);
     }
     // Typing only reaches input_state::text_typed while a text field shows.
-    set_text_input_enabled(wants_text_input(menu_));
+    set_text_input_enabled(window_.sdl_window(), wants_text_input(menu_));
 
     render_data data = touring_ ? tour_frame(dt, false, profile) : make_frame(0.0f, true, profile);
     data.startup_menu = make_startup_menu_render_data(menu_, catalog_, text_, online);
@@ -431,7 +444,7 @@ online_menu_status app::online_status() const {
         status = online_->menu_status(game_, std::chrono::system_clock::now());
     }
 #endif
-    status.clock_seconds = static_cast<double>(SDL_GetTicks64()) / 1000.0;
+    status.clock_seconds = static_cast<double>(SDL_GetTicks()) / 1000.0;
     return status;
 }
 
@@ -446,7 +459,7 @@ void app::carry_out(const std::vector<online_request>& requests) {
 }
 
 void app::update_confirm_menu(frame_profile* profile) {
-    set_mouse_captured(false);
+    set_mouse_captured(window_.sdl_window(), false);
     if (!menu_.confirm_active) {
         // Opened this frame; the same key press must not also answer it.
         open_confirm_menu(menu_, game_.round && ball_in_play(game_) && !first_tee_required(game_) ? std::optional<std::size_t>(game_.ball->hole) : std::nullopt);
@@ -470,7 +483,7 @@ void app::update_confirm_menu(frame_profile* profile) {
             give_up_hole(game_);
         }
     }
-    set_text_input_enabled(wants_text_input(menu_));
+    set_text_input_enabled(window_.sdl_window(), wants_text_input(menu_));
 
     const bool in_menu = menu_.flow != startup_flow::playing;
     render_data data = make_frame(0.0f, in_menu, profile);
@@ -486,7 +499,7 @@ void app::update_confirm_menu(frame_profile* profile) {
 // the results give the cursor back.
 float app::mouse_look_radians() const {
     // Counts from before the capture moved a cursor, not the look.
-    if (SDL_GetRelativeMouseMode() != SDL_TRUE) {
+    if (!SDL_GetWindowRelativeMouseMode(window_.sdl_window())) {
         return 0.0f;
     }
     // load_game_content refuses settings without the mouse sensitivity.
@@ -512,7 +525,7 @@ void app::update_tour(const float dt, frame_profile* profile) {
         return_to_menu();
         return;
     }
-    set_mouse_captured(true);
+    set_mouse_captured(window_.sdl_window(), true);
     render_data data = tour_frame(dt, input_.enter.pressed || input_.space.pressed, profile);
     play_game_audio();
     present_frame(data, profile);
@@ -620,7 +633,7 @@ void app::present_frame(render_data& data, frame_profile* profile) {
             data.sync_breaches = game_.motion_sync.breaches;
         }
 
-        const std::uint64_t ticks = SDL_GetTicks64();
+        const std::uint64_t ticks = SDL_GetTicks();
         const float dt = last_present_ticks_ != 0 ? static_cast<float>(ticks - last_present_ticks_) / 1000.0f : 0.0f;
         last_present_ticks_ = ticks;
         const bool paused = menu_.flow == startup_flow::playing && (menu_.confirm_active || round_results_shown(game_));

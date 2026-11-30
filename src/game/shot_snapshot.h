@@ -23,6 +23,12 @@ enum class snapshot_kind : std::uint8_t {
     body  // a knocked-out golfer lying (game/fallen_body.h)
 };
 
+// The kind a coded number (a row) names, or nullopt.
+inline std::optional<snapshot_kind> snapshot_kind_from_index(const int index) {
+    return index >= 0 && index <= static_cast<int>(snapshot_kind::body) ? std::optional<snapshot_kind>(static_cast<snapshot_kind>(index))
+                                                                        : std::nullopt;
+}
+
 struct snapshot_entry {
     snapshot_kind kind = snapshot_kind::person;
     // A person's feet, a cart's ground under the middle of its seat, a ball's

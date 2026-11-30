@@ -9,14 +9,11 @@
 #include "game/game_state.h"
 #include "profiling/profiling.h"
 
-// F at my ball: over it at the club's stock setup, aimed where I look,
-// my head turned to the target view. Not with my bag on my back: a notice
+// F at my ball: over it at the club's stock setup (or the kept one's
+// dials, game_state::kept_setup), aimed where I look, my head turned to
+// the target view. Not with my bag on my back: a notice
 // says to set it down.
 void step_up_to_ball(game_state& state);
-
-// Over my ball, set up as `last` was: its aim, face, ball position,
-// backswing and look, when it was set up with the club in my hand.
-void set_up_as(game_state& state, const address_state& last);
 
 void update_addressing(game_state& state, const game_input& input, float dt, frame_profile* profile = nullptr);
 

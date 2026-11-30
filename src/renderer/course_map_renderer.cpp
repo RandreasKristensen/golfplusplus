@@ -1,6 +1,6 @@
 #include "renderer/course_map_renderer.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <array>
 #include <cstddef>

@@ -7,18 +7,23 @@ run their own server; server\hosting.md is its README).
 
   tooling\release\build_release.ps1 [-Emsdk C:\path\to\emsdk]
 
-Runs the tests, builds the game without a console window in its own build
-folder (build\installer, the release preset), stages it with
-`cmake --install` (the exe, assets\ and the DLLs it loads), writes
+Runs the tests, builds SDL3 and SDL3_mixer from pinned sources into
+build\deps (tooling\release\build_deps.sh in MSYS2's shell: static, without
+libiconv, so no SDL DLLs ship; skipped while build\deps is current), builds
+the game against them without a console window in its own build folder
+(build\installer, the release preset), stages it with `cmake --install`
+(the exe, assets\ and the MinGW runtime DLLs it loads), writes
 THIRD_PARTY.txt next to it (third_party.py) and compiles the installer.
 Then builds the server module and stages it with the hosting guide, the
 licence and THIRD_PARTY.txt, and publishes that module to the local server
 (tooling\net\dev.ps1) so it always matches the shipped client. The version
 is project(VERSION) in CMakeLists.txt.
 
-Needs what the game's build needs (MSYS2's MinGW-w64, CMake, Ninja, Rust),
-Python 3, Inno Setup 6 (ISCC.exe on the PATH or in its default folder), the
-spacetime CLI and the Emscripten SDK (-Emsdk, else EMSDK, else ~\emsdk).
+Needs what the game's build needs (MSYS2's MinGW-w64, CMake, Ninja, Rust;
+the game's tests and development builds use MSYS2's SDL3 packages, the
+release does not), curl and tar in MSYS2's shell, Python 3, Inno Setup 6
+(ISCC.exe on the PATH or in its default folder), the spacetime CLI and the
+Emscripten SDK (-Emsdk, else EMSDK, else ~\emsdk).
 Release the module built from the same commit first (server/README.md).
 #>
 [CmdletBinding()]
@@ -32,6 +37,7 @@ $repo_root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $MyInvoc
 $release_dir = Join-Path $repo_root "tooling\release"
 $build_dir = Join-Path $repo_root "build\installer"
 $dist_dir = Join-Path $repo_root "build\dist"
+$deps_dir = Join-Path $repo_root "build\deps"
 
 function Say([string]$message) {
     Write-Host "[release] $message"
@@ -76,6 +82,45 @@ function Build-Module([string]$module_dir) {
     Invoke-Checked "building the server module" { powershell -NoProfile -NonInteractive -Command $script }
 }
 
+# Builds the release's SDL3, SDL3_mixer and GLM into <deps> with
+# build_deps.sh in MSYS2's MINGW64 shell, unless <deps> was built from the
+# same script. Its work folder is short because SDL3's build fails under long
+# paths.
+function Build-Deps([string]$deps) {
+    $gcc = Get-Command gcc.exe -ErrorAction SilentlyContinue
+    if (-not $gcc) {
+        throw "MSYS2's MinGW-w64 gcc is not on the PATH."
+    }
+    $msys_root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $gcc.Source))
+    $bash = Join-Path $msys_root "usr\bin\bash.exe"
+    $script = Join-Path $release_dir "build_deps.sh"
+    $stamp_path = Join-Path $deps "build_deps.sha256"
+    $stamp = (Get-FileHash -Algorithm SHA256 $script).Hash
+    if ((Test-Path $stamp_path) -and ((Get-Content $stamp_path -Raw).Trim() -eq $stamp)) {
+        Say "release libraries in $deps are current"
+        return
+    }
+    $saved = @{}
+    foreach ($name in "MSYSTEM", "MSYS2_PATH_TYPE", "CHERE_INVOKING", "GOLFPP_DEPS_WORK") {
+        $saved[$name] = [Environment]::GetEnvironmentVariable($name)
+    }
+    $env:MSYSTEM = "MINGW64"
+    $env:MSYS2_PATH_TYPE = "inherit"
+    $env:CHERE_INVOKING = "1"
+    $env:GOLFPP_DEPS_WORK = Join-Path $env:TEMP "golfpp-deps"
+    try {
+        $unix_script = ($script -replace '\\', '/')
+        $unix_deps = ($deps -replace '\\', '/')
+        Invoke-Checked "building the release libraries" { & $bash -lc "bash '$unix_script' '$unix_deps'" }
+    }
+    finally {
+        foreach ($name in $saved.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $saved[$name])
+        }
+    }
+    Set-Content -Path $stamp_path -Value $stamp
+}
+
 $iscc = Find-Iscc
 $spacetime_command = Get-Command spacetime -ErrorAction SilentlyContinue
 if (-not $spacetime_command) {
@@ -106,7 +151,13 @@ try {
     Invoke-Checked "building the tests" { cmake --build build/test }
     Invoke-Checked "running the tests" { & (Join-Path $repo_root "build\test\golf++-tests.exe") }
 
-    Invoke-Checked "configuring the release build" { cmake --preset release -B $build_dir -DGOLFPP_NO_CONSOLE=ON }
+    Build-Deps $deps_dir
+
+    # A fresh configure, so a cache from a development SDL3 (MSYS2's) is not
+    # reused; the release prefix comes before MSYS2's in the search.
+    Invoke-Checked "configuring the release build" {
+        cmake --preset release -B $build_dir --fresh -DGOLFPP_NO_CONSOLE=ON "-DCMAKE_PREFIX_PATH=$($deps_dir -replace '\\', '/')"
+    }
     Invoke-Checked "building the release" { cmake --build $build_dir }
 
     $stage_dir = Join-Path $dist_dir "golfpp-$version"
@@ -115,11 +166,13 @@ try {
     }
     Invoke-Checked "staging the install" { cmake --install $build_dir --prefix $stage_dir }
 
-    # MSYS2 keeps each package's licence in <prefix>\share\licenses.
+    # build_deps.sh keeps SDL3's, SDL3_mixer's and GLM's licences in
+    # <deps>\share\licenses; MSYS2's, in <prefix>\share\licenses, cover the
+    # GCC runtime DLLs.
     $compiler = (Select-String -Path (Join-Path $build_dir "CMakeCache.txt") -Pattern '^CMAKE_CXX_COMPILER:\w+=(.+)$').Matches[0].Groups[1].Value
     $licenses = Join-Path (Split-Path -Parent (Split-Path -Parent $compiler)) "share\licenses"
     Invoke-Checked "writing THIRD_PARTY.txt" {
-        py -3 (Join-Path $release_dir "third_party.py") --platform windows --licenses $licenses --out (Join-Path $stage_dir "THIRD_PARTY.txt")
+        py -3 (Join-Path $release_dir "third_party.py") --platform windows --licenses (Join-Path $deps_dir "share\licenses") $licenses --out (Join-Path $stage_dir "THIRD_PARTY.txt")
     }
 
     $zip_path = Join-Path $dist_dir "golfpp-$version.zip"

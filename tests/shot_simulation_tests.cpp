@@ -53,6 +53,8 @@ game_state teed_hole(const game_content& content, const std::size_t index) {
     game_state state = make_game_state(content, save_data{});
     start_course(state, fixture_hub_course());
     tee_up(state, index, false);
+    // Facing the pin, as the golden shots were frozen.
+    state.player.yaw = yaw_towards(state.ball->position, pin_anchor_position(state, index));
     return state;
 }
 
@@ -1281,7 +1283,8 @@ TEST_CASE("holing the last hole finishes the round and completes the course") {
 
     CHECK(round_finished(*state.round));
     CHECK(*state.round->strokes[0] == 3);
-    CHECK(state.save.completed_course_ids == std::vector<std::string>{"fixture_hub"});
+    const std::vector<std::string> completed{"fixture_hub"};
+    CHECK(state.save.completed_course_ids == completed);
     CHECK(state.save.holes_completed == 1);
     REQUIRE(state.ball.has_value());
     CHECK(state.ball->place == ball_place::in_cup);

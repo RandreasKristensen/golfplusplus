@@ -1,6 +1,6 @@
 #include "renderer/fence_renderer.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <optional>
 #include <type_traits>

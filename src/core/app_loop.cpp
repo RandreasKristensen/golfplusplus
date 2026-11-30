@@ -7,7 +7,7 @@
 #include "core/play_screen.h"
 #include "game/settings.h"
 #include "game/text_ids.h"
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <chrono>
 
 std::int64_t app::unix_now_ms() {
@@ -30,8 +30,8 @@ void app::update_round(const float dt, frame_profile* profile) {
     effect_cursor_ = next_effect_cursor(effect_cursor_, wants_effect_cursor(game_, input_.mouse_right.is_down));
     advance_game(game_input_from_keys(god_.open ? without_god_menu_keys(input_) : input_,
                                       look_blocked(effect_cursor_) ? 0.0f : mouse_look_radians(), game_.tuning.setup), dt, profile);
-    set_mouse_captured(!benchmark_ && !effect_cursor_.freed);
-    set_text_input_enabled(false);
+    set_mouse_captured(window_.sdl_window(), !benchmark_ && !effect_cursor_.freed);
+    set_text_input_enabled(window_.sdl_window(), false);
     if (game_.save_requested) {
         save_progress();
     }
@@ -89,7 +89,7 @@ void app::run(const frame_profile_sink& sink) {
                    frame.screen == play_screen::hub_menu) {
             update_hub_menu(dt, profile);
         } else if (frame.screen == play_screen::results) {
-            set_mouse_captured(false);
+            set_mouse_captured(window_.sdl_window(), false);
             if (input_.enter.pressed || input_.space.pressed || input_.escape.pressed) {
                 audio_.play(sound_ui_select);
                 game_.results_dismissed = true;

@@ -2,11 +2,10 @@
 
 // What the mix sounds like with the camera under water: a low-pass filter and
 // a level drop over everything heard, glided in and out. SDL-free; the audio
-// engine runs it as the mixer's post-mix on the audio thread.
+// engine runs it as the mixer's post-mix callback on the mixing thread.
 
 #include <array>
 #include <atomic>
-#include <cstdint>
 
 // assets/sound/sounds.json "underwater".
 struct underwater_sound {
@@ -17,14 +16,15 @@ struct underwater_sound {
 
 class underwater_filter {
 public:
-    // Not thread-safe: call with the audio thread stopped or locked. Until
+    // Not thread-safe: call with the mixer locked. Until
     // then the filter passes everything through.
-    void configure(const underwater_sound& sound, int sample_rate);
+    void configure(const underwater_sound& sound);
     // Safe from any thread.
     void set_target(bool underwater);
-    // Audio thread: filters interleaved 16-bit samples in place. Fully dry
-    // leaves them untouched.
-    void process(std::int16_t* samples, int frames, int channels);
+    // Mixing thread: filters interleaved float samples (full scale is 1.0)
+    // at the mix's current `sample_rate` in place. Fully dry leaves them
+    // untouched; the output device clips what rings past full scale.
+    void process(float* samples, int frames, int channels, int sample_rate);
 
 private:
     static constexpr int max_channels = 8;
@@ -35,7 +35,6 @@ private:
 
     std::atomic<bool> underwater_{false};
     underwater_sound sound_;
-    int sample_rate_ = 0;
     float wet_ = 0.0f;  // 0 dry .. 1 fully under
     std::array<channel_state, max_channels> state_{};
 };

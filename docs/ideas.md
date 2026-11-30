@@ -2,36 +2,16 @@
 
 (recurring) parse through of entire codebase to find bad practices, dead code, contradictory code etc. The code should be clean, because we are trying to rely less on documentation, and have code as documentation so the LLMs coding dont do things we dont want because of some bad code precedence.
 
-## **BUGS**
+## **Wishlist before Alpha 0.4: Pro Edition (fÃ¸rste public release)**
 
-øllen vender forkert for andre, både hullet og animationen
-man kan ikke højreklik hover i bilen
-armen bliver bare lang hvis man tager en club og går
-når andre går ind i bilen tp'er man bare rundt i et par sekunder
-green for lys
-man bliver i luften hvis man hopper og så interacter
-cart er fysisk i verden der hvor den vælter, ikke der hvor den ligger. kunne være fedt hvis man kan rejse den op igen
-hvad er reglerne for at ramme en bold?
-cart path kan flytte skilte (blommenlyst hul 6)
-the tee pole doesnt have any shadow
-mere power i putteren
-bhop
-names are bugged in the zoom
-
-
-## **Wishlist before next release - G++ Pro Edition**
-
-- Chipping
-- more courses - a lot of famous danish, and get american imports working to get a ton of american courses.
-- Teepads - prettier, no teepads on real courses,
-- Scrambles, best ball, closest to the pin, mulligans, pick up and drop ball rules.
+- better login expereince? Can you do it on your own page, but through the spacetimedb? so the email and pages are prettier, but the underlying logic is the same?
+- new name and logo.
+- new release strategy: page hosted on vercel, private repo. Small video for the page, downloads page. Specific email database? Do we get those for like release emails and stuff later, or do we need a signup form? 
+- new importer more courses, better tees
+- Scrambles, best ball, closest to the pin, mulligans, pick up and drop ball rules, new names
 - background from sorrounding area on the map? would be so cool
-- weird white and blue lines on the edge of the ground when sun's hitting just right.
-- The ui-text shouldn't change with the resolution.
-- the flight line should still be drawn when you exit the following cam by moving.
-- better fairway drawing and tee placements in the importer? I think especially horsens par 18 is a good example of some of the holes im sure are wrong.
+- no finer res
 - some sound for missing stuff like crashes, and maybe some volume mixing, like playing the different sounds at different volumes by default. maybe a mixer.json or something.
-- fucked up names for every course so I can make this alpha version "public"-ish? Making a website to release it on, and making the repo private
 - remove fine? I dont think i like it haha it makes the difference between the fidelity of assets too jarring
 - clean the build folder
 - Starting a shot shouldn't point at the flag its cheating.
@@ -41,8 +21,13 @@ names are bugged in the zoom
 - does cart path affect the ball differently? It should
 - the hub needs one more run through - the teepads, the clubhouse, remove the clocks
 - clean up ui? the date and shit on the screen, the club selection, the club display.
-- a couple effects for the cigarette and beer
-- achievements and titles
+- achievements and titles (like bitchass, ace, randreas. Make the achievement table and titles table (maybe its one table? or should they have foreign keys (like some dont have one, some have several?) extend only, so progress is always kept from this point on, even through release. So if I get a hole in one now, we keep the title. Also make alpha tester and beta tester achievement, with "alpha" and "beta" titles. 
+- save state i client af hvordan man har sat op i skuddet
+- name reset sÃ¥ kristian ikke hedder rand lmao
+- fjern releases indtil nu, kun gem dem lokalt sÃ¥ du har dem (og de er I hisotrikken af git, skal det mÃ¥ske fjernes?) sÃ¥dan man fra nu af ikke kan se rigtige baners navne.
+- the R look up should be a little different especially for putting. It should be like facing the ball and looking over your shoulder or at the hole so youre still looking down a bit. for putting the "look up" should basically just target the hole.
+
+
 
 
 ## **Todo Agent Setup rules**

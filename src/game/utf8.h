@@ -1,7 +1,7 @@
 #pragma once
 
 // UTF-8 <-> code points for on-screen text. Strings in assets/interface/text and typed
-// text (SDL_TEXTINPUT) are UTF-8; the pixel font is keyed by code point.
+// text (SDL_EVENT_TEXT_INPUT) are UTF-8; the pixel font is keyed by code point.
 
 #include <string>
 

@@ -19,18 +19,18 @@ struct input_state {
     int mouse_y = 0;
     // How far the mouse moved this frame, in its counts (right and down
     // positive); captured while a round plays (set_mouse_captured).
-    int mouse_dx = 0;
-    int mouse_dy = 0;
+    float mouse_dx = 0.0f;
+    float mouse_dy = 0.0f;
     // Notches the wheel turned this frame, or a touchpad's two fingers
     // moved up or down (wheel_steps_away): positive away from the player.
     int wheel_steps = 0;
     // How far the wheel went across this frame, right positive: a
-    // touchpad's two fingers scrolling sideways (SDL's preciseX).
+    // touchpad's two fingers scrolling sideways (SDL's wheel x).
     float wheel_x = 0.0f;
     // How far the mouse has moved (its counts, either way) since the right
     // button went down: a click or a drag (core/key_bindings.h).
-    int right_drag_counts = 0;
-    // UTF-8 text typed this frame (SDL_TEXTINPUT). Only filled while a text
+    float right_drag_counts = 0.0f;
+    // UTF-8 text typed this frame (SDL_EVENT_TEXT_INPUT). Only filled while a text
     // field has enabled text input, see set_text_input_enabled.
     std::string text_typed;
     button_state up;

@@ -17,7 +17,7 @@ inline std::string text_of(const stdb_string& text) {
 
 // A row's hand: anything but left reads right.
 inline handedness hand_of(const std::uint8_t number) {
-    return number == static_cast<std::uint8_t>(handedness::left) ? handedness::left : handedness::right;
+    return handedness_from_index(number).value_or(handedness::right);
 }
 
 // A deleted row leaves `rows`; an inserted or updated one is `value`.

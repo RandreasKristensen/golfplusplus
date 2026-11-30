@@ -1,7 +1,7 @@
 #include "core/app.h"
 #include "core/startup_options.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <optional>
 #include <string>

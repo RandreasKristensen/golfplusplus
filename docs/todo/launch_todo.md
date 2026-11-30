@@ -84,10 +84,18 @@ release ships the built server (`server/hosting.md`), never its source.
 - [ ] Let players delete their account and data. Lapsed accounts are kept, frozen;
   only the player deletes them.
 
-### Ask real clubs for permission
-- [ ] For any real course we keep under its real name (e.g. Marienlyst,
-  Himmerland), get written permission from the club. Small clubs often say yes
-  to free promotion.
+### Course branding and layout rights
+- [ ] Apply the neutral-name and free-public-source policy in
+  [the global course plan](global_course_pipeline.md), including existing
+  manifests and filenames. Keep real identities only in the local gitignored
+  lookup; preserve required source attribution/provenance.
+- [ ] Resolve destination-market coverage using
+  [the course-layout legal research](../course_layout_legal_research.md).
+  Source licences and renamed courses do not establish worldwide layout rights;
+  US replica-hole rulings, Danish/EU landscape protection and Korean screen-golf
+  rulings differ. No paid or individually negotiated course/source licences are
+  part of the plan; exclude affected content/markets if necessary. Club ownership
+  alone does not establish ownership of a designer's rights.
 
 ### OpenStreetMap attribution (ODbL)
 - [x] "(C) OpenStreetMap contributors" shows on the main menu, and with the ODbL

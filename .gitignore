@@ -27,3 +27,6 @@ tooling/osm_import/.osm_cache/
 
 # Dataforsyningen token for the Danish elevation model (tooling/osm_import/osm_dhm.py)
 tooling/osm_import/dataforsyning_token.txt
+
+# Local course identity mapping and private mapping-assistant reports
+/tooling/osm_import/.local/

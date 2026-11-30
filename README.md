@@ -10,18 +10,20 @@ then take the bus. Offline offers PLAY NOW on your own without tee times. Offlin
 
 ![golf++](docs/imgs/09_visuals.png)
 
+![golf++ reflections](docs/imgs/11_reflections.png)
+
 golf++ is in alpha, heading for a commercial release. The source is public to
 read, not to use: all rights are reserved ([LICENSE](LICENSE)). The course
 data is OpenStreetMap's, under the ODbL.
 
 ## Build
 
-Needs CMake 3.25+, Ninja, SDL2, SDL2_mixer, OpenGL and GLM, and Rust for
+Needs CMake 3.25+, Ninja, SDL3, SDL3_mixer, OpenGL and GLM, and Rust for
 online play (the build compiles its client bridge with cargo; with MinGW, add
 the `x86_64-pc-windows-gnu` target; on Linux, OpenSSL's and D-Bus's
 development files). `-DGOLFPP_NET=OFF` builds without it, offline only. On
-macOS and Linux, `tooling/release/build_deps.sh build/deps` builds SDL2,
-SDL2_mixer and GLM; pass `-DCMAKE_PREFIX_PATH=$PWD/build/deps` to the
+macOS and Linux, `tooling/release/build_deps.sh build/deps` builds SDL3,
+SDL3_mixer and GLM; pass `-DCMAKE_PREFIX_PATH=$PWD/build/deps` to the
 configure.
 
 ```bash

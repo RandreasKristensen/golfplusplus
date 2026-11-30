@@ -9,6 +9,7 @@
 #include "physics/solid.h"
 
 #include <cstddef>
+#include <optional>
 
 #include <glm/vec3.hpp>
 
@@ -17,6 +18,12 @@ enum class cart_seat {
     driver,
     passenger
 };
+
+// The seat a coded number (a row, a reducer argument) names, or nullopt.
+inline std::optional<cart_seat> cart_seat_from_index(const int index) {
+    return index >= 0 && index <= static_cast<int>(cart_seat::passenger) ? std::optional<cart_seat>(static_cast<cart_seat>(index))
+                                                                         : std::nullopt;
+}
 
 struct cart_pose {
     glm::vec3 position{0.0f};  // the ground under the middle of its seat

@@ -19,6 +19,7 @@
 #include "profiling/profiling.h"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include <glm/vec3.hpp>
@@ -32,6 +33,12 @@ enum class move_kind : std::uint8_t {
     walk,
     cart
 };
+
+// The kind a coded number (a reducer argument) names, or nullopt.
+inline std::optional<move_kind> move_kind_from_index(const int index) {
+    return index >= 0 && index <= static_cast<int>(move_kind::cart) ? std::optional<move_kind>(static_cast<move_kind>(index))
+                                                                    : std::nullopt;
+}
 
 // One step's controls. On foot: W/S and A/D (+1, -1 or 0; `side` positive
 // left), Shift, a hop (Space), pacing, crouching and where I face; at the wheel the pedal

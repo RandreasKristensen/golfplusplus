@@ -46,6 +46,12 @@ enum class motion_mode {
     swing     // swinging: since this motion's server time
 };
 
+// The mode a coded number (a row, a reducer argument) names, or nullopt.
+inline std::optional<motion_mode> motion_mode_from_index(const int index) {
+    return index >= 0 && index <= static_cast<int>(motion_mode::swing) ? std::optional<motion_mode>(static_cast<motion_mode>(index))
+                                                                       : std::nullopt;
+}
+
 // Whether a player in `mode` is at their ball setting up a shot.
 inline bool at_ball(const motion_mode mode) {
     return mode == motion_mode::address || mode == motion_mode::swing;

@@ -2,7 +2,9 @@
 
 #include "game/course_loader.h"
 #include "game/hub_scene.h"
+#include "game/json_util.h"
 #include "game/model_kinds.h"
+#include "game/settings.h"
 #include "game/course_world_loader.h"
 #include "game/hole_loader.h"
 #include "game/text_assets.h"
@@ -31,6 +33,22 @@ std::vector<std::string> files_in(const content_files& files, const std::string&
         }
     }
     return texts;
+}
+
+// The favourite_colour setting's max in the settings file's text.
+std::optional<int> favourite_colour_max_of(const std::string& text) {
+    const std::optional<json> root = parse_json(text);
+    const json* settings = root ? json_array(*root, "settings") : nullptr;
+    if (settings == nullptr) {
+        return std::nullopt;
+    }
+    for (const json& setting : *settings) {
+        if (json_string(setting, "id") == std::string(setting_favourite_colour)) {
+            const std::optional<int> max = json_int(setting, "max");
+            return max && *max > 0 ? max : std::nullopt;
+        }
+    }
+    return std::nullopt;
 }
 }
 
@@ -125,6 +143,14 @@ server_content_load_result parse_server_content(const content_files& files) {
         return result;
     }
     content.font = *font;
+
+    const std::optional<std::string> settings_text = file_text(files, setting_definitions_path);
+    const std::optional<int> colour_max = settings_text ? favourite_colour_max_of(*settings_text) : std::nullopt;
+    if (!colour_max) {
+        result.error = std::string("cannot load ") + setting_favourite_colour + " from " + setting_definitions_path;
+        return result;
+    }
+    content.favourite_colour_max = *colour_max;
 
 
     std::map<std::string, std::string> manifests;

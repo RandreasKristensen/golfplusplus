@@ -1,7 +1,7 @@
 #include "renderer/tree_renderer.h"
 #include "renderer/tree_model.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>

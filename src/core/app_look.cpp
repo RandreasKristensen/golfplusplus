@@ -3,7 +3,7 @@
 
 #include "game/mode_dispatch.h"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 void app::update_look(const float dt) {
     const bool panel = god_.enabled && menu_.flow == startup_flow::touring;

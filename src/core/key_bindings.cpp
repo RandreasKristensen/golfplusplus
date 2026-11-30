@@ -14,18 +14,18 @@ game_input game_input_from_keys(const input_state& keys, const float mouse_look_
     input.look_up_held = keys.up.is_down;
     input.look_down_held = keys.down.is_down;
     // Mouse right and down are positive counts; the look turns left and up.
-    const float mouse_yaw = -static_cast<float>(keys.mouse_dx) * mouse_look_radians;
-    const float mouse_pitch = -static_cast<float>(keys.mouse_dy) * mouse_look_radians;
+    const float mouse_yaw = -keys.mouse_dx * mouse_look_radians;
+    const float mouse_pitch = -keys.mouse_dy * mouse_look_radians;
     // The left button held pulls the setup; the right button held past a
     // small movement turns the stance or swipes. Neither looks. Let go of
     // the right before that, it was a click: aim at the view.
-    const bool dragged = keys.right_drag_counts > setup.drag_threshold_counts;
+    const bool dragged = keys.right_drag_counts > static_cast<float>(setup.drag_threshold_counts);
     if (keys.mouse_left.is_down) {
-        input.pull_x = static_cast<float>(keys.mouse_dx);
-        input.pull_y = static_cast<float>(keys.mouse_dy);
+        input.pull_x = keys.mouse_dx;
+        input.pull_y = keys.mouse_dy;
     } else if (keys.mouse_right.is_down && dragged) {
         input.stance_drag_yaw = mouse_yaw;
-        input.swipe = static_cast<float>(keys.mouse_dx) / static_cast<float>(std::max(1, setup.swipe_drag_counts));
+        input.swipe = keys.mouse_dx / static_cast<float>(std::max(1, setup.swipe_drag_counts));
     } else {
         input.look_yaw = mouse_yaw;
         input.look_pitch = mouse_pitch;

@@ -6,7 +6,7 @@
 #include <fstream>
 
 bool app::run_benchmark(const startup_options& options) {
-    if (menu_.flow != startup_flow::playing || game_.place.id != options.boot_course_id || SDL_GL_GetSwapInterval() != 0) {
+    if (menu_.flow != startup_flow::playing || game_.place.id != options.boot_course_id || window_.swap_interval() != 0) {
         SDL_Log("Benchmark needs a valid offline place and swap interval zero");
         return false;
     }
@@ -28,12 +28,12 @@ bool app::run_benchmark(const startup_options& options) {
     }
     refresh_render_meshes();
     int width = 0, height = 0, battery = 0;
-    SDL_GL_GetDrawableSize(window_.sdl_window(), &width, &height);
+    SDL_GetWindowSizeInPixels(window_.sdl_window(), &width, &height);
     const auto power = SDL_GetPowerInfo(nullptr, &battery);
     std::ofstream info(directory / "context.txt");
     info << "place=" << game_.place.id << "\nrenderer=" << glGetString(GL_RENDERER)
          << "\ndriver=" << glGetString(GL_VERSION) << "\ndrawable=" << width << 'x' << height
-         << "\nswap_interval=" << SDL_GL_GetSwapInterval() << "\npower_sdl=" << power << "\nbattery_percent=" << battery
+         << "\nswap_interval=" << window_.swap_interval() << "\npower_sdl=" << power << "\nbattery_percent=" << battery
          << "\ngrass_block_width=" << lighting_.grass.tuft_spacing_meters * grass_block_tufts
          << "\ngrass_reach=" << lighting_.grass.reach_meters
          << "\ncontent_hash=" << content_.content_hash << "\nmeasured_ms=" << options.benchmark_ms

@@ -26,15 +26,10 @@ biquad low_pass(const double cutoff_hz, const int sample_rate) {
     f.a2 = (1.0 - alpha) / a0;
     return f;
 }
-
-std::int16_t saturate(const double sample) {
-    return static_cast<std::int16_t>(std::lround(std::clamp(sample, -32768.0, 32767.0)));
-}
 }
 
-void underwater_filter::configure(const underwater_sound& sound, const int sample_rate) {
+void underwater_filter::configure(const underwater_sound& sound) {
     sound_ = sound;
-    sample_rate_ = sample_rate;
     wet_ = underwater_.load() ? 1.0f : 0.0f;
     state_ = {};
 }
@@ -46,28 +41,28 @@ void underwater_filter::set_target(const bool underwater) {
 // The filter always runs so its state follows the signal and wet-in has no
 // click; it is only heard once wet_ rises above zero. The corner is set once a
 // buffer, the level every sample.
-void underwater_filter::process(std::int16_t* const samples, const int frames, const int channels) {
-    if (sample_rate_ <= 0 || sound_.glide_seconds <= 0.0f || channels < 1 || channels > max_channels) {
+void underwater_filter::process(float* const samples, const int frames, const int channels, const int sample_rate) {
+    if (sample_rate <= 0 || sound_.glide_seconds <= 0.0f || channels < 1 || channels > max_channels) {
         return;
     }
     const float target = underwater_.load() ? 1.0f : 0.0f;
-    const float step = 1.0f / (sound_.glide_seconds * static_cast<float>(sample_rate_));
-    const double dry = std::min(static_cast<double>(dry_cutoff_hz), 0.45 * sample_rate_);
+    const float step = 1.0f / (sound_.glide_seconds * static_cast<float>(sample_rate));
+    const double dry = std::min(static_cast<double>(dry_cutoff_hz), 0.45 * sample_rate);
     const double cutoff = std::min(dry, static_cast<double>(sound_.cutoff_hz));
-    const biquad f = low_pass(dry * std::pow(cutoff / dry, static_cast<double>(wet_)), sample_rate_);
+    const biquad f = low_pass(dry * std::pow(cutoff / dry, static_cast<double>(wet_)), sample_rate);
 
     for (int frame = 0; frame < frames; ++frame) {
         wet_ = wet_ < target ? std::min(target, wet_ + step) : std::max(target, wet_ - step);
         const double gain = 1.0 + static_cast<double>(wet_) * (static_cast<double>(sound_.gain) - 1.0);
         for (int c = 0; c < channels; ++c) {
-            std::int16_t& sample = samples[static_cast<std::size_t>(frame) * static_cast<std::size_t>(channels) + static_cast<std::size_t>(c)];
+            float& sample = samples[static_cast<std::size_t>(frame) * static_cast<std::size_t>(channels) + static_cast<std::size_t>(c)];
             channel_state& s = state_[static_cast<std::size_t>(c)];
             const double x = sample;
             const double y = f.b0 * x + s.z1;
             s.z1 = f.b1 * x - f.a1 * y + s.z2;
             s.z2 = f.b2 * x - f.a2 * y;
             if (wet_ > 0.0f) {
-                sample = saturate(y * gain);
+                sample = static_cast<float>(y * gain);
             }
         }
     }

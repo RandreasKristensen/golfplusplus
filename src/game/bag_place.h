@@ -8,6 +8,7 @@
 #include "game/cart_seats.h"
 
 #include <cstdint>
+#include <optional>
 
 #include <glm/vec3.hpp>
 
@@ -16,6 +17,12 @@ enum class bag_where : std::uint8_t {
     on_back,
     on_ground
 };
+
+// The place a coded number (a row, a reducer argument) names, or nullopt.
+inline std::optional<bag_where> bag_where_from_index(const int index) {
+    return index >= 0 && index <= static_cast<int>(bag_where::on_ground) ? std::optional<bag_where>(static_cast<bag_where>(index))
+                                                                          : std::nullopt;
+}
 
 struct bag_place {
     bag_where where = bag_where::on_back;

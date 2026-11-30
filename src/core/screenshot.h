@@ -3,7 +3,7 @@
 // GOLFPP_SCREENSHOT (core/startup_options.h): saves what the window shows
 // as a 24-bit BMP, for reviewing the picture.
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include <filesystem>
 

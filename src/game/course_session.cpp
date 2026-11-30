@@ -134,7 +134,6 @@ bool tee_up(game_state& state, const std::size_t hole_index, const bool give_up)
     const glm::vec3 tee = resting_ball_position(state.area, state.holes[hole_index].tee_position, radius);
     state.ball = my_ball{hole_index, tee, 0, ball_place::teed};
     const glm::vec3 pin = pin_anchor_position(state, hole_index);
-    face(state, yaw_towards(tee, pin));
     state.player.position = tee_stance_position(state.area, tee, pin, state.tuning.player.ball_stand_off_distance);
     record_tee_up(state, hole_index, give_up);
     return true;

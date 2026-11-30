@@ -1955,11 +1955,53 @@ TEST_CASE("the shipped online config loads, and dev overrides replace only what 
     CHECK(config->auth_scopes.find("openid") != std::string::npos);
     CHECK(!config->anonymous);
 
-    const online_config local = with_overrides(*config, "http://localhost:3000", "", true);
+    const online_override_result resolved = with_overrides(*config, "http://localhost:3000", "", true);
+    REQUIRE(resolved.config.has_value());
+    const online_config& local = *resolved.config;
     CHECK(local.server_uri == "http://localhost:3000");
     CHECK(local.database == config->database);
     CHECK(local.anonymous);
     CHECK(!parse_online_config_from_text("{\"server_uri\": \"x\"}").has_value());
+}
+
+TEST_CASE("a server override never gets a sign-in token and needs TLS unless it is this machine") {
+    online_config trusted;
+    trusted.server_uri = "http://lan-server:3000";
+    trusted.database = "golfpp";
+    trusted.anonymous = false;
+
+    for (const char* uri : {"https://golf.example.com", "wss://golf.example.com:443/x", "HTTPS://Golf.Example.com",
+                            "http://localhost", "http://127.0.0.1:3000", "ws://[::1]:3000", "http://LocalHost:3000/path"}) {
+        const online_override_result result = with_overrides(trusted, uri, "", false);
+        CHECK(result.config.has_value());
+        CHECK(result.config && result.config->anonymous);
+        CHECK(result.config && result.config->server_uri == uri);
+    }
+    for (const char* uri : {"http://192.168.1.5:3000", "ws://lan-server", "http://localhost.example.com", "http://127.0.0.2",
+                            "http://[::2]:3000", "ftp://localhost", "localhost:3000", "golf.example.com",
+                            "https://user@golf.example.com", "https://user:pw@localhost", "http://user@localhost",
+                            "https://", "https://:3000", "https://host:", "https://host:port", "https://[::1", "https://ho st",
+                            "https://[::1]x"}) {
+        const online_override_result result = with_overrides(trusted, uri, "", true);
+        CHECK(!result.config.has_value());
+        CHECK(!result.error.empty());
+    }
+
+    const online_override_result untouched = with_overrides(trusted, "", "", false);
+    REQUIRE(untouched.config.has_value());
+    CHECK(untouched.config->server_uri == trusted.server_uri);
+    CHECK(!untouched.config->anonymous);
+
+    const online_override_result database_only = with_overrides(trusted, "", "other", false);
+    REQUIRE(database_only.config.has_value());
+    CHECK(database_only.config->server_uri == trusted.server_uri);
+    CHECK(database_only.config->database == "other");
+    CHECK(!database_only.config->anonymous);
+
+    // The file's own server stays trusted, even when the override repeats it.
+    const online_override_result repeated = with_overrides(trusted, trusted.server_uri, "", false);
+    REQUIRE(repeated.config.has_value());
+    CHECK(!repeated.config->anonymous);
 }
 
 TEST_CASE("every reference fixture names where its numbers come from") {

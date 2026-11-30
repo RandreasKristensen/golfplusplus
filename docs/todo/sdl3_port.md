@@ -1,27 +1,16 @@
-# Port to SDL3, maybe off OpenGL
+# SDL3 port: what is left to verify
 
-For long-term support. Today the executable uses SDL2, SDL2_mixer and OpenGL
-(`CMakeLists.txt`); only the executable touches SDL/GL (`AGENTS.md`), so the
-port stays in `src/core/`, `src/audio/` and the GL parts of `src/renderer/`.
+The game, its tools and the release tooling run on SDL3 3.4.20 and SDL3_mixer
+3.2.4 (OpenGL 3.3 core kept; SDL_GPU is `sdl_gpu.md`). The Windows build,
+tests, a release-like install and the picture before and after are checked
+locally. Left, before deleting this file:
 
-## Why
-
-- SDL2 is in maintenance; new platform work goes into SDL3.
-- Apple deprecated OpenGL in macOS 10.14 (2018); it still runs but gets no
-  fixes. SDL3's GPU API (SDL_GPU) draws through Vulkan, Metal and Direct3D 12.
-
-## Decide first (owner)
-
-- [ ] SDL3 alone, keeping OpenGL, or SDL3 and SDL_GPU together. SDL_GPU means
-  rewriting every GL pass (`scene -> camcorder -> tape -> overlay -> TV`) and
-  the shaders in `assets/picture/shaders/`, compiled per backend.
-- [ ] Audio: SDL3_mixer, or SDL3's own audio streams under `src/audio/`.
-- [ ] Approve the new dependencies (`docs/development.md`) and check their
-  licences (`docs/todo/launch_todo.md`, "Library licences").
-
-## Done when
-
-Windows, macOS and Linux release builds (`tooling/release/`,
-`.github/workflows/release.yml`) run on SDL3 with no SDL2 left, the picture
-matches the visual tour (`GOLFPP_TOUR`) before and after, and input, audio and
-the Steam Deck notes in the launch todo still hold.
+- [ ] A macOS and a Linux release from `.github/workflows/release.yml`: SDL3
+  and SDL3_mixer build from `tooling/release/build_deps.sh` (the Linux apt
+  list is new), the game links them statically, and each package starts.
+- [ ] A Windows release from `build_release.ps1` on a PC without MSYS2: it links
+  the same static SDL3 and SDL3_mixer and ships only the MinGW runtime DLLs.
+- [ ] In the real app on each platform: mouse look and the wheel feel as
+  before (SDL3 reports both as floats), fullscreen, name entry, and sound
+  (ambience, placed sounds, underwater).
+- [ ] The Steam Deck notes in `launch_todo.md` still hold.

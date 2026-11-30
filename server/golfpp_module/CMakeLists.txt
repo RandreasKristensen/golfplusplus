@@ -152,9 +152,9 @@ set(GOLFPP_SHARED_SOURCES
 list(TRANSFORM GOLFPP_SHARED_SOURCES PREPEND "${GOLFPP_ROOT}/")
 
 # Every asset file matching these patterns is compiled in: the play
-# content, the font, and every course's manifest, world and holes.
+# content, the font, the settings ranges, and every course's manifest, world and holes.
 set(GOLFPP_CONTENT_PATTERNS
-  play/tuning/*.json play/progression/*.json play/items/*.json play/effects/*.json interface/fonts/*.json world/courses/*.json world/props/*.json world/hub/*.json)
+  play/tuning/*.json play/progression/*.json play/items/*.json play/effects/*.json interface/fonts/*.json world/courses/*.json world/props/*.json world/hub/*.json interface/settings.json)
 set(GOLFPP_ASSET_ROOT "${GOLFPP_ROOT}/assets")
 set(GOLFPP_CONTENT_FILES "")
 foreach(pattern IN LISTS GOLFPP_CONTENT_PATTERNS)

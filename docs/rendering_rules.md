@@ -54,6 +54,18 @@ at its yaw's end, every part inside the body's solid box and resting on the
 ground under it; its bag lies beside it (`lying_bag_frame`). Presentation only:
 `core/render_bodies.h` reads `bodies_in_world`.
 
+**One animation, seen alike by everyone (owner decision, 2026-11-30).** What a
+golfer visibly does (smoking, drinking, a dap, checking the watch, a swing,
+handling the bag) is seen by every player online, not only by its owner. Each
+animation is one pose function of the holder's frame and the time since the
+action started, used by my first-person view, my figure, other players'
+figures and shadows. A view may change only the holder's frame and scale,
+never the grip, path or timing, so no view keeps its own copy of the numbers.
+Online the start time comes from the action's server row (as the dap's
+does), so client and server agree on where each animation is. A test for each
+animation poses it in the first-person and figure frames and fails when the
+two differ, compared in the holder's frame.
+
 **The crowd is instances, never rebuilt vertices.** Every piece of a model,
 and every part of a figure and its ball, is a `mesh_instance`
 (`src/renderer/mesh_instance.h`): the matrix that places one of three canonical
