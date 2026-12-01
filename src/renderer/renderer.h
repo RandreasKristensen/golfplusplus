@@ -8,6 +8,7 @@
 #include <SDL3/SDL.h>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -96,6 +97,8 @@ public:
     const framebuffer& eyepiece_target() const { return eyepiece_pass_.picture(); }
     // The depth-rejected parts of the eyepiece's views are on unless a check turns them off to compare.
     void mask_eyepiece(const bool on) { eyepiece_masking_ = on; }
+    // The scene is cleared to the sky's zenith unless a check clears it to `color` to prove it never shows.
+    void clear_scene_to(const std::optional<glm::vec3>& color) { scene_clear_ = color; }
     void finish_profile(const frame_profile_sink& sink);
     void flush_profiles(const frame_profile_sink& sink) { gpu_timers_.flush(sink); }
     // The loading title card, drawn before any content is loaded (no scene).
@@ -132,8 +135,9 @@ private:
     bool refresh_static_geometry(const render_data& data, frame_profile* profile);
     // The frame's models and markers, built and uploaded once for every view.
     void stage_frame_geometry(const render_data& data, frame_profile* profile);
-    // The models of this view from the uploads (a mirrored view differs from the main one in mine).
-    void draw_scene_props(bool reflected, const glm::mat4& view_proj, frame_profile* profile);
+    // The models of this view from the uploads (a mirrored view differs from the main one in mine):
+    // their opaque pieces or their blended ones.
+    void draw_scene_props(bool reflected, const glm::mat4& view_proj, bool blended, frame_profile* profile);
     void advance_bus_doors(const render_data& data, bool snap);
     void render_flight_path(const glm::mat4& view, const glm::mat4& proj, const render_data& data, frame_profile* profile);
     void render_overlay(const glm::mat4& view_proj, const render_data& data, const text_assets& text, frame_profile* profile);
@@ -153,6 +157,7 @@ private:
     camcorder_pass camcorder_pass_{storage_};
     eyepiece_pass eyepiece_pass_{storage_};
     bool eyepiece_masking_ = true;
+    std::optional<glm::vec3> scene_clear_;
     tape_pass tape_pass_{storage_};
     tv_pass tv_pass_{storage_};
     gl_timer_pool gpu_timers_;

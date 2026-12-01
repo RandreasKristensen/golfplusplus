@@ -1,7 +1,7 @@
 # Drawing through SDL_GPU instead of OpenGL
 
-For long-term support on macOS. After `sdl3_port.md` the game runs on SDL3
-but still draws with OpenGL 3.3 core. Apple's OpenGL is frozen at 4.1 and
+For long-term support on macOS. The game runs on SDL3 but draws with
+OpenGL 3.3 core. Apple's OpenGL is frozen at 4.1 and
 translated onto Metal with no fixes since macOS 10.14; SDL_GPU draws through
 Metal on macOS (10.14+, Apple Silicon or a recent Intel Mac), Vulkan on
 Linux and Direct3D 12 or Vulkan on Windows. Read

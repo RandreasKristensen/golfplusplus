@@ -230,7 +230,8 @@ void renderer::render(const render_data& data, const text_assets& text) {
         }
         scene_fbo_.bind();
         glViewport(0, 0, picture_.width, picture_.height);
-        glClearColor(sky.r, sky.g, sky.b, 1.0f);
+        const glm::vec3 clear = scene_clear_.value_or(sky);
+        glClearColor(clear.r, clear.g, clear.b, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
         const draw_target scene_view{scene_fbo_.id(), picture_.width, picture_.height, false};
         const hidden_disc hidden = mask_eyepiece ? eyepiece_pass_.mask_scene(proj * view, picture_.width, picture_.height) : hidden_disc{};
@@ -404,13 +405,13 @@ void renderer::advance_bus_doors(const render_data& data, const bool snap) {
     bus_door_progress_ = door_swing_step(before, data.bus_doors_open, elapsed, bus != nullptr ? bus->number("door_swing_seconds") : 0.0f);
 }
 
-void renderer::draw_scene_props(const bool reflected, const glm::mat4& view_proj, frame_profile* profile) {
+void renderer::draw_scene_props(const bool reflected, const glm::mat4& view_proj, const bool blended, frame_profile* profile) {
     const std::array<glm::vec4, 2> glow = glow_floor_table(colors_.glow);
     gpu_timers_.begin(gpu_profile_stage::props);
     prop_renderer_.shader().use();
     shadow_map_pass_.bind(prop_renderer_.shader(), shadow_map_unit);
-    prop_renderer_.draw_frame(prop_frame_, reflected ? prop_view::mirror : prop_view::scene, view_proj, glow, profile);
-    prop_renderer_.draw_static(view_proj, glow, profile);
+    prop_renderer_.draw_frame(prop_frame_, reflected ? prop_view::mirror : prop_view::scene, view_proj, glow, blended, profile);
+    prop_renderer_.draw_static(view_proj, glow, blended, profile);
     gpu_timers_.end();
 }
 

@@ -37,6 +37,7 @@ except ImportError:
 
 import osm_audit
 import osm_bus_stop
+import osm_cache
 import osm_cart_paths
 import osm_checks
 import osm_dhm
@@ -468,9 +469,11 @@ def _cache_read(namespace: str, key: str):
         return None
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            value = json.load(f)
     except (json.JSONDecodeError, OSError):
         return None
+    osm_cache.touch(path)
+    return value
 
 
 def _cache_write(namespace: str, key: str, value) -> None:
@@ -482,6 +485,13 @@ def _cache_write(namespace: str, key: str, value) -> None:
             json.dump(value, f)
     except OSError as e:
         print(f"  [warn] could not write cache {path}: {e}", file=sys.stderr)
+
+
+def _trim_cache() -> None:
+    """Keeps the cache under the size limit in the default generator config."""
+    limit = osm_cache.limit_bytes(Path(__file__).resolve().parent / "osm_golf_config.json")
+    if _CACHE_DIR is not None and limit is not None:
+        osm_cache.trim(_CACHE_DIR, limit)
 
 
 # ── Overpass queries ──────────────────────────────────────────────────────────
@@ -3622,3 +3632,5 @@ if __name__ == "__main__":
         print("\nInterrupted. Whatever downloaded is cached, so a re-run resumes.",
               file=sys.stderr)
         sys.exit(130)
+    finally:
+        _trim_cache()

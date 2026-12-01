@@ -28,6 +28,10 @@ struct motion_run {
     bool ponds = false;  // the course's water is drawn, mirrors included
 };
 
+// The longest straight line of rough the field offers (at most 100 m), so the
+// same patch is in view for a walk through every density ring.
+motion_run longest_rough_run(const grass_field& field);
+
 // One sequence of camera poses over the rough patch.
 enum class motion_kind { still, still_clock, turn, walk_toward, walk_across };
 

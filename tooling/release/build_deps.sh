@@ -57,6 +57,8 @@ fetch() {
         echo "$file: SHA-256 $actual, expected $sha" >&2
         exit 1
     fi
+    # Unpacked fresh each run: tar cannot overwrite the tarballs' symlinks.
+    rm -rf "$work/${file%.tar.gz}"
     (cd "$work" && tar -xzf "$file")
 }
 
@@ -87,7 +89,7 @@ licence() {
 fetch "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-$SDL3_VERSION.tar.gz" \
     "SDL3-$SDL3_VERSION.tar.gz" "$SDL3_SHA256"
 sdl="$work/SDL3-$SDL3_VERSION"
-build "$sdl" -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_EXAMPLES=OFF     -DSDL_SYSTEM_ICONV=OFF -DSDL_LIBICONV=OFF
+build "$sdl" -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_EXAMPLES=OFF -DSDL_SYSTEM_ICONV=OFF -DSDL_LIBICONV=OFF
 licence SDL3 "$sdl/LICENSE.txt"
 cp "$sdl/src/hidapi/LICENSE-bsd.txt" "$prefix/share/licenses/SDL3/hidapi-LICENSE-bsd.txt"
 cp "$sdl/src/video/yuv2rgb/LICENSE" "$prefix/share/licenses/SDL3/yuv2rgb-LICENSE.txt"

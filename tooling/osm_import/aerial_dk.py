@@ -28,6 +28,7 @@ import numpy as np
 from PIL import Image
 
 import osm_aerial
+import osm_cache
 import osm_dhm
 
 NAME = "dk"
@@ -100,6 +101,7 @@ class _Squares:
         path = self.cache_dir / f"{east}_{north}.{suffix}" if self.cache_dir else None
         if path is not None and path.exists() and not self.refresh:
             data = path.read_bytes()
+            osm_cache.touch(path)
         else:
             data = self._download(east, north)
             if data is not None and path is not None:

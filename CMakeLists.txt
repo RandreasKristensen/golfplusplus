@@ -578,6 +578,7 @@ add_executable(golfpp-picture-check EXCLUDE_FROM_ALL
     tooling/picture_check/check_support.cpp
     tooling/picture_check/grass_check.cpp
     tooling/picture_check/grass_ground_check.cpp
+    tooling/picture_check/grass_horizon_check.cpp
     tooling/picture_check/grass_motion_check.cpp
     tooling/picture_check/grass_tile_check.cpp
     tooling/picture_check/picture_rig.cpp

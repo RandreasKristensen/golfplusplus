@@ -45,7 +45,9 @@ Gap: shot ability reads skills no one has yet. `club.<class>` and
 - **The curve** stays the standard one in `curves.json` (99 at 1,000,000 XP).
 - **Anything can be gated** by a skill level: courses, items, carts,
   abilities, techniques. A gate is data (skill id and level) beside the thing
-  it gates. No blocking gate sits above level 70; levels 71-99 are prestige.
+  it gates. Most unlocks come by level 70; above it the rewards keep coming
+  but each matters less and takes longer, as the shot keeps improving less.
+  As in OSRS, a few of the best endgame gear and unlocks sit above 70.
 - **Time to 99** is measured as focusing on that one skill: about 150 hours
   for each club skill to start with, about 200 for a shape skill and about
   300 for Strength. They share the one curve and differ in XP per shot.
@@ -67,9 +69,12 @@ Ids are forever once shipped.
 | Clubs | `driver`, `woods`, `hybrids`, `mid_irons`, `short_irons`, `wedges` (PW-LW), `putter` | Consistency with that class, and a little distance |
 | Shapes | `fade`, `draw`, `flop`, `punch`, `bunker`, `chip`, `pitch` | Accuracy of that shot only, never distance |
 | Body | `strength` | Distance (section 13) |
-| Body | `fitness`, `cart_driving` | Fitness from walking; driving from driving well, on the paths |
+| Body | `fitness` | Trained by walking; a longer sprint, and early on the quest for the cart |
+| Body | `cart_driving` | Trained by driving well, on the paths; unlocks cart customisations |
 | Vices | `vices`: smoking and drinking | Unlocks better and different smokes and drinks (section 10) |
-| World | `exploration`, `social`, `caddying` | Balls found; play in a group; carrying for others |
+| World | `exploration` | Trained by finding balls; unlocks items (`docs/todo/items.md`) |
+| World | `social` | Trained by playing in a group |
+| World | `caddying` | Trained by caddying; entering tournaments as a caddy, reading putts better, better rangefinders |
 
 - **The club chain**: one two-way chain, driver - woods - hybrids - mid
   irons - short irons - wedges. A shot pays its own class full XP, the next
@@ -90,9 +95,15 @@ Ids are forever once shipped.
   with the other hand's set, at level 1 the first time; switching back finds
   the first set as it was. Every other skill, Strength included, is shared.
   This replaces the 10% carried over in `docs/ideas.md`.
-- **Golf Swing** is no longer a trained skill: an overall score derived from
-  the club, shape and Strength levels (like OSRS's combat level), shown in
-  the book. A golfer can have a poor swing and a good handicap.
+- **Golf Swing** is no longer a trained skill: the `golf_swing` skill and
+  its XP go. It stays as an overall score derived from the club, shape and
+  Strength levels (like OSRS's combat level), shown in the book. A golfer can
+  have a poor swing and a good handicap. The best club and the best shape
+  are weighted a little extra (owner), so a specialist scores above their
+  average. *Proposed*: Golf Swing = 0.25 x Strength + 0.5 x clubs + 0.25 x
+  shapes, where clubs = 0.7 x the mean club level + 0.3 x the best, and
+  shapes the same; the current hand's levels, rounded down (1 to 99).
+- **Smoking** goes into Vices: today's `smoking` XP moves to `vices`.
 - **The driver** is unlocked by a quest (`docs/todo/quests.md`); until
   quests exist it is open to everyone.
 - **Exploration** for now pays for the balls found around a course (the
@@ -102,11 +113,28 @@ Ids are forever once shipped.
   changed for now; changing it is designed later. Today it is also a setting
   (`natural_shape` in `assets/interface/settings.json`); the setting goes.
 - **A caddy** never shoots and does not change the player's shot: a golfer
-  with a caddy earns x1.5 XP.
-- From `docs/ideas.md`, still to be designed with the owner: fitness opens a
-  quest for driving; crashing or leaving the paths costs driving; a caddy
-  hands clubs and chooses what their player hits, and some tournaments
-  require a caddy of a level.
+  with a caddy earns x1.5 XP. Caddying XP is paid only to a golfer who
+  signed up for the round as a caddy, never for just being in a group.
+- **The caddy's job** is handling their player's things: fetching the bag,
+  handing clubs, reading greens and wind, rangefinding. Voice chat is
+  encouraged, but what a caddy finds is also told to the player in game:
+  a rangefinder reading, a green read or the wind is "said" to them, so the
+  player gets the caddy's information and help with clubs. Each of these
+  actions pays Caddying XP, and so does each good shot the player hits
+  after it; a bad shot pays the caddy nothing.
+- **Fitness** sets how long a golfer can sprint: sprinting gets a limit
+  (none today), and levels lengthen it. An early Fitness level opens the
+  quest for the cart (`docs/todo/quests.md`), which opens cart driving.
+- **Cart driving** levels unlock cart customisations (`docs/todo/items.md`).
+  It trains while driving on paths, fairways and rough, with a multiplier
+  that builds up to x2 while the golfer drives clean. It drops back to x1
+  on heavy rough (the game's `heavy_rough`), a green, a bunker (even
+  driving out again) or tipping the cart. Bad driving costs Rep only
+  (section 12), never driving XP.
+- **Exploration** levels unlock items planned in `docs/todo/items.md`.
+- **Caddying** levels let a caddy sign up for tournaments that require one,
+  read putts better, and use better rangefinders (`docs/todo/items.md`).
+- **Offline** cannot train Social or caddying for now.
 
 ## 4. Shot XP
 
@@ -168,11 +196,11 @@ shots.
 | Strike | a named mishit 0.5; a direction miss only 0.8; clean 1.0 to 1.5 by distance from the sweet spot; putts 1.0 |
 | Slope | clamp(slope / 113, 0.75, 1.35) |
 | Conditions | wind, rain, cold and night together, at most x1.5 |
-| Tournament | x1.5; at least 4 entrants; a tournament can require a handicap, a Rep and/or a caddy |
+| Tournament | x1.5 to every skill's XP (not a skill of its own); at least 4 entrants; entry in `docs/todo/tournaments.md` |
 | Stakes | tournaments only: 1 + 0.5 x late x contention, at most x1.5 (late rises from hole 12 to 18; contention 1 within a stroke of the lead, 0.5 within 3) |
 | Caddy | x1.5 (XP only; the caddy never touches the shot) |
-| Group of 1-5 | 1.0, 1.45, 1.75, 2.05, 2.3, counting members who hit on the hole (about 1.1 times solo an hour) |
-| Rested | x2, per skill (section 7), not in tournaments |
+| Group of 1-5 | 1.0, 1.1, 1.15, 1.2, 1.25 to all XP (owner), counting members who hit on the hole |
+| Rested | x2, per skill (section 7), in tournaments too |
 | Locked in | menthols: x1.05 to all XP but Vices for 10 minutes from the first drag; another refreshes it |
 
 **Ability**: spread narrows as 1 - (1 - x)^2 with x = (L - 1) / 98 (91% by
@@ -187,10 +215,10 @@ level 70); mishit chance follows an S-curve centred on level 44.5.
 | Other skill | Pays at level 1 (rising with level like the base) |
 |---|---|
 | Fitness | 1 XP per 4.2 m on foot (about 1,900 a walked round) |
-| Cart driving | 1 XP per 6 m on a path above half top speed |
+| Cart driving | 1 XP per 6 m on a path, fairway or rough above half top speed, times the clean-driving multiplier: +0.1 per 100 m clean, up to x2 at 1 km |
 | Vices | cigarette 3 a drag and 7 when finished; beer 3 a sip and 5 when finished |
 | Social | 300 per other player per hole finished together; a dap 25 once per pair a hole (hub: per 5 game minutes), else 1 |
-| Caddying | 20% of the player's shot XP before the caddy multiplier |
+| Caddying | Only when signed up as the player's caddy. 20% of the player's shot XP before the caddy multiplier, for shots that gain strokes (none for shots that lose them); and for each action once a shot: fetching the bag 15, handing a club 10, a rangefinder reading told 10, the wind told 10, a green read told 25 |
 | Exploration | 150 a lost ball found |
 
 Pace is about 10% faster than real golf: 48, 36, 30, 26 and 23 shots an hour
@@ -208,17 +236,21 @@ Hours to a level, focused on the range:
 
 XP an hour over all golf skills:
 
-| Level | Range | Solo round | Group of 4 | Best stack |
-|---|---|---|---|---|
-| 1 | 6,000 | 6,950 | 7,700 | - (no handicap) |
-| 20 | 6,230 | 9,440 | 10,500 | 43k |
-| 50 | 6,520 | 22,600 | 25,100 | 104k |
-| 99 | 6,720 | 38,200 | 42,500 | 176k |
+| Level | Range | Solo round | Group of 4 | Best stack | Best stack, rested |
+|---|---|---|---|---|---|
+| 1 | 6,000 | 6,950 | 4,500 | - (no handicap) | - |
+| 20 | 6,230 | 9,440 | 6,100 | 28k | 56k |
+| 50 | 6,520 | 22,600 | 14,700 | 67k | 135k |
+| 99 | 6,720 | 38,200 | 24,800 | 114k | 228k |
 
-(With the caddy at x1.5 the best stack is about 210k at level 99.) The best
-stack is a full group in a tournament with a caddy, average stakes,
+The best stack is a full group in a tournament with a caddy, average stakes,
 slope 1.35 and weather 1.5. Every shot holed and pure with everything on is
 about 800k and never happens.
+
+With the owner's group multipliers a group earns less shot XP an hour than
+a solo round, because it plays fewer shots (48 an hour alone, 23 in five):
+x0.83 an hour for two, 0.72 three, 0.65 four, 0.60 five. Social XP is on
+top. A group of four at level 1 is below the range.
 
 The biggest single shot, a holed bunker shot, paid to the bunker skill: 1,260
 XP ordinary at level 1 (to level 22), 1,340 at 50 (about a level), 1,410 at
@@ -245,8 +277,8 @@ Classic does per character: it fills 5% of the skill's current level per 8
 hours logged out in the clubhouse, a quarter of that elsewhere, up to 1.5
 levels (at 99, the size of level 98 to 99), and doubles that skill's XP
 until spent. Online it uses the server's
-clock, offline the save's. Nothing shows the pool for now. *Proposed*: not
-in tournaments, or the best stack doubles to about 350k an hour.
+clock, offline the save's. Nothing shows the pool for now. It works in
+tournaments (owner), so golfers come to a tournament rested.
 
 ## 8. Mishits
 
@@ -297,19 +329,29 @@ smokes and drinks with different effects.
 
 Skills unlock things through NPCs with shops, each holding the unlock table
 for its skills. The first version gates only items that already exist; a
-later plan adds many items behind each skill.
+later plan adds many items behind each skill. Every item and its gate is
+listed in `docs/todo/items.md`.
 
 ## 12. Reputation and handicap
 
-- **Rep** is global. It is lost for bad golf etiquette: tipping carts,
-  driving on a green, a trolley on a green or between a green and its
+- **Rep** is global. It is lost for bad golf etiquette: bad cart driving
+  (tipping carts, driving on a green or in a bunker; the only cost of bad
+  driving), a trolley on a green or between a green and its
   bunkers, not repairing divots and pitch marks. Courses can require a Rep
   to enter, so a golfer can lock themselves out by behaving badly. Divots and
   pitch marks do not exist in the game yet.
 - **Handicap** is the real World Handicap System. Its Course Rating and
   Slope are ours, computed for every course from what it is, as the real
   USGA Course Rating System does: length, par, bunkers and water,
-  elevation, green speed, rough length and other obstacles.
+  elevation, green speed, rough length and other obstacles. As in real
+  golf (WHS Rule 2.1), a round counts only when played with at least one
+  other person, a group member or a caddy, who can attest it; at most 5
+  holes of 18 (2 of 9) may be played alone. A solo online round does not
+  count.
+- **Offline** is a separate playthrough: every skill, the handicap and Rep
+  are its own, and online play never touches them. A golfer can get a
+  handicap offline, playing alone; since no one else is there, solo rounds
+  count offline (a departure from WHS Rule 2.1, to be named in code).
 
 ## 13. Strength
 
@@ -320,9 +362,14 @@ reworked into.
 - Strength levels from every shot but a putt, by swing length (section 4).
 - Strength gives distance; the club skill gives consistency and a little
   distance; the shape skill gives accuracy only.
-- **Shares**: a golfer's ability is 60% Strength, 25% the club and shot
-  skill levels and 15% gear (less for early bad gear, a little more for
-  endgame gear).
+- **Distance shares**: a golfer's distance is 60% Strength, 25% the club
+  and shot skill levels and 15% gear (less for early bad gear, a little more
+  for endgame gear).
+- **Consistency and accuracy** come only from the skill levels and gear;
+  Strength gives none and costs a little: a shot's spread is the club's
+  spread times the shape's (on a shaped shot) times Strength's (owner).
+  *Proposed*: Strength's spread rises from x1.00 at level 1 to x1.05 at
+  99 (data), which the club skill more than makes up.
 - Standing a tipped cart back up takes two players (`docs/todo/cart_fixes.md`);
   from Strength level 60 one golfer can do it alone, which is also the only
   way to right a cart offline.
@@ -351,43 +398,51 @@ shot replayed by a client, the award sum against `golfer_skill`.
 | `skill_book.md` | The book, its rules pages, the level-up | `hud_cleanup.md` (owns `hud_overlay.cpp`) |
 | `hub_shop.md` | The shop keeper, consumable types, uses, packs and carry slots, the Vices skill | - |
 | `skill_unlocks.md` | NPC unlock tables for existing items | `hub_shop.md` |
+| `items.md` (exists) | Every item, what unlocks it and at which level | - |
 | `gear.md` (exists) | Bags, carry capacity, club tiers | `hub_shop.md` |
 | `course_care.md` | Divots, pitch marks, bunker raking | - |
 | `reputation.md` | Rep and course entry | `course_care.md`, `cart_fixes.md` |
 | `handicap.md` | WHS, course rating and slope from the importer | `global_course_pipeline.md` |
+| `tournaments.md` (exists) | Tournaments, their entry and XP multipliers | `handicap.md`, `reputation.md` |
+| `caddying.md` | Signing up as a caddy, the caddy's actions, telling the player | `tournaments.md` for required caddies |
 
 ## Decide first (owner)
 
 Answered in the conversation, then folded into the sections above.
 
-- [ ] **Rested in tournaments**: kept out (proposed), or allowed.
+- [ ] **Groups earn less an hour** (section 6): with 1.1-1.25 a group of
+  four makes about 0.65 of a solo round's shot XP an hour. Kept (Social
+  makes up some), or the multipliers raised?
+- [ ] **Golf Swing formula** (section 3, proposed): the 25/50/25 split of
+  Strength, clubs and shapes, and the 30% weight on the best club and shape.
+- [ ] **Strength's spread** (section 13, proposed): x1.05 at level 99.
+- [ ] **Caddy XP numbers** (section 5, proposed): the action amounts, and
+  what counts as a good shot (gaining strokes, proposed).
+- [ ] **How a caddy's word reaches the player**: a speech bubble, the
+  distance number style, a line in the book, a sound; and which reads a
+  caddy can pass on that a player cannot get alone (the green read?).
+- [ ] **Clean driving** (section 3, proposed): how fast the x2 builds (1 km
+  proposed), and whether driving onto a tee box or into trees also resets it.
+- [ ] **Offline handicap** (section 12): solo rounds counting offline.
 - [ ] **Focus slots** beyond the second.
-- [ ] **Golf Swing formula**, and whether today's `golf_swing` and `smoking`
-  XP is retired (kept and shown), dropped, or `smoking`'s moved into Vices.
 - [ ] **The level-up's sound.**
-- [ ] **Ability shares** (section 13): whether 60/25/15 is of distance, of
-  consistency too, or of both together (Strength gives no consistency and
-  shapes no distance); how club consistency and shape accuracy combine.
-- [ ] **First unlock tables**: which existing items each NPC gates at which
-  level (the 14 clubs, bag, cart, cigarette, beer), and who the NPCs are.
-- [ ] **Above 70**: which non-blocking rewards (cosmetics, titles, a 99
-  reward like a cape); whether XP past 99, total level and hiscores matter.
+- [ ] **Unlocks**: the items and their gates (`docs/todo/items.md`), and
+  who the NPCs are.
+- [ ] **Above 70**: which endgame gear and unlocks sit above 70; whether
+  XP past 99, total level and hiscores matter.
 - [ ] **Rep**: how much each offence costs; witnessed only, with more loss
   the more people see; how it is earned back; the tiers and what each opens.
-- [ ] **Handicap**: whether solo and offline rounds count; the golf card.
-- [ ] **The other skills**: what levels do for fitness, cart driving,
-  exploration, social and caddying.
-- [ ] **Groups**: caddy XP; caddy-required tournaments with few players
-  online.
-- [ ] **Offline**: how Social and caddying train solo, or that offline
-  cannot max them.
+- [ ] **The golf card** (`docs/todo/quests.md`).
+- [ ] **Social**: what its levels do.
+- [ ] **Fitness**: how long a sprint lasts at level 1 and 99, and how it
+  recovers.
 - [ ] **Extras**: rare drops (a lost vintage club in the rough), long
   goals (an exclusive membership, a better cart), an ironman mode.
 
 ## Gaps (not owner questions)
 
 - **Tournaments** do not exist; the tournament and stakes multipliers, and
-  entry requirements, wait for them (no plan yet).
+  entry requirements, wait for `docs/todo/tournaments.md`.
 - **Mishits** the physics cannot make yet (whiff, shank, sky and others)
   need it first; mapping the game's lies to the expected-strokes table's
   (tee, fairway, rough, sand, recovery, green).

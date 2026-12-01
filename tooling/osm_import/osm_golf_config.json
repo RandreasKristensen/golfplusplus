@@ -1,4 +1,7 @@
 {
+  "cache": {
+    "max_gb": 5
+  },
   "tree": {
     "trunk_radius": 0.65,
     "trunk_height": 5.0,

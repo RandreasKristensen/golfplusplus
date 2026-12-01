@@ -124,25 +124,24 @@ void prop_renderer::draw_ranges(const unsigned int buffer, const std::array<std:
     }
 }
 
-void prop_renderer::draw_static(const glm::mat4& view_proj, const std::array<glm::vec4, 2>& glow_floors, frame_profile* profile) {
-    if (!static_held_ || shader_.id() == 0 || (!any_run(static_ranges_[0]) && !any_run(static_ranges_[1]))) {
+void prop_renderer::draw_static(const glm::mat4& view_proj, const std::array<glm::vec4, 2>& glow_floors, const bool blended,
+                                frame_profile* profile) {
+    const std::size_t list = blended ? 1 : 0;
+    if (!static_held_ || shader_.id() == 0 || !any_run(static_ranges_[list])) {
         return;
     }
     begin(view_proj, glow_floors, profile);
-    draw_ranges(static_buffer_.id(), static_bases_[0], static_ranges_[0], false, profile);
-    draw_ranges(static_buffer_.id(), static_bases_[1], static_ranges_[1], true, profile);
+    draw_ranges(static_buffer_.id(), static_bases_[list], static_ranges_[list], blended, profile);
 }
 
 void prop_renderer::draw_frame(const prop_frame& frame, const prop_view view, const glm::mat4& view_proj,
-                               const std::array<glm::vec4, 2>& glow_floors, frame_profile* profile) {
-    const prop_ranges opaque = frame.ranges(view, false);
-    const prop_ranges blended = frame.ranges(view, true);
-    if ((!any_run(opaque) && !any_run(blended)) || shader_.id() == 0) {
+                               const std::array<glm::vec4, 2>& glow_floors, const bool blended, frame_profile* profile) {
+    const prop_ranges ranges = frame.ranges(view, blended);
+    if (!any_run(ranges) || shader_.id() == 0) {
         return;
     }
     begin(view_proj, glow_floors, profile);
-    draw_ranges(frame_buffer_.id(), list_bases(frame.batch(), false), opaque, false, profile);
-    draw_ranges(frame_buffer_.id(), list_bases(frame.batch(), true), blended, true, profile);
+    draw_ranges(frame_buffer_.id(), list_bases(frame.batch(), blended), ranges, blended, profile);
 }
 
 void prop_renderer::draw(const prop_batch& batch, const glm::mat4& view_proj, frame_profile* profile) {

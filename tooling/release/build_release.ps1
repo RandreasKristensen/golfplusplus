@@ -160,6 +160,11 @@ try {
     }
     Invoke-Checked "building the release" { cmake --build $build_dir }
 
+    # Only this version's files stay in the output folder.
+    if (Test-Path $dist_dir) {
+        Remove-Item -Recurse -Force $dist_dir
+    }
+
     $stage_dir = Join-Path $dist_dir "golfpp-$version"
     if (Test-Path $stage_dir) {
         Remove-Item -Recurse -Force $stage_dir

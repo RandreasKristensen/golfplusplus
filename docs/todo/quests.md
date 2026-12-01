@@ -18,12 +18,12 @@ has answered "Decide first". The owner's ideas are in `docs/ideas.md`
 - **The driver**: unlocks the driver skill and club.
 - **The golf card**: introductory lessons that end in the golf card, which
   starts the golfer's handicap.
-- **Driving**: opened by Fitness, unlocks driving a cart.
+- **The cart**: opened early by a Fitness level, unlocks the cart and cart driving.
 - **Natural shot**: changing the natural shot (chosen when the character is
   made, fixed for now) is later behind a quest.
 - **Shots**: Strength, fade, draw, flop and putting are unlocked through
   quests.
-- **Tournaments**: repeatable quests, the first way to earn money.
+- **Tournaments**: repeatable quests, the first way to earn money (`docs/todo/tournaments.md`).
 
 ## Decide first (owner)
 

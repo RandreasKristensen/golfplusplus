@@ -31,6 +31,8 @@ import urllib.request
 import zlib
 from pathlib import Path
 
+import osm_cache
+
 TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 HEADERS = {"User-Agent": "osm_golf_convert/2.0 (golf course converter)"}
 DATASET = "terrarium"
@@ -152,6 +154,7 @@ class ElevationSampler:
         data = None
         if path is not None and path.exists() and not self.refresh:
             data = path.read_bytes()
+            osm_cache.touch(path)
             self.tiles_from_cache += 1
         else:
             data = self._download(x, y)

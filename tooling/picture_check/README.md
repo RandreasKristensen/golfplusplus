@@ -37,6 +37,11 @@ cmake --build build/test --target golfpp-picture-check --parallel 2
   mean luma stays within 12%. Default runs check 360 lines; `--motion` runs only this check at 360,
   480 and 720 lines (`--lines=N` for one, `--min-pixels=V` to replace `blade_min_pixels`, which
   reproduces the defect at 0). The tile check reruns the same walks and turns across cache transitions.
+- Grass horizon (`--horizon` alone, also in every default grass run): from a ball's eye 3 cm up at both ends
+  of the longest rough run, looking level along it under noon and night, every blade within reach stands
+  against the sky. Each view is drawn with the scene cleared to the sky's zenith and to magenta
+  (`renderer::clear_scene_to`); every pixel must be bit-identical, failures write both as
+  `grass_horizon_<case>_sky|magenta.bmp`. Blended pieces drawn before the sky fail it.
 - Turf review (`--turf=<label>` alone, `--diagnose` adds the night's parts): on a hole with a floodlit green,
   putting, address, cup, approach and fairway views under noon, low sun, overcast, wet, night and wet night
   at 360 lines. Scene pictures (all), final TV pictures (five) and `<label>_metrics.csv` go to

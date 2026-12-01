@@ -56,12 +56,6 @@ void renderer::render_scene(const glm::mat4& view, const glm::mat4& proj, const 
     const std::array<glm::vec4, 2> glow = glow_floor_table(colors_.glow);
     tee_box_renderer_.draw(tee_box_batch_, marker_view::scene, view_proj, glow, profile);
     gpu_timers_.end();
-    grass_renderer_.draw(grass_frame{data.grass, view_proj,
-                                     data.camera_position,
-                                     colors_.ground.rough, glm::vec2(data.weather.surface_wind.x, data.weather.surface_wind.z),
-                                     data.clock_seconds, target.height, hidden},
-                         grass_style_, shadow_map_pass_, shadow_map_unit, gpu_timers_, profile);
-
     gpu_timers_.begin(gpu_profile_stage::shadows);
     blob_shadow_renderer_.draw(data.tree_shadows, data.tree_shadows_revision, data.blob_shadows, view_proj, profile);
     gpu_timers_.end();
@@ -92,10 +86,7 @@ void renderer::render_scene(const glm::mat4& view, const glm::mat4& proj, const 
     backdrop_pass_.draw(view, sky_projection ? *sky_projection : proj, data.clock_seconds, data.weather.lightning, reflected);
     gpu_timers_.end();
 
-    // After the sky: smoke and beer blend over it.
-    draw_scene_props(reflected, view_proj, profile);
-    render_flight_path(view, proj, data, profile);
-
+    draw_scene_props(reflected, view_proj, false, profile);
     if (data.show_ball) {
         const glm::mat4 ball_model = glm::scale(glm::translate(glm::mat4(1.0f), data.ball_position),
                                                 glm::vec3(data.ball_visual_radius_meters));
@@ -109,6 +100,18 @@ void renderer::render_scene(const glm::mat4& view, const glm::mat4& proj, const 
         record_draw_call(profile);
         glBindVertexArray(0);
     }
+
+    // Far blades are faint and blend, so they go over everything solid and the
+    // sky, never over the cleared colour along the ground's horizon.
+    grass_renderer_.draw(grass_frame{data.grass, view_proj,
+                                     data.camera_position,
+                                     colors_.ground.rough, glm::vec2(data.weather.surface_wind.x, data.weather.surface_wind.z),
+                                     data.clock_seconds, target.height, hidden},
+                         grass_style_, shadow_map_pass_, shadow_map_unit, gpu_timers_, profile);
+
+    // After the sky and the grass: smoke and beer blend over them.
+    draw_scene_props(reflected, view_proj, true, profile);
+    render_flight_path(view, proj, data, profile);
     std::vector<water_candidate> candidates;
     if (!reflected && data.water && !data.water->triangles.empty()) {
         gpu_timers_.begin(gpu_profile_stage::reflection);

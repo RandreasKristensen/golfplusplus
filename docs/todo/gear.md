@@ -8,8 +8,9 @@ first.
 
 ## Decided
 
-- **Gear is 15% of a golfer's ability** (Strength 60%, skill levels 25%):
-  less for early bad gear, a little more for endgame gear.
+- **Gear is 15% of a golfer's distance** (Strength 60%, skill levels 25%):
+  less for early bad gear, a little more for endgame gear. Consistency
+  comes from the skill levels and gear only.
 - **Carrying smokes and drinks**: 5 packs of cigarettes and 3 beers by
   default (`assets/play/items/bag/golf_bag.json`). Bigger bags hold more.
 - **Bags and walking** (`docs/ideas.md`): different bags change walking
@@ -22,4 +23,4 @@ first.
 - [ ] The first gear tiers for clubs, and what makes a club early or
   endgame (distance, forgiveness, spin).
 - [ ] How gear is got: NPC shops by skill level (`docs/todo/skills.md`
-  section 11), quests, drops.
+  section 11), quests, drops. Each item's gate is in `docs/todo/items.md`.

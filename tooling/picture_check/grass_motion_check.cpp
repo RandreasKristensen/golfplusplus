@@ -31,25 +31,6 @@ constexpr double brightness_limit = 0.12;
 constexpr float clearance_step = grass_field_distance_cap / 65535.0f;
 constexpr float band_edges[5] = {2.5f, 8.0f, 22.0f, 44.0f, 88.0f};
 
-// The longest straight line of rough the field offers, so the same patch is
-// in view for a walk through every density ring.
-motion_run longest_rough_run(const grass_field& field) {
-    motion_run best;
-    const std::size_t stride = std::max<std::size_t>(1, static_cast<std::size_t>(field.columns) * static_cast<std::size_t>(field.rows) / 600);
-    for_each_grass_node(field, stride, [&](const glm::vec2& at, const glm::vec3& node) {
-        // Stored clearance is the exact one rounded down by up to a step.
-        if (node.y < 1.0f - clearance_step) { return false; }
-        for (int heading = 0; heading < 8; ++heading) {
-            const float angle = glm::radians(45.0f * static_cast<float>(heading));
-            const glm::vec2 way(std::cos(angle), std::sin(angle));
-            float length = 0.0f;
-            while (length < 100.0f && sample_grass_field(field, at + way * (length + 1.0f)).y >= 0.5f - clearance_step) { length += 1.0f; }
-            if (length > best.length) { best = {at, way, length, false}; }
-        }
-        return false;
-    });
-    return best;
-}
 
 struct luma_image {
     int width = 0;
@@ -289,6 +270,24 @@ grass_motion_result run_motion_along(const motion_run& run, const check_course& 
     }
     result.ran = !result.measures.empty();
     return result;
+}
+
+motion_run longest_rough_run(const grass_field& field) {
+    motion_run best;
+    const std::size_t stride = std::max<std::size_t>(1, static_cast<std::size_t>(field.columns) * static_cast<std::size_t>(field.rows) / 600);
+    for_each_grass_node(field, stride, [&](const glm::vec2& at, const glm::vec3& node) {
+        // Stored clearance is the exact one rounded down by up to a step.
+        if (node.y < 1.0f - clearance_step) { return false; }
+        for (int heading = 0; heading < 8; ++heading) {
+            const float angle = glm::radians(45.0f * static_cast<float>(heading));
+            const glm::vec2 way(std::cos(angle), std::sin(angle));
+            float length = 0.0f;
+            while (length < 100.0f && sample_grass_field(field, at + way * (length + 1.0f)).y >= 0.5f - clearance_step) { length += 1.0f; }
+            if (length > best.length) { best = {at, way, length, false}; }
+        }
+        return false;
+    });
+    return best;
 }
 
 grass_motion_result run_grass_motion(const check_course& course, const game_content& content, const lighting_palette& palette,

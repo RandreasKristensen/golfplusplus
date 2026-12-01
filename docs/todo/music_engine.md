@@ -5,8 +5,7 @@ situation: which song fits the weather and the time of day, songs fading in,
 out and into each other, the changes landing on musical and game moments
 rather than at random. Read [rendering rules](../rendering_rules.md) (sound),
 [content rules](../content_rules.md) and
-[development procedures](../development.md) first. Builds after
-`sdl3_port.md`, which sets the audio engine up for it.
+[development procedures](../development.md) first.
 
 ## Orchestration
 
@@ -56,7 +55,7 @@ built, record the outcomes in the docs named below and delete this file.
 - `src/audio/audio_engine.h` plays sounds from `assets/sound/sounds.json`;
   the ambience is one streamed bed at a time (`start_ambience`), chosen in
   `src/core/app.cpp` and `app_hub.cpp`, under the `music_volume` setting.
-- After the SDL3 port it plays on SDL3_mixer, which gives what this needs:
+- It plays on SDL3_mixer, which gives what this needs:
   any number of streamed tracks, fades in (`MIX_PROP_PLAY_FADE_IN_*`) and out
   (`MIX_StopTrack` in frames), loop points (`MIX_PROP_PLAY_LOOP_START_*`),
   sample-aligned starts of several tracks (`MIX_PlayTag`, or `MIX_LockMixer`
@@ -104,7 +103,7 @@ are (`src/game/world_sounds.h`), never read from keys.
 
 ## Running in parallel with other todos
 
-Builds after `sdl3_port.md` (`src/audio/`). Shared with `cart_radio.md`
+Shared with `cart_radio.md`
 (`src/audio/`, the music and radio volumes, the radio fading the score) and
 `figure_cart_covers.md` (`settings.json`). No protocol or save changes unless online
 music is decided.

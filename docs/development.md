@@ -14,7 +14,12 @@ cmake --preset release && cmake --build build/release   # ./build/release/golf++
 tooling\release\build_release.ps1                       # the installer and zip, in build/dist
 python -m unittest test_osm_golf_convert                # in tooling/osm_import/
 py -3 verify_osm_import.py --all                        # in tooling/osm_import/
+tooling\clean.ps1 -DryRun                               # what it would delete; without -DryRun it deletes
 ```
+
+Scratch builds and scratch outputs go under `build/scratch/` (gitignored with
+`build/`), never `%TEMP%` or elsewhere, and are deleted at the end of the task.
+`tooling/clean.ps1` removes every rebuildable folder and reports the space freed.
 
 The `test` preset is optimized (`-O2 -g`, asserts on) and runs in well under a
 minute; step through code in the `debug` preset. A test over a second is
@@ -52,7 +57,7 @@ What only a GPU can show is checked by drawing it with the game's own
 renderer: after changing the grass, the ground's materials, the trees, the water or the
 backdrop, run `cmake --build build/test --target golfpp-picture-check` and
 `./build/test/golfpp-picture-check` (all courses, about 25 minutes; name course ids
-to narrow it, `--grass`, `--tiles`, `--eyepiece`, `--shadow-receivers`, `--presets` (both scene resolution presets at 720, 1080 and 1440 rows), `--trees` (the trees alone: casters, bare crowns walked past, falling leaves against `falling_leaf.h`, the image gate, and summer and winter pictures of each species in `build/test/picture_check/trees`) or `--water` (which also compares the ground's coarser mirror levels with the full ground) for one check; `--crowd=<label>` and `--against=<label>` compare how a crowd is drawn before and after a change). It must end `all passed`;
+to narrow it, `--grass`, `--tiles`, `--eyepiece`, `--horizon`, `--shadow-receivers`, `--presets` (both scene resolution presets at 720, 1080 and 1440 rows), `--trees` (the trees alone: casters, bare crowns walked past, falling leaves against `falling_leaf.h`, the image gate, and summer and winter pictures of each species in `build/test/picture_check/trees`) or `--water` (which also compares the ground's coarser mirror levels with the full ground) for one check; `--crowd=<label>` and `--against=<label>` compare how a crowd is drawn before and after a change). It must end `all passed`;
 its pictures are in `build/test/picture_check/<course>` (`tooling/picture_check/README.md`).
 
 An import must verify with 0 errors before holes are touched up: fix the

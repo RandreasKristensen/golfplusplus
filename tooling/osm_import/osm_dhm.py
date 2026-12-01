@@ -30,6 +30,8 @@ import urllib.request
 from array import array
 from pathlib import Path
 
+import osm_cache
+
 DATASET = "dhm"
 WCS_URL = "https://api.dataforsyningen.dk/dhm_wcs_DAF"
 COVERAGE = "dhm_terraen"
@@ -178,6 +180,7 @@ class DhmSampler:
         data = None
         if path is not None and path.exists() and not self.refresh:
             data = path.read_bytes()
+            osm_cache.touch(path)
             self.tiles_from_cache += 1
         else:
             data = self._download(east, north)

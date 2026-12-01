@@ -121,7 +121,7 @@ the game ships no music and plays only the player's own files.
 
 ## Running in parallel with other todos
 
-Builds after `sdl3_port.md` (`src/audio/`). Can run in its own worktree if
+Can run in its own worktree if
 the owner allows it (the owner creates and merges it). Shared with
 `cart_fixes.md` (`golf_cart.json`, cart batch), `figure_cart_covers.md`
 (`settings.json`), `music_engine.md` (`src/audio/`, the score fading for the

@@ -2,7 +2,7 @@
 
 A temporary, deliberately simple Strength skill (owner, 2026-11-30). The full
 plan, where Strength takes part in shot ability and the lone righting moves to
-level 60, is section 5 of `docs/todo/skills.md`; this version is reworked into
+level 60, is section 13 of `docs/todo/skills.md`; this version is reworked into
 that one later. Read [gameplay rules](../gameplay_rules.md) and
 [networking rules](../networking_rules.md) first.
 
@@ -13,7 +13,7 @@ implementer (one writer at a time in its tree; read-only reviewers alongside),
 reviews every diff against AGENTS.md and runs the checks. Part 1 can start at
 once; part 2 waits until `docs/todo/cart_fixes.md` part 2 (two-player
 righting) is merged. When built, record the outcome in the gameplay rules,
-update `docs/todo/skills.md` section 5 to say what exists, and delete this file.
+update `docs/todo/skills.md` section 13 to say what exists, and delete this file.
 
 ## Running in parallel with other todos
 

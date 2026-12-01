@@ -41,9 +41,11 @@ public:
     void stage(const prop_frame& frame, frame_profile* profile);
 
     // The caller binds the shadow map to the shader first (shadow_map_pass::bind).
-    void draw_static(const glm::mat4& view_proj, const std::array<glm::vec4, 2>& glow_floors, frame_profile* profile);
+    // Each draws its opaque pieces or its blended ones, which go after everything solid.
+    void draw_static(const glm::mat4& view_proj, const std::array<glm::vec4, 2>& glow_floors, bool blended,
+                     frame_profile* profile);
     void draw_frame(const prop_frame& frame, prop_view view, const glm::mat4& view_proj,
-                    const std::array<glm::vec4, 2>& glow_floors, frame_profile* profile);
+                    const std::array<glm::vec4, 2>& glow_floors, bool blended, frame_profile* profile);
     // Streams and draws `batch`; nothing for an empty one.
     void draw(const prop_batch& batch, const glm::mat4& view_proj, frame_profile* profile);
 

@@ -73,6 +73,7 @@ public:
     // Leaves props, and trees and ponds unless the camera asks, out.
     rig_capture capture(const rig_camera& camera);
     void mask_eyepiece(bool on) { draw_.mask_eyepiece(on); }
+    void clear_scene_to(const std::optional<glm::vec3>& color) { draw_.clear_scene_to(color); }
     const renderer& drawn_by() const { return draw_; }
     bool limit_grass_tiles(int layers) { return draw_.limit_grass_tiles(layers); }
     const render_water& water() const { return water_; }

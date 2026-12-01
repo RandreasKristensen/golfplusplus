@@ -11,6 +11,7 @@ local multiplayer server.
 | `practice_ground/make_practice_ground.py` | Writes the made-up practice ground: a driving range and a putting and chipping green |
 | `audio/make_thunder.py` | Draws the thunder heard after lightning, close and far, from seeded noise |
 | `audio/make_placeholders.py` | A short silence for each placeholder sound in the manifest that has none yet |
+| `clean.ps1` | Frees disk space: removes build output, cargo's target folder, Python caches, `%TEMP%\golfpp-*` and MSYS2's package cache; `-DryRun` lists, `-ImportCache` also clears the importer's download cache |
 | `gb.cmd` / `gb.ps1` | Windows release build helper, and local multiplayer testing (see below) |
 | `release/build_release.ps1` | What Windows players download: the installer and the zip; the server package (see below) |
 | `release/build_release.sh` | What macOS and Linux players download: the .dmg and the .tar.gz (see below) |
@@ -437,6 +438,9 @@ good citizen:
   is both cheaper for the server and more accurate — a bbox around the Old
   Course also contains the town of St Andrews and six other courses
 - a hard ceiling on requests per run, so a bug cannot turn into a loop
+- the cache is capped by `cache.max_gb` in `osm_golf_config.json` (5): after each run
+  `osm_cache.py` deletes the least recently used downloads (by modification time; a reuse
+  touches the file) above the cap, never the ones that run used or `contact_sheets/`
 
 A full 18-hole import is normally under ten requests.
 

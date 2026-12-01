@@ -2,6 +2,7 @@
 // courses (tooling/picture_check/README.md). Exits 1 when any fails.
 #include "check_support.h"
 #include "grass_check.h"
+#include "grass_horizon_check.h"
 #include "grass_motion_check.h"
 #include "grass_tile_check.h"
 #include "water_check.h"
@@ -38,6 +39,7 @@ int main(const int argc, char** argv) {
     bool motion_wanted = false;
     bool tiles_wanted = false;
     bool eyepiece_wanted = false;
+    bool horizon_wanted = false;
     bool presets_wanted = false;
     bool receivers_wanted = false;
     std::optional<std::string> turf_label;
@@ -64,6 +66,7 @@ int main(const int argc, char** argv) {
         else if (argument == "--trees") { trees_wanted = true; }
         else if (argument == "--tiles") { tiles_wanted = true; }
         else if (argument == "--eyepiece") { eyepiece_wanted = true; }
+        else if (argument == "--horizon") { horizon_wanted = true; }
         else if (argument == "--presets") { presets_wanted = true; }
         else if (argument == "--shadow-receivers") { receivers_wanted = true; grass_wanted = false; water_wanted = false; }
         else if (argument.rfind("--min-pixels=", 0) == 0) { motion_min_pixels = std::stof(argument.substr(13)); }
@@ -93,6 +96,15 @@ int main(const int argc, char** argv) {
     if (!display.init("golf++ picture check", profile_wanted ? 1920 : check_window_width, profile_wanted ? 1080 : check_window_height, false, root + "/interface/icons/golfpp-icon.bmp", true)) {
         return 1;
     }
+    // The rough's blades against the sky never show the scene's cleared colour.
+    const auto check_horizon = [&](const check_course& loaded, const std::filesystem::path& course_out) {
+        const grass_horizon_result horizon = check_grass_horizon(loaded, *content.content, *palette, root, display.sdl_window(), course_out);
+        const bool horizon_ok = horizon.ran && horizon.failures == 0 && horizon.blade_pixels > 0;
+        std::printf("  grass horizon: %d pictures, %lld blade pixels above it, %d show the cleared colour: %s\n",
+                    horizon.pictures, horizon.blade_pixels, horizon.failures, horizon_ok ? "ok" : "FAILED");
+        SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
+        return horizon_ok;
+    };
     if (tree_images_wanted) {
         const bool images_ok = check_tree_images(*palette, root, tree_image_scope::full);
         display.shutdown();
@@ -144,6 +156,10 @@ int main(const int argc, char** argv) {
             SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
             continue;
         }
+        if (horizon_wanted) {
+            passed = check_horizon(loaded, out / id) && passed;
+            continue;
+        }
         if (presets_wanted) {
             const preset_check_result presets = check_presets(loaded, *content.content, *palette, root, display.sdl_window());
             std::printf("  presets: %d pictures, %d wrong: %s\n", presets.pictures, presets.failures,
@@ -183,6 +199,7 @@ int main(const int argc, char** argv) {
             std::printf("  grass tiles: %s\n", tiles.ran && tiles.failures == 0 ? "ok" : "FAILED");
             SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
             passed = passed && tiles.ran && tiles.failures == 0;
+            passed = passed && check_horizon(loaded, out / id);
         }
         if (grass_wanted || receivers_wanted) {
             const shadow_receiver_result receivers = check_shadow_receivers(loaded, *content.content, *palette, root, display.sdl_window(), out / id);
