@@ -12,12 +12,12 @@ then take the bus. Offline offers PLAY NOW on your own without tee times. Offlin
   <img src="docs/imgs/14_tracer.png" alt="golf++ shot tracer" width="100%">
 </p>
 <p align="center">
-  <img src="docs/imgs/13_sunrise.png" alt="golf++ at sunrise" width="49%">
-  <img src="docs/imgs/12_night.png" alt="golf++ at night" width="49%">
+  <img src="docs/imgs/12_night.png" alt="golf++ at night" width="49.8%">
+  <img src="docs/imgs/13_sunrise.png" alt="golf++ at sunrise" width="48.2%">
 </p>
 <p align="center">
-  <img src="docs/imgs/15_signs.png" alt="golf++ course signs" width="49%">
-  <img src="docs/imgs/16_map.png" alt="golf++ course map" width="49%">
+  <img src="docs/imgs/15_signs.png" alt="golf++ course signs" width="62%">
+  <img src="docs/imgs/16_map.png" alt="golf++ course map" width="36%">
 </p>
 
 golf++ is in alpha, heading for a commercial release. The source is public to
