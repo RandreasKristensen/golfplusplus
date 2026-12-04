@@ -109,7 +109,8 @@ void apply_contacts(ReducerContext& ctx, const ball_flight_row& row, const live_
 // A shot's consequences, as `take_shot` had them at the swing before: the
 // stroke and where the ball lies (lost in water: back, a stroke later; a ball
 // hit on a green: two), or the hole's score and the round's and the course's
-// completions; shot XP. Only for the ball the shot was hit from.
+// completions; shot XP; the hole's tally and, holed, its statistics and the
+// round's. Only for the ball the shot was hit from.
 void finish_shot(ReducerContext& ctx, room_member_row member, const server_course& course, const live_flight& live) {
     std::optional<ball_row> ball = ctx.db[ball_account_id].find(member.account_id);
     const shot_setup& input = live.record.setup;
@@ -124,11 +125,12 @@ void finish_shot(ReducerContext& ctx, room_member_row member, const server_cours
     // Practice earns nothing: no score, no completion, and no XP where the place pays none.
     const bool practice = ball->kind != static_cast<std::uint8_t>(ball_kind::scored);
     progress_update update = practice || !course.course.rules.shot_xp
-        ? progress_update{before, {}} : award_xp(before, content.rewards.shot, account_xp_effects(ctx, account));
+        ? progress_update{before, {}} : award_shot_xp(before, content.rewards.shot, account_xp_effects(ctx, account));
     const award_event event{award_source_shot,
                             "shot:" + std::to_string(owner.golfer_id) + ":" + std::to_string(input.shot_at)};
     const std::int32_t strokes = live.stroke + result.penalty_strokes;
     const std::size_t hole = static_cast<std::size_t>(ball->hole);
+    const hole_tally tally = practice ? hole_tally{} : tally_after_shot(ctx, *ball, course, input.ball_start, live.stroke - 1, result);
     ball->x = result.rest_position.x;
     ball->y = result.rest_position.y;
     ball->z = result.rest_position.z;
@@ -139,18 +141,29 @@ void finish_shot(ReducerContext& ctx, room_member_row member, const server_cours
         return;
     }
     if (!practice) {
-        ctx.db[hole_score].insert(hole_score_row{0, owner.golfer_id, course.course.id, ball->hole, strokes,
-                                                 course.holes[hole].par, ctx.timestamp});
         update.progress = apply_hole_completed(update.progress);
+        const float length = polyline_length(line_of_play(course.holes[hole])) * content.tuning.scale.meters_per_world_unit;
+        update.progress = apply_hole_statistics(
+            update.progress,
+            finished_hole{course.course.id, course.holes[hole].par, strokes, static_cast<int>(std::lround(length)), tally},
+            content.achievements);
+        ctx.db[ball_tally_account_id].delete_by_key(account);
         member.round_strokes.resize(course.holes.size(), 0);
         member.round_strokes[hole] = strokes;
         if (round_finished(current_round(member))) {
             // Retain the completed card until the next round's first tee-up.
             update.progress = apply_course_completed(update.progress, course.course.id);
+            std::vector<int> pars;
+            for (const hole_data& each : course.holes) {
+                pars.push_back(each.par);
+            }
+            update.progress =
+                apply_round_statistics(update.progress, course.course.id, current_round(member), pars, content.achievements);
         }
         store_progress(ctx, owner, before, update, event);
         ctx.db[room_member_account_id].update(member);
         if (auto booking = ctx.db[tee_reservation_account_id].find(account)) {
+            booking->history_id = score_history_hole(ctx, owner, booking->history_id, course, hole, strokes);
             booking->round_strokes = member.round_strokes;
             if (round_finished(current_round(member)) && !booking->completed) {
                 release_slot_seat(ctx, *booking);

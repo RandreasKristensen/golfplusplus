@@ -12,7 +12,7 @@
 
 namespace {
 render_xp_drop drop_at(const float progress, const std::int64_t xp = 12) {
-    return render_xp_drop{skill_icon_id::generic, xp, progress};
+    return render_xp_drop{pixel_icon{}, xp, progress};
 }
 }
 

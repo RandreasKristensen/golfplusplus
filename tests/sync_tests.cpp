@@ -6,10 +6,12 @@
 #include "game/step_timeline.h"
 #include "game/body_contact.h"
 #include "game/contact_prediction.h"
+#include "game/dap_rules.h"
 #include "game/group_round.h"
 #include "game/mode_dispatch.h"
 #include "game/online_play.h"
 #include "game/remote_players.h"
+#include "game/social_dap.h"
 #include "game/server_errors.h"
 #include "physics/vector_math.h"
 #include "test_support.h"
@@ -55,6 +57,33 @@ TEST_CASE("sync: walking after a long idle sends accepted steps without a refusa
     CHECK(horizontal_distance(before, link.mover.position) > 0.5f);
     CHECK(link.client.motion_sync.breaches == 0);
     CHECK(near(link.client.player.position, link.mover.position, 0.1f));
+}
+
+TEST_CASE("sync: an unanswered dap offer never holds its target under jitter and loss") {
+    sync_harness link;
+    link.loss = 0.05f;
+    link.jitter = 0.2f;
+    // The observer offers me a dap I never answer, offering again each time it lapses.
+    const auto offered = [&] {
+        link.client.online.dap_offers[2] = room_dap_offer{2, 1, 0, dap_offer_expiry(link.client.online.server_now, link.client.tuning.dap)};
+        return dap_offer_to_me(link.client, 2) != nullptr;
+    };
+    const auto before = link.mover.position;
+    for (int second = 0; second < 6; ++second) {
+        REQUIRE(offered());
+        for (int frame = 0; frame < 50; ++frame) {
+            link.tick(forward());
+            REQUIRE(!dap_holds_movement(link.client));
+            REQUIRE(link.invariant());
+        }
+    }
+    link.loss = 0.0f;
+    link.jitter = 0.0f;
+    link.run(1.0f);
+    CHECK(horizontal_distance(before, link.mover.position) > 0.5f * 6.0f * link.client.tuning.player.walk_speed);
+    CHECK(link.agrees());
+    CHECK(link.refusals.empty());
+    CHECK(link.client.motion_sync.breaches == 0);
 }
 
 TEST_CASE("sync: no online cart exists before its row arrives") {

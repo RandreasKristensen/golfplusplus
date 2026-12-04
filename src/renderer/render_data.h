@@ -4,6 +4,7 @@
 // game state. Plain data; the renderer never reads game state itself.
 
 #include "game/course_definition.h"
+#include "game/pixel_icon.h"
 #include "game/play_area.h"
 #include "game/lighting_loader.h"
 #include "game/remote_players.h"
@@ -36,22 +37,53 @@ struct render_water;   // renderer/water_batch.h
 struct render_hole_signs;  // renderer/hole_sign_batch.h
 struct course_map_sheet;   // renderer/course_map_sheet.h
 
-struct render_skill_progress {
-    std::string label;
-    int level = 1;
-    std::int64_t xp = 0;
-    std::int64_t xp_to_next = 0;
+// The golfer's book (core/book.h, renderer/book_overlay.h). A page holds
+// lines (a name and its figure, or a heading), skill tiles or passport
+// stamps, as many as book_page_lines, book_page_skills and book_page_stamps.
+inline constexpr int book_page_lines = 14;
+inline constexpr int book_skill_columns = 3;
+inline constexpr int book_page_skills = book_skill_columns * 7;
+inline constexpr int book_stamp_columns = 2;
+inline constexpr int book_page_stamps = book_stamp_columns * 4;
+struct render_book_line {
+    std::string text;
+    std::string value;
+    bool heading = false;
 };
-
-enum class skill_icon_id {
-    golf_swing,
-    smoking,
-    fitness,
-    generic
+// A skill's icon and level; pointed at, its tooltip names it and says the rest.
+struct render_book_skill {
+    pixel_icon icon;
+    std::string level;
+    std::string name;
+    std::vector<std::string> about;
 };
-
-// "golf_swing", "smoking", "fitness"; anything else is generic.
-skill_icon_id skill_icon_from_name(const std::string& name);
+// A course played, stamped in the passport: its name over one or two lines,
+// then how often, in one of the inks.
+struct render_book_stamp {
+    std::vector<std::string> lines;
+    int ink = 0;
+};
+struct render_book_page {
+    std::string title;
+    std::vector<render_book_line> lines;
+    std::vector<render_book_skill> skills;
+    std::vector<render_book_stamp> stamps;
+    int number = 0;  // from 1; 0 past the last page
+};
+// A bookmark: where a chapter starts, its tooltip `name`.
+struct render_book_mark {
+    pixel_icon icon;
+    std::string name;
+    int spread = 0;
+};
+struct render_book {
+    float openness = 0.0f;  // 0 out of view and shut, 1 held open
+    render_book_page left;
+    render_book_page right;
+    std::vector<render_book_mark> marks;  // top to bottom
+    int mark = 0;  // the chapter it is open at
+    std::optional<glm::vec2> cursor;  // the freed cursor, overlay clip space
+};
 
 // One square of the effect shelf (game/effect_shelf.h), its words resolved:
 // `icon` names its art (renderer/effect_icons.h), `seconds` is empty while it
@@ -67,7 +99,7 @@ struct render_effect_square {
 };
 
 struct render_xp_drop {
-    skill_icon_id icon = skill_icon_id::generic;
+    pixel_icon icon;  // its skill's
     std::int64_t xp = 0;
     float progress = 0.0f;  // 0 when it appears, 1 when it disappears
 };
@@ -132,11 +164,13 @@ struct render_name_tag {
     glm::vec3 position{0.0f};
     std::string name;
     player_relationship relationship = player_relationship::unknown;
+    std::string prompt;  // over the name: their dap offer to me, while I can take it
 };
 
 // A shot's flight line, mine or another player's (game/flight_line.h).
 struct render_flight_line {
     std::vector<glm::vec3> points;
+    glm::vec3 color{0.0f};
     float alpha = 0.0f;
 };
 
@@ -439,8 +473,7 @@ struct render_data {
     std::optional<render_address_feet> address_feet;
 
     std::vector<render_flight_line> flight_lines;
-    glm::vec3 flight_path_color{0.0f};
-    float flight_path_width = 0.0f;
+    float flight_path_width_share = 0.0f;  // of the target's height
 
     // Sat at my cart's wheel: the cart HUD shows.
     // Every cart drawn whole in the world, mine too while I sit in it.
@@ -490,7 +523,6 @@ struct render_data {
     bool show_interact_prompt = false;
     // F at another tee with my ball in play: the question asked; empty when none.
     std::string give_up_label;
-    int stroke_count = 0;
     std::string selected_club_label;  // short, e.g. "7I"
     std::string selected_club_name;
     std::optional<render_god_menu> god_menu;  // while open (core/god_menu.h)
@@ -529,8 +561,7 @@ struct render_data {
     // Why lighting.json or picture.json is not shown (core/look_tuning.h),
     // drawn as the notice with or without the HUD.
     std::string look_notice;
-    bool show_skills_panel = false;
-    std::vector<render_skill_progress> skills;
+    std::optional<render_book> book;
     std::vector<render_xp_drop> xp_drops;
     // The effect shelf beside the club label, newest first, and the freed
     // mouse's place in overlay clip space while the right button is held on

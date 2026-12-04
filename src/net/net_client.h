@@ -198,5 +198,8 @@ private:
     std::map<std::uint64_t, std::string> completed_courses_;
     std::map<std::uint64_t, collected_state> collected_;
     std::map<std::uint64_t, std::string> world_flags_;
+    std::map<std::uint64_t, std::pair<std::string, std::int64_t>> statistics_;
+    std::map<std::uint64_t, std::pair<std::string, course_record>> course_records_;
+    std::map<std::uint64_t, std::string> achievements_;
     std::map<std::uint64_t, active_effect> effects_;
 };

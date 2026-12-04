@@ -8,8 +8,9 @@ Publishing changes a running server: use the publish commands only when that
 operation is part of the owner's requested task.
 
 ```bash
+tooling\check.ps1                       # configure, build and test, gently (below)
+tooling\check.ps1 cart                  # only tests whose name contains "cart"
 cmake --preset test && cmake --build build/test && ./build/test/golf++-tests
-./build/test/golf++-tests "cart"        # only tests whose name contains "cart"
 cmake --preset release && cmake --build build/release   # ./build/release/golf++
 tooling\release\build_release.ps1                       # the installer and zip, in build/dist
 python -m unittest test_osm_golf_convert                # in tooling/osm_import/
@@ -20,6 +21,14 @@ tooling\clean.ps1 -DryRun                               # what it would delete; 
 Scratch builds and scratch outputs go under `build/scratch/` (gitignored with
 `build/`), never `%TEMP%` or elsewhere, and are deleted at the end of the task.
 `tooling/clean.ps1` removes every rebuildable folder and reports the space freed.
+
+Builds share the owner's computer while they playtest. Compiles and cargo use
+a quarter of the logical cores and links run one at a time (`-DGOLFPP_COMPILE_JOBS=N`
+changes it). `tooling\check.ps1`
+and `tooling\gb` build at idle priority, which the compilers and tests inherit;
+other builds an agent starts (picture check, previews) do the same in one
+PowerShell call: `(Get-Process -Id $PID).PriorityClass = "Idle"; cmake --build ...`.
+Build once per batch of edits, not after each one.
 
 The `test` preset is optimized (`-O2 -g`, asserts on) and runs in well under a
 minute; step through code in the `debug` preset. A test over a second is
@@ -57,7 +66,7 @@ What only a GPU can show is checked by drawing it with the game's own
 renderer: after changing the grass, the ground's materials, the trees, the water or the
 backdrop, run `cmake --build build/test --target golfpp-picture-check` and
 `./build/test/golfpp-picture-check` (all courses, about 25 minutes; name course ids
-to narrow it, `--grass`, `--tiles`, `--eyepiece`, `--horizon`, `--shadow-receivers`, `--presets` (both scene resolution presets at 720, 1080 and 1440 rows), `--trees` (the trees alone: casters, bare crowns walked past, falling leaves against `falling_leaf.h`, the image gate, and summer and winter pictures of each species in `build/test/picture_check/trees`) or `--water` (which also compares the ground's coarser mirror levels with the full ground) for one check; `--crowd=<label>` and `--against=<label>` compare how a crowd is drawn before and after a change). It must end `all passed`;
+to narrow it, `--grass`, `--tiles`, `--eyepiece`, `--horizon`, `--shadow-receivers`, `--presets` (both scene resolution presets at 720, 1080 and 1440 rows), `--trees` (the trees alone: casters, bare crowns walked past, falling leaves against `falling_leaf.h`, the image gate, and summer and winter pictures of each species in `build/test/picture_check/trees`) or `--water` (which also compares the ground's coarser mirror levels with the full ground) for one check; `--crowd=<label>` or `--pond-review=<label>` with `--against=<label>` compare how a crowd or ponds seen from their banks are drawn before and after a change; `--capture=<file>` and `--captures` replay views captured in play; `--blip-sweep` hunts faulty scene pixels hole by hole). It must end `all passed`;
 its pictures are in `build/test/picture_check/<course>` (`tooling/picture_check/README.md`).
 
 An import must verify with 0 errors before holes are touched up: fix the
@@ -162,8 +171,13 @@ content, so rebuild the module after changing them, and copy them to the frozen
 golden props in `tests/fixtures/golden_shots/world/props/`.
 
 Social regressions are `tests/social_dap_tests.cpp`: shared validation boundaries,
-clock/ack/refusal/session behavior, both recipients' effective XP, paired snapshots,
-and projected fist contact/orientation for both hands at 4:3, 16:9 and 21:9.
+offer expiry/accept/busy rules and the offer prompt, clock/ack/refusal/session
+behavior, both recipients' effective XP, paired and offer snapshots, the slap
+sounding once, and the right hands projected for first person, partner and
+observer at 4:3, 16:9 and 21:9 (palm to palm, thumbs up, fingers at the partner,
+the grip, the bent elbow; a wrong sign fails). `sync_tests` checks that an
+unanswered offer never holds its target under jitter and loss. Review frames:
+`golfpp-picture-check --dap=<label> <course>` (`tooling/picture_check/README.md`).
 `net_client_tests` also checks the actual C transport and scoped subscription.
 The SDK dap adapters run in `online_check` with two participants and an observer;
 both recipients must receive exactly one reward per accepted row. Native tests

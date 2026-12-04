@@ -2,6 +2,8 @@
 
 #include "game/json_util.h"
 
+#include <algorithm>
+
 namespace {
 std::optional<xp_reward> xp_reward_from_json(const json& root, const char* key) {
     const json* object = json_object(root, key);
@@ -11,6 +13,24 @@ std::optional<xp_reward> xp_reward_from_json(const json& root, const char* key) 
         return std::nullopt;
     }
     return xp_reward{*skill, *xp};
+}
+
+std::optional<shot_xp_reward> shot_reward_from_json(const json& root, const char* key) {
+    const json* object = json_object(root, key);
+    const json* skills = object != nullptr ? json_array(*object, "skills") : nullptr;
+    const std::optional<int> xp = object != nullptr ? json_int(*object, "xp") : std::nullopt;
+    if (skills == nullptr || skills->empty() || !xp || *xp <= 0) {
+        return std::nullopt;
+    }
+    shot_xp_reward reward{{}, *xp};
+    for (const json& skill : *skills) {
+        if (!skill.is_string() || skill.get<std::string>().empty() ||
+            std::find(reward.skill_ids.begin(), reward.skill_ids.end(), skill.get<std::string>()) != reward.skill_ids.end()) {
+            return std::nullopt;
+        }
+        reward.skill_ids.push_back(skill.get<std::string>());
+    }
+    return reward;
 }
 
 std::optional<movement_xp_rate> movement_rate_from_json(const json& movement, const char* key) {
@@ -31,7 +51,7 @@ std::optional<reward_rules> parse_rewards_from_text(const std::string& text) {
         return std::nullopt;
     }
 
-    const std::optional<xp_reward> shot = xp_reward_from_json(*root, "shot_xp");
+    const std::optional<shot_xp_reward> shot = shot_reward_from_json(*root, "shot_xp");
     const std::optional<movement_xp_rate> walking = movement_rate_from_json(*movement, "walking");
     const std::optional<movement_xp_rate> cart = movement_rate_from_json(*movement, "cart_on_road");
     const auto dap = xp_reward_from_json(*root, "dap_xp");

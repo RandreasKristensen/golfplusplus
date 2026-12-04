@@ -19,6 +19,10 @@ cmake --build build/test --target golfpp-picture-check --parallel 2
   coverage within 2% immediately either side of every density boundary. `grass_rings_<fairway>_<distance>.bmp`
   colours density levels with `GRASS_DEBUG_RINGS`; `grass_worst.bmp` marks any
   blade on bare ground red.
+- Grass at ponds (`--ponds` alone, also in every grass run): from four banks of each of a course's four largest
+  ponds, at 1.7 and 6 m up, looking across at the pond, the root-position shader variant's roots must lie outside
+  every pond's exact outline (`water_level_at`) and further from it than the widest ring's blade reach. A failure writes
+  `grass_pond_roots.bmp` with those roots red.
 - Grass tiles (`--tiles` alone): the field's GPU tiles. Tiles uploaded under a hostile pixel-unpack
   state read back texel for texel in each of the three formats (odd 65-wide rows), the state is
   restored, and the table equals the cache after every eviction. Through the game's renderer, a
@@ -51,7 +55,11 @@ cmake --build build/test --target golfpp-picture-check --parallel 2
 - Eyepiece (`--eyepiece` alone, also in every default run): the rangefinder held up at the start in four directions
   and, with water, at the largest pond from four banks, under noon and night, with and without ponds drawn. Each
   picture the eyepiece makes is drawn with the depth mask on and off (`renderer::mask_eyepiece`); every pixel must be
-  bit-identical, failures write both as `eyepiece_<case>_shaded|trimmed.bmp`.
+  bit-identical, failures write both as `eyepiece_<case>_shaded|trimmed.bmp`. The same run holds six tagged
+  figures 40-70 m ahead at the rangefinder's zoom: each name must sit over its zoomed figure (above its head, over its
+  width), one the zoom throws out of the eyepiece's view must not be drawn and one outside the view must be where the
+  main picture puts it; the final pictures with and without the rangefinder are written as
+  `eyepiece_names_rangefinder|plain.bmp`.
 - Crowd review (`--crowd=<label>` alone, `--against=<label>` to compare): forty golfers with their carts, bags and
   balls standing in front of the course's start, five of them close, and (with water) fifteen on a pond's bank,
   under noon, low sun and night, through the game's whole renderer at 360 lines. The scene before picture
@@ -59,6 +67,10 @@ cmake --build build/test --target golfpp-picture-check --parallel 2
   (one label a course: `--crowd=ry-before ry_golf_klub`); `--against` prints how many pixels differ from another
   label's run and by how much. It is for a change to how figures, carts and gear are drawn: capture before, change,
   capture after, compare.
+- Dap review (`--dap=<label>` alone): two golfers 1.2 m apart in front of the course's start dap through the shared
+  timeline; first person, the partner's view and an observer at their side are written to
+  `build/<preset>/dap_review/<label>_<first|partner|observer>_<ms>.bmp` at moments from rest through the slap, the
+  clasp and the let-go. No gate: capture before and after a change to the dap and show both.
 - Trees (`--trees` alone runs only these and the image gate): each species, in leaf and
   in a winter's bare crown with withered leaves, projected from 69.99 and 70.01 m must
   retain pixel coverage within 2%, with a nonempty silhouette. The shadow caster must
@@ -96,7 +108,25 @@ cmake --build build/test --target golfpp-picture-check --parallel 2
   `terrain levels` (`terrain_lod_check`) draws the largest pond from four banks at 25 and 70 m through the
   whole renderer with the ground's coarser mirror levels and with the full ground; at most 1% of the pixels
   may differ by a visible step (`terrain_lod_*_full|levels.bmp` on failure), and the same views at 8 pixels
-  of error must fail that test, so a level that is too coarse is seen.
+  of error must fail that test, so a level that is too coarse is seen. On Horsens it fails today (about 1.7%,
+  2.2% before the ponds' streak, soft waterline and mud): find out why before relying on it.
+
+- Pond review (`--pond-review=<label>` alone, `--against=<label>` to compare): the course's two largest ponds from
+  four banks each, eyes 1.7 m up, looking across at three golfers on the far bank, on an overcast day with a light
+  wind and on a calm clear one, through the game's whole renderer at 360 lines. The scene goes to
+  `build/<preset>/pond_review/<course>/<label>_<view>_<case>_scene.f32|bmp` and the TV picture to `..._tv.bmp`. It is
+  for a change to how water or its banks are drawn: capture before, change, capture after, compare.
+- Blip sweep (`--blip-sweep`, `--hole=<n>` for one hole): hunts scene pixels that are not finite or, by day, past the
+  smear's threshold (`docs/todo/white_blip.md`). On each hole, eyes along the line of play and round the green look
+  towards the flag through many small turns, overcast, clear and at night, with trees, ponds and the placed world, about
+  a minute per hole per weather. Each faulty view is written as a capture to `build/<preset>/blip_sweep/<course>_<n>.json`.
+- Captures (`--capture=<file>`, `--captures`): a view saved in play with F9 in god mode (`GOLFPP_GOD=1`; written to
+  the game's pref directory, `captures/capture_<time>.json` beside the scene as `.f32`) is drawn again through the
+  game's whole renderer with its course, camera, clock, weather and picture size, trees, ponds, props, fences and
+  floodlights included. Its pixels that are not finite or past the camcorder's smear threshold are listed (the iris
+  metered from the scene) and fail it; with any, the view is drawn again without trees, without ponds and without
+  the placed world to say which drew them. `--captures` replays every capture kept in `captures/` here, so a fault
+  seen once stays checked. Pictures go to `build/<preset>/picture_check/captures`.
 
 The program exits 1 on failure; output is `build/<preset>/picture_check/<course>`.
 

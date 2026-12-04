@@ -125,14 +125,14 @@ TEST_CASE("the settings list scrolls, and the mouse hovers, clicks the side of e
     const int datestamp = index_of(setting_datestamp);
     settings_view view;
     const auto tiles = [&] {
-        return static_cast<int>(make_settings_menu_render_data(view, {}, definitions, shipped_text_assets()).tiles.size());
+        return static_cast<int>(make_settings_menu_render_data(view, {}, definitions, shipped_text_assets(), "C:/music").tiles.size());
     };
     // More settings than fit: the list shows some, then BACK.
     const int count = tiles();
     REQUIRE(count < static_cast<int>(definitions.size()) + 1);
     REQUIRE(volume < count - 1);
     REQUIRE(datestamp >= count - 1);
-    CHECK(make_settings_menu_render_data(view, {}, definitions, shipped_text_assets()).more_below);
+    CHECK(make_settings_menu_render_data(view, {}, definitions, shipped_text_assets(), "C:/music").more_below);
 
     const glm::vec2 half = startup_tile_half_size(startup_menu_screen::main, count);
     const auto tile = [&](const int index) { return startup_tile_center(startup_menu_screen::main, index, count); };
@@ -162,7 +162,7 @@ TEST_CASE("the settings list scrolls, and the mouse hovers, clicks the side of e
     update(wheel, menu_pointer{});
     CHECK(values.at(setting_music_volume) == 40);
     CHECK(view.scroll == datestamp - (count - 2));
-    const render_startup_menu scrolled = make_settings_menu_render_data(view, values, definitions, shipped_text_assets());
+    const render_startup_menu scrolled = make_settings_menu_render_data(view, values, definitions, shipped_text_assets(), "C:/music");
     CHECK(scrolled.more_above);
     CHECK(scrolled.tiles[static_cast<std::size_t>(count - 2)].title == "DATESTAMP");
 
@@ -187,10 +187,11 @@ TEST_CASE("typing on the settings screen searches the settings by name, backspac
     typed.text_typed = "vol";
     update_settings_menu(view, values, catalog.settings, catalog.setting_labels, typed, menu_pointer{}, sounds);
     CHECK(view.search == "VOL");
-    const render_startup_menu menu = make_settings_menu_render_data(view, values, catalog.settings, shipped_text_assets());
-    REQUIRE(menu.tiles.size() == 3U);
+    const render_startup_menu menu = make_settings_menu_render_data(view, values, catalog.settings, shipped_text_assets(), "C:/music");
+    REQUIRE(menu.tiles.size() == 4U);
     CHECK(menu.tiles[0].title == "MASTER VOLUME");
     CHECK(menu.tiles[1].title == "MUSIC VOLUME");
+    CHECK(menu.tiles[2].title == "RADIO VOLUME");
     CHECK(menu.message == "SEARCH: VOL");
 
     // Right turns the first match up; nothing else moved.
@@ -236,7 +237,7 @@ TEST_CASE("the settings screen changes the selected setting with left and right 
     result = update_settings_menu(view, values, definitions, labels, accept, menu_pointer{}, sounds);
     CHECK(result.back);
 
-    const render_startup_menu menu = make_settings_menu_render_data(settings_view{}, values, definitions, shipped_text_assets());
+    const render_startup_menu menu = make_settings_menu_render_data(settings_view{}, values, definitions, shipped_text_assets(), "C:/music");
     REQUIRE(menu.tiles.size() == 2U);
     CHECK(menu.tiles[0].title == "MUSIC VOLUME");
     CHECK(menu.tiles[0].subtitle == "< 100% >");
@@ -284,7 +285,7 @@ TEST_CASE("the shipped settings have their text and include the ones the game ap
     CHECK(setting_value({}, *find_setting(content.settings, setting_interact_prompt)) == 1);
     for (const setting_definition& definition : content.settings) {
         CHECK(shipped_text_assets().strings.entries.count(definition.label_key) == 1U);
-        if (definition.value_keys.empty()) {
+        if (definition.value_keys.empty() && !definition.runtime_values) {
             CHECK(shipped_text_assets().strings.entries.count(definition.value_key) == 1U);
         }
         for (const std::string& key : definition.value_keys) {
@@ -348,7 +349,7 @@ TEST_CASE("master volume is the first shipped setting") {
     REQUIRE(!content.settings.empty());
     CHECK(content.settings[0].id == setting_master_volume);
     const render_startup_menu menu =
-        make_settings_menu_render_data(settings_view{}, {}, content.settings, shipped_text_assets());
+        make_settings_menu_render_data(settings_view{}, {}, content.settings, shipped_text_assets(), "C:/music");
     CHECK(menu.tiles[0].title == "MASTER VOLUME");
     CHECK(menu.tiles[0].subtitle == "< 100% >");
 }
@@ -362,11 +363,11 @@ TEST_CASE("a setting can name each of its values instead of formatting the numbe
     CHECK((named->at(0).value_keys == std::vector<std::string>{"menu.settings.off", "menu.settings.on"}));
 
     settings_values values;
-    render_startup_menu menu = make_settings_menu_render_data(settings_view{}, values, *named, shipped_text_assets());
+    render_startup_menu menu = make_settings_menu_render_data(settings_view{}, values, *named, shipped_text_assets(), "C:/music");
     CHECK(menu.tiles[0].subtitle == "< OFF >");
     values = adjust_setting(values, named->at(0), 1);
     CHECK(setting_step_index(values, named->at(0)) == 1);
-    menu = make_settings_menu_render_data(settings_view{}, values, *named, shipped_text_assets());
+    menu = make_settings_menu_render_data(settings_view{}, values, *named, shipped_text_assets(), "C:/music");
     CHECK(menu.tiles[0].subtitle == "< ON >");
 
     // One key per step, the range a whole number of steps, and not both kinds of text.

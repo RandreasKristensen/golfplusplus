@@ -150,6 +150,7 @@ render_weather make_render_weather(const weather_presentation& state, const weat
     out.specks.alpha = 1.0f;  // bits of grass and leaf are opaque
     out.specks.tumble = wind.speck_tumble;
     out.specks.tumble_phase = state.speck_tumble_phase;
+    out.specks.near_fade = wind.speck_near_fade;
 
     out.flag_wind = flag_wind(weather, flag_height, profile);
     out.flag_lift = flag_lift(out.flag_wind, wind);

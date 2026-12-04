@@ -14,7 +14,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <vector>
 namespace {
 constexpr std::int64_t micros = 1000000;
 const room_shot* last_shot(live_check& run, const std::size_t peer) {
@@ -167,7 +169,10 @@ bool check_round(live_check& run) {
             return !each.handling && each.online.bags.at(each.online.account_id).place.where == bag_where::on_ground;
         }))) { return false; }
     }
-    const auto xp_before = skill_xp(s.online.progress.skills, s.rewards.shot.skill_id);
+    const auto& paid_skills = s.rewards.shot.skill_ids;
+    std::vector<std::int64_t> xp_before;
+    for (const auto& id : paid_skills) { xp_before.push_back(skill_xp(s.online.progress.skills, id)); }
+    const auto xp_gain = [&](const std::size_t i) { return skill_xp(s.online.progress.skills, paid_skills[i]) - xp_before[i]; };
     const auto sent = s.online.server_now;
     if (!strike(run, 0, false, 0.6f) || !run.require("deliberately early first strike writes actual start with negative lateness", run.until([&] {
         return s.online.reservation && s.online.reservation->started_at > 0 && s.online.reservation->started_at < run.due;
@@ -188,9 +193,13 @@ bool check_round(live_check& run) {
         !wait_for_clock(run, 2, seen + flight + micros / 2, "first ball at rest on the server clock") || !strike(run, 2) ||
         !run.require("rested ball present in a later shot's snapshot", in_snapshot(*last_shot(run, 2), s.online.balls.at(s.online.account_id).position))) { return false; }
     // A shot's XP is paid when its flight is final (its rest plus the rewind window), not at the swing.
-    if (!run.require("first shot's XP paid once its flight landed", run.until([&] {
-        return skill_xp(s.online.progress.skills, s.rewards.shot.skill_id) >= xp_before + s.rewards.shot.xp;
+    if (!run.require("first shot's XP paid for every listed skill once its flight landed", run.until([&] {
+        for (std::size_t i = 0; i < paid_skills.size(); ++i) { if (xp_gain(i) < s.rewards.shot.xp) { return false; } }
+        return true;
     }))) { return false; }
+    bool paid_equally = true;
+    for (std::size_t i = 1; i < paid_skills.size(); ++i) { paid_equally = paid_equally && xp_gain(i) == xp_gain(0); }
+    if (!run.require("every skill the shot pays gained the same XP, once per event", paid_equally)) { return false; }
     for (std::size_t i = 1; i < 3; ++i) {
         if (!run.require("early first strikes write starts", run.until([&] { const auto& r = run.state(i).online.reservation; return r && r->started_at > 0 && r->started_at < run.due; }))) { return false; }
         print_start(run, i);

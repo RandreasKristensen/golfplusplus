@@ -45,6 +45,9 @@ constexpr std::array<float, 3> tyre_check_degrees{-45.0f, 0.0f, 45.0f};
 // The steering wheel before the driver's seat, round its model's point: how
 // far its face leans back from upright, and how far it turns at full steer.
 constexpr float wheel_lean_degrees = 40.0f;
+// A radio dot's share of the dots' pitch, and how far in front of the display it sits.
+constexpr float radio_dot_share = 0.8f;
+constexpr float radio_dot_lift = 0.0008f;
 constexpr float wheel_radius = 0.19f;
 constexpr float wheel_rim_radius = 0.017f;
 constexpr float wheel_spoke_radius = 0.012f;
@@ -221,4 +224,31 @@ void append_cart_model(prop_batch& batch, const render_cart& cart, const prop_mo
         rod(hub, rim_point(angle), wheel_spoke_radius, trim);
     }
     batch.append(prop_mesh::sphere, frame * local_sphere_model(feet, facing, hub, wheel_hub_radius), trim, no_glow);
+
+    // The radio's lit dots, facing the seats just in front of its display.
+    if (cart.radio && cart.radio->rows > 0) {
+        const render_radio_face& face = *cart.radio;
+        const glm::vec3 centre = model.point("radio_display_center");
+        const float pitch = model.point("radio_display_size").y / static_cast<float>(face.rows + 2);
+        const glm::vec3 towards_seats = glm::normalize(model.point("radio_display_normal"));
+        const glm::vec3 facing_seats(0.0f, glm::pi<float>(), 0.0f);
+        const glm::vec2 half(pitch * radio_dot_share * 0.5f);
+        for (int row = 0; row < face.rows; ++row) {
+            for (int column = 0; column < face.columns; ++column) {
+                if (face.lit[static_cast<std::size_t>(row * face.columns + column)] == 0) {
+                    continue;
+                }
+                const glm::vec3 at = centre + towards_seats * radio_dot_lift +
+                    glm::vec3((static_cast<float>(face.columns - 1) * 0.5f - static_cast<float>(column)) * pitch,
+                              (static_cast<float>(face.rows - 1) * 0.5f - static_cast<float>(row)) * pitch, 0.0f);
+                batch.append(prop_mesh::quad, frame * local_panel_model(feet, facing, at, facing_seats, half), model.color("radio_lit"),
+                             glow.display);
+            }
+        }
+    }
+}
+
+int radio_face_columns(const prop_model& model, const int rows) {
+    const glm::vec3 size = model.point("radio_display_size");
+    return std::max(0, static_cast<int>(std::floor(size.x / (size.y / static_cast<float>(rows + 2)))) - 2);
 }

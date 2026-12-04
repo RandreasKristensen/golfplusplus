@@ -9,6 +9,7 @@ use spacetimedb_sdk::__codegen::{self as __sdk, __lib, __sats, __ws};
 pub struct XpRollupRunRow {
     pub scheduled_id: u64,
     pub scheduled_at: __sdk::ScheduleAt,
+    pub every_micros: i64,
 }
 
 impl __sdk::InModule for XpRollupRunRow {
@@ -21,6 +22,7 @@ impl __sdk::InModule for XpRollupRunRow {
 pub struct XpRollupRunRowCols {
     pub scheduled_id: __sdk::__query_builder::Col<XpRollupRunRow, u64>,
     pub scheduled_at: __sdk::__query_builder::Col<XpRollupRunRow, __sdk::ScheduleAt>,
+    pub every_micros: __sdk::__query_builder::Col<XpRollupRunRow, i64>,
 }
 
 impl __sdk::__query_builder::HasCols for XpRollupRunRow {
@@ -29,6 +31,7 @@ impl __sdk::__query_builder::HasCols for XpRollupRunRow {
         XpRollupRunRowCols {
             scheduled_id: __sdk::__query_builder::Col::new(table_name, "scheduled_id"),
             scheduled_at: __sdk::__query_builder::Col::new(table_name, "scheduled_at"),
+            every_micros: __sdk::__query_builder::Col::new(table_name, "every_micros"),
         }
     }
 }

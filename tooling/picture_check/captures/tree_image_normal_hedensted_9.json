@@ -1,0 +1,50 @@
+{
+  "clock_seconds": 1562.4488525390625,
+  "course": "hedensted_golf_klub",
+  "date": 7111,
+  "eye": [
+    129.02000427246094,
+    -4.348153114318848,
+    234.8699951171875
+  ],
+  "fov_degrees": 60.0,
+  "hot_pixels": {
+    "exposure": 1.0038025379180908,
+    "non_finite": 1,
+    "over_smear": 0,
+    "worst": [
+      {
+        "color": [
+          "nan",
+          "nan",
+          "nan"
+        ],
+        "x": 252,
+        "y": 195
+      }
+    ]
+  },
+  "hour": 13.0,
+  "magnification": 0.0,
+  "scene_lines": 360,
+  "target": [
+    130.00234985351563,
+    -4.4109697341918945,
+    235.0461883544922
+  ],
+  "weather": {
+    "cloud": 1.0,
+    "fog": 0.0,
+    "rain": 0.0,
+    "rainbow": 0.0,
+    "thunder": 0.0,
+    "wetness": 0.0
+  },
+  "wind": [
+    2.4000000953674316,
+    0.0,
+    1.8000000715255737
+  ],
+  "window_height": 1080,
+  "window_width": 1920
+}

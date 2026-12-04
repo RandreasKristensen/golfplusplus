@@ -18,14 +18,6 @@ float view_radius(const int height) {
 }
 }
 
-glm::mat4 zoomed_projection(const glm::mat4& proj, const float magnification) {
-    glm::mat4 zoomed = proj;
-    const float scale = std::max(1.0f, magnification);
-    zoomed[0][0] *= scale;
-    zoomed[1][1] *= scale;
-    return zoomed;
-}
-
 bool eyepiece_pass::init(const std::string& vertex_path, const std::string& fragment_path, const unsigned int screen_vao) {
     screen_vao_ = screen_vao;
     const std::string mask_path = (std::filesystem::path(fragment_path).parent_path() / "eyepiece_mask.frag").string();

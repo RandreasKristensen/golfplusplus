@@ -13,6 +13,21 @@ option(GOLFPP_NET "Build online play (needs Rust and cargo)" ON)
 # are then only in SDL's log, so development builds keep the console.
 option(GOLFPP_NO_CONSOLE "Build golf++ without a console window (Windows)" OFF)
 
+# Builds leave room to playtest alongside: compiles and cargo take a quarter
+# of the logical cores and one link runs at a time (links are the
+# memory-hungry step).
+cmake_host_system_information(RESULT GOLFPP_LOGICAL_CORES QUERY NUMBER_OF_LOGICAL_CORES)
+math(EXPR GOLFPP_QUARTER_CORES "(${GOLFPP_LOGICAL_CORES} + 3) / 4")
+set(GOLFPP_COMPILE_JOBS "" CACHE STRING "Parallel compile jobs (empty: a quarter of the logical cores)")
+if (GOLFPP_COMPILE_JOBS)
+    set(GOLFPP_BUILD_JOBS ${GOLFPP_COMPILE_JOBS})
+else()
+    set(GOLFPP_BUILD_JOBS ${GOLFPP_QUARTER_CORES})
+endif()
+set_property(GLOBAL PROPERTY JOB_POOLS golfpp_compile=${GOLFPP_BUILD_JOBS} golfpp_link=1)
+set(CMAKE_JOB_POOL_COMPILE golfpp_compile)
+set(CMAKE_JOB_POOL_LINK golfpp_link)
+
 # --- Third-party -------------------------------------------------------------
 
 # MSYS2's SDL3_mixer config looks up its codec libraries (opus, wavpack, ...)
@@ -49,6 +64,7 @@ else()
 endif()
 
 find_package(glm CONFIG REQUIRED)
+find_package(Threads REQUIRED)
 
 # Vendored header-only libraries (nlohmann/json, doctest) are SYSTEM so their
 # warnings stay out of ours.
@@ -187,15 +203,19 @@ golfpp_library(golfpp-game
     src/game/tree_season.cpp
     src/game/tree_looks.cpp
     src/game/progress_rules.cpp
+    src/game/statistics.cpp
+    src/game/achievements.cpp
     src/game/progression.cpp
     src/game/rangefinder.cpp
     src/game/green_read.cpp
     src/game/pacing.cpp
     src/game/sight_line.cpp
+    src/game/radio_playlist.cpp
     src/game/remote_players.cpp
     src/game/ride_sync.cpp
     src/game/reward_rules.cpp
     src/game/skill_catalog.cpp
+    src/game/pixel_icon.cpp
     src/game/round_state.cpp
     src/game/save_data.cpp
     src/game/save_manager.cpp
@@ -278,10 +298,15 @@ golfpp_library(golfpp-render-data
     src/renderer/tree_skeleton.cpp
     src/renderer/tree_model.cpp
     src/renderer/falling_leaf.cpp
+    src/renderer/flight_ribbon.cpp
+    src/renderer/flagstick_shadow.cpp
+    src/renderer/scene_capture.cpp
     src/renderer/hole_sign_face.cpp
     src/renderer/map_ink.cpp
     src/renderer/god_menu_overlay.cpp
     src/renderer/hud_overlay.cpp
+    src/renderer/book_overlay.cpp
+    src/renderer/pixel_icon_draw.cpp
     src/renderer/shot_number_overlay.cpp
     src/renderer/osd_overlay.cpp
     src/renderer/solid_outline.cpp
@@ -338,7 +363,7 @@ if (GOLFPP_NET)
     set(GOLFPP_BRIDGE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/net/client_bridge")
     set(GOLFPP_BRIDGE_TARGET_DIR "${CMAKE_BINARY_DIR}/client_bridge")
     set(GOLFPP_BRIDGE_CARGO_BUILD "${GOLFPP_CARGO}" build --release --manifest-path "${GOLFPP_BRIDGE_DIR}/Cargo.toml"
-        --target-dir "${GOLFPP_BRIDGE_TARGET_DIR}")
+        --target-dir "${GOLFPP_BRIDGE_TARGET_DIR}" --jobs ${GOLFPP_BUILD_JOBS})
     # MinGW builds link the GNU Rust target; a macOS build links one library
     # for each of CMAKE_OSX_ARCHITECTURES, joined by lipo; other toolchains
     # use cargo's default.
@@ -405,10 +430,12 @@ endif()
 # SDL-free app logic: startup options, menu flow, audio manifest.
 golfpp_library(golfpp-app-logic
     src/audio/audio_manifest.cpp
+    src/audio/radio_feed.cpp
     src/audio/sound_placement.cpp
     src/audio/underwater_filter.cpp
     src/audio/voice_pool.cpp
     src/core/god_menu.cpp
+    src/core/cart_radio.cpp
     src/core/effect_cursor.cpp
     src/core/effect_shelf_frame.cpp
     src/core/input.cpp
@@ -430,6 +457,9 @@ golfpp_library(golfpp-app-logic
     src/core/render_putting.cpp
     src/core/scene_signs.cpp
     src/core/settings_menu.cpp
+    src/core/book.cpp
+    src/core/book_pages.cpp
+    src/core/titles.cpp
     src/core/sky_frame.cpp
     src/core/startup_flow.cpp
     src/core/visual_tour.cpp
@@ -439,7 +469,7 @@ golfpp_library(golfpp-app-logic
     src/core/lightning_frame.cpp
     src/core/weather_frame.cpp
 )
-target_link_libraries(golfpp-app-logic PUBLIC golfpp-render-data)
+target_link_libraries(golfpp-app-logic PUBLIC golfpp-render-data Threads::Threads)
 # The version the main menu shows: major.minor, and the patch when there is one.
 set(GOLFPP_VERSION_SHOWN "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
 if (PROJECT_VERSION_PATCH)
@@ -455,14 +485,18 @@ target_link_libraries(golfpp-online-session PUBLIC golfpp-app-logic golfpp-net)
 
 add_executable(golfpp
     src/audio/audio_engine.cpp
+    src/audio/radio_stream.cpp
     src/core/app.cpp
     src/core/app_loop.cpp
     src/core/app_benchmark.cpp
     src/core/benchmark_driver.cpp
     src/core/benchmark_csv.cpp
     src/core/app_hub.cpp
+    src/core/app_radio.cpp
+    src/core/media_keys.cpp
     src/core/app_scene.cpp
     src/core/app_look.cpp
+    src/core/app_capture.cpp
     src/core/event_loop.cpp
     src/core/main.cpp
     src/core/screenshot.cpp
@@ -578,6 +612,7 @@ add_executable(golfpp-picture-check EXCLUDE_FROM_ALL
     tooling/picture_check/check_support.cpp
     tooling/picture_check/grass_check.cpp
     tooling/picture_check/grass_ground_check.cpp
+    tooling/picture_check/grass_pond_check.cpp
     tooling/picture_check/grass_horizon_check.cpp
     tooling/picture_check/grass_motion_check.cpp
     tooling/picture_check/grass_tile_check.cpp
@@ -591,6 +626,10 @@ add_executable(golfpp-picture-check EXCLUDE_FROM_ALL
     tooling/picture_check/tree_image_check.cpp
     tooling/picture_check/turf_review_check.cpp
     tooling/picture_check/crowd_review_check.cpp
+    tooling/picture_check/dap_review_check.cpp
+    tooling/picture_check/pond_review_check.cpp
+    tooling/picture_check/blip_sweep_check.cpp
+    tooling/picture_check/capture_replay_check.cpp
     tooling/picture_check/eyepiece_check.cpp
     tooling/picture_check/preset_check.cpp
     tooling/picture_check/terrain_lod_check.cpp
@@ -662,6 +701,8 @@ if (GOLFPP_BUILD_TESTS)
     add_executable(golfpp-tests
         tests/account_rules_tests.cpp
         tests/audio_manifest_tests.cpp
+        tests/radio_tests.cpp
+        tests/cart_radio_tests.cpp
         tests/sound_placement_tests.cpp
         tests/underwater_filter_tests.cpp
         tests/voice_pool_tests.cpp
@@ -673,6 +714,7 @@ if (GOLFPP_BUILD_TESTS)
         tests/ball_lift_tests.cpp
         tests/my_balls_tests.cpp
         tests/osd_tests.cpp
+        tests/flight_ribbon_tests.cpp
         tests/shot_snapshot_tests.cpp
         tests/ball_hit_tests.cpp
         tests/knockout_tests.cpp
@@ -728,6 +770,8 @@ if (GOLFPP_BUILD_TESTS)
         tests/interest_rules_tests.cpp
         tests/progress_rollup_tests.cpp
         tests/online_menus_tests.cpp
+        tests/name_tag_zoom_tests.cpp
+        tests/scene_capture_tests.cpp
         tests/social_dap_tests.cpp
         tests/hub_flow_tests.cpp
         tests/hub_built_tests.cpp
@@ -748,6 +792,8 @@ if (GOLFPP_BUILD_TESTS)
         tests/flight_rules_tests.cpp
         tests/profiling_tests.cpp
         tests/progression_tests.cpp
+        tests/statistics_tests.cpp
+        tests/book_tests.cpp
         tests/save_persistence_tests.cpp
         tests/rangefinder_tests.cpp
         tests/putting_read_tests.cpp

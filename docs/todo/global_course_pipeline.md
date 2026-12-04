@@ -47,6 +47,25 @@ not permission to relax the requirement.
   Longest does not mean the furthest arbitrary tee in the surrounding area.
   Ambiguous ownership blocks publication. Keep one playable tee per hole;
   player-selectable tee sets are outside this implementation.
+- [ ] A package ships only its selected layout (owner decision 2026-12-02,
+  supersedes preserving neighbouring layouts). Interwoven or adjoining layouts,
+  whether shipped separately or not, are separate worlds; reproduce only the
+  design that this layout's play needs. Every golf surface (green, fairway,
+  bunker, tee, pin, hole line, practice or range area) not associated with one
+  of this layout's holes is left out and becomes ordinary ground. Shared greens
+  and water that a hole actually uses stay. Natural features stay: terrain,
+  water, vegetation. Terrain is not reshaped where a stripped feature was: a
+  bunker hollow or raised green stays as grassy relief. All layouts' features
+  remain import-time evidence (association, routing constraints) and never
+  enter the package.
+- [ ] Packages and committed files are anonymous (owner decision 2026-12-02,
+  supersedes keeping OSM provenance in packages). They hold a neutral ID,
+  local metres and authored settings: no real name, latitude/longitude,
+  geographic origin, OSM element ID/version, OSM-numbered feature or hole
+  reference, source URL or identifying review evidence. The only link back
+  is the gitignored lookup (section 3), as small as re-importing allows.
+  Attribution and licence notices stay. This lowers exposure; it does not
+  make a course unidentifiable (see the legal research).
 - [ ] Permit estimated vegetation structure and honestly labelled coarse
   terrain. Do not invent fine green contours when the elevation source lacks
   them. Never describe inferred tree trunks as surveyed positions.
@@ -93,30 +112,46 @@ and [development procedures](../development.md).
 ## 3. Data ownership and authoring layout
 
 Keep four distinct inputs per registered course. Paths below are proposed new
-files, not claims about files that already exist.
+files, not claims about files that already exist. Only 2 and 3 are committed
+or shipped; they are anonymous (section 1).
 
-1. tooling/osm_import/courses/<safe_id>/source.json: OSM identity, selected layout,
-   stable local anchor, source locks and acquisition options. Real course names
-   belong in gitignored tooling/osm_import/.local/course_identity.json; public
-   IDs, filenames and text follow the project's naming rules. The lookup stores
-   public ID, real course/layout name, upstream identity and prior asset ID.
-   Registration maintains it locally, preserving assigned IDs across renames.
-   It is not required to load/play/deploy an installed package. Private evidence
-   and imagery-based review reports also stay under .local/ when named.
-2. The course's normalized geometry: typed areas with stable feature IDs, hole
-   routing, tee/green references, terrain, vegetation structure and mapped props.
-   Store each physical area once in world coordinates. Hole association is a
-   reference, not a duplicate polygon or ownership claim about nearby surfaces.
+1. tooling/osm_import/.local/course_identity.json (gitignored, never committed
+   or shipped): per public ID, a point inside the course (latitude/longitude),
+   plus the layout's hole selection only where several layouts share that
+   area. Nothing else: no name, URL or copied metadata. The importer finds
+   the course polygon and its holes from these, so source locks, acquisition
+   options and the OSM-ID-to-feature map it keeps for stable re-imports live
+   beside it under .local/ or in the gitignored cache. It is not required to
+   load, play or deploy a package. Back it up outside the repo: losing it
+   loses the way to re-import.
+2. The course's normalized geometry: typed areas with stable neutral feature
+   IDs, hole routing, tee/green references, terrain, vegetation structure and
+   mapped props, in local metres from an anonymous origin. Store each physical
+   area once. Hole association is a reference, not a duplicate polygon.
 3. assets/world/courses/<safe_id>/profile.json: authored play and environment
    settings, presentation references, species assignments and supported overrides.
-4. tooling/osm_import/courses/<safe_id>/review.json: fairway-absence confirmations,
-   reviewed evidence and source-bound findings. It is neither gameplay tuning
-   nor permission to fabricate a required surface.
+4. tooling/osm_import/.local/review/<safe_id>.json (gitignored):
+   fairway-absence confirmations, reviewed evidence and source-bound findings.
+   It is neither gameplay tuning nor permission to fabricate a required surface.
 
 - [ ] Define and validate explicit schemas. Physical geometry contains metres,
-  surface types and identities; source/review metadata lives in tooling files.
-  Preserve OSM IDs and versions separately so a feature retains its identity
-  after an OSM edit. Do not retain contributor usernames or personal metadata.
+  surface types and neutral IDs. Map OSM IDs and versions to neutral feature
+  IDs locally so a feature keeps its identity after an OSM edit. Do not retain
+  contributor usernames or personal metadata.
+- [ ] Remove what the current import writes into shipped files: the world's
+  course `source.osm_ref`, hole `source.tee_latlon`/`pin_latlon` and
+  `hole_way`, and every `osm_ref` on areas, paths, fences and shortcuts (the
+  hole editor shows and writes them too). Keep `source` labels (osm, generated,
+  manual): they say how a feature was made, not where. The sky needs a place
+  on Earth (`projection.origin_lat`/`origin_lon`, game/sky_clock.h): ship it
+  rounded to whole degrees, about 4 minutes of solar time and half a degree
+  of sun height, which covers dozens of courses. Real-name course IDs and
+  folders are renamed by the package conversion in
+  [courses as server data](course_tables.md). The per-course blocks of
+  tooling/osm_import/osm_golf_config.json (hole line way IDs, real-name keys)
+  move to the local lookup; shared tuning stays committed. Committed test
+  fixtures, comments and docs use local metres, renumbered IDs and neutral
+  names, never real OSM IDs, coordinates or club names.
 - [ ] Keep routing, par and hole numbers as factual metadata. A missing par or
   ambiguous order is a mapping task, not a length-based invented scorecard.
 - [ ] Do not add unused rough-height or other tuning keys. Existing modeled
@@ -289,8 +324,8 @@ that can eliminate further country-specific acquisition code.
 
 ## 7. Strict geometry and longest/back tee selection
 
-- [ ] Build a world feature registry before hole assignment. Preserve shared
-  greens and neighboring layouts. Each hole has an explicit target-green ID,
+- [ ] Build a world feature registry before hole assignment, covering every
+  layout in the area so association can tell them apart. Each hole has an explicit target-green ID,
   routing-way ID, selected tee-area ID and associated surface IDs. One green
   polygon may serve multiple holes only with explicit shared-green evidence;
   those holes still require distinct valid cup positions.
@@ -327,8 +362,13 @@ that can eliminate further country-specific acquisition code.
   not evidence that OSM contains a surveyed platform. Consuming new construction
   metadata in rendering/ground shaping needs its own scoped implementation.
 - [ ] Select the target green from explicit association or a unique route-end
-  match. Preserve unrelated greens in the world without adding them to the
-  hole's target set. A pin on any nearby green is not a successful target check.
+  match. A pin on any nearby green is not a successful target check.
+- [ ] Publish only the selected layout's features (section 1). Replace the
+  current boundary-based and ref-distance-based foreign-feature dropping in
+  osm_golf_convert.py with this one association rule: a feature ships when a
+  hole of this layout references it, whatever course polygon it lies in. An
+  unassociated feature is reported in the import summary by kind and count,
+  never silently attached to the nearest hole.
 - [ ] Use a mapped pin when valid; otherwise choose a deterministic interior cup
   position on the confirmed target green, identify it as a game cup placement,
   and check its neighborhood. This never creates a green polygon or claims to
@@ -390,6 +430,7 @@ that can eliminate further country-specific acquisition code.
   Keep open fairway gaps open. Conflicts remain diagnostics, not forced repairs.
 - [ ] Store explicit generated instances in the authoritative package. Replacing
   them with seed-only regeneration is outside the lossless storage phase.
+  They are published anonymously with the course data (section 13).
 
 ## 9. Paths, crossings and arrival
 
@@ -416,6 +457,24 @@ that can eliminate further country-specific acquisition code.
   map, not something to build. The game no longer moves a tee's hole sign off
   a path (`docs/todo/tee_sign_paths.md`), so a path through a tee would run
   through its sign.
+- [ ] Ship a mapped path only where this layout uses it (section 1). The cart
+  network already keeps only the cells its routes lay (osm_cart_paths.py
+  build_network: arrival to first tee, tee to green, green to next tee), so a
+  path used by an interwoven layout alone does not ship; keep that. Walking
+  shortcuts today take any footpath near a route reference
+  (`max_path_distance_from_holes`), which admits other layouts' footpaths:
+  require both ends of a shortcut to join this layout's network, tees or
+  greens. Routing still treats every layout's greens, tees and bunkers as
+  blocked (real carts do not cross them), although only this layout's ship.
+- [ ] Research before choosing tuning, on the Himmerland (New with the
+  unshipped Old Course) and Mollerup (pitch and putt inside) fixtures: mapped
+  path length available, shipped and dropped per layout; paths both layouts
+  share; generated connectors that replace a dropped mapped path; and
+  shortcuts admitted under the current and the both-ends rule. Acceptance:
+  every tee and green reachable on foot and by cart; no shipped path serves
+  only another layout; no generated connector crosses a stripped green, tee
+  or bunker; no route detours more than the current network's longest
+  tee-to-tee leg because a shared path was dropped. Record the numbers here.
 - [ ] Check bus footprint, door approach, tee access, walking reachability and
   cart reachability on the final built world. Do not require a continuous paved
   cart path on a course whose ground is legitimately traversable. Distinguish
@@ -648,34 +707,65 @@ club-permission steps to implementation.
   allowlisted runtime schema: names, alternate/localized names, operator/brand,
   logos, copied descriptions, contact details, branded URLs and named metadata
   do not enter public manifests, filenames, packages, module rows, distributed
-  reports, debug strings or store material. Use neutral stable IDs and authored
-  display names. Keep the complete identity lookup and named source evidence
-  locally under .local/, not in checked-in fixtures or published artifacts.
-- [ ] Add publication/release checks for identity-map exclusion and forbidden
-  names/aliases, including decoded compressed payloads and generated diagnostic
+  reports, debug strings or store material. Neither do the location and source
+  identifiers listed in section 3. Use neutral stable IDs and authored display
+  names, invented rather than derived from the real club or town, and never an
+  imitation of the real name. Keep the identity lookup and source evidence
+  under .local/, not in checked-in files or published artifacts.
+- [ ] Add publication/release checks for identity-map exclusion, forbidden
+  names/aliases, latitude/longitude pairs finer than whole degrees and OSM
+  element IDs (`way/`, `node/`, `relation/`, and W/N/R-prefixed numbers),
+  including decoded compressed payloads, module rows and generated diagnostic
   files. Existing shipped courses are renamed during their package conversion
   in [courses as server data](course_tables.md).
-- [ ] Preserve required attribution, data licences and OSM source/version
-  provenance. Do not falsify location, delete source IDs or strip required
-  credits to make a course untraceable. Neutral naming reduces public branding;
-  it is not guaranteed anonymity or legal clearance for a recognizable replica.
-  No requirement exists to conceal the real identity from the owner/developers.
+- [ ] Ship required attribution and licence notices unchanged. Provenance is
+  kept locally, not shipped (section 1); never claim a source other than the
+  real one. Anonymity lowers exposure but is not guaranteed: geometry and
+  terrain can be matched against OSM and lidar, and earlier public releases
+  and repository history named the courses.
 - [ ] Mapterhorn aggregates source licences; it does not replace them with one
   blanket licence. Lock the relevant attribution metadata and original notices.
   If exact contributing sources cannot be resolved, ship the applicable complete
   attribution manifest for that locked dataset. Do not silently discard notices
   for an interpolated seam or substitute an aggregator's branding for the owner.
-- [ ] Keep OSM-derived geometry available under ODbL with required notices and
-  machine-readable source provenance. Keep independent terrain/canopy sections
-  under their actual licences; do not assume the whole archive or game code
-  acquires one blanket licence. Include the derived data and notices in the
-  downloadable course distribution, rather than relying on the game repo
-  remaining public. Never copy proprietary game-course assets.
+- [ ] Publish the course data openly and anonymously (owner decision
+  2026-12-02, option A in the
+  [legal research](../course_layout_legal_research.md#publishing-anonymous-course-data-under-the-odbl)).
+  The shipped packages are an ODbL Derivative Database and are the database
+  offered under ODbL 4.6(a). Each package and its directory carries the ODbL
+  1.0 URI and the "(C) OpenStreetMap contributors" notice (4.2). The release
+  site hosts a free download, linked from the credits screen, of every
+  shipped course as plain JSON in local metres: the same geometry, generated
+  game features (cart paths, tee pads, cup placements) and hand edits the
+  package holds, so the binary package format is never the only copy (4.7).
+  Keep it in step with every release and course revision.
+- [ ] The download also carries the vegetation enriched from the Meta/WRI
+  canopy product, anonymously and in the same local metres: every generated
+  tree's position, height and crown estimate, labelled as canopy-derived.
+  Trees from canopy and OSM are one feature type, so the combined trees are
+  shared under ODbL (Horizontal Map Layers and Collective Database
+  guidelines); CC BY 4.0 permits that with its attribution kept and the
+  changes stated ("tree positions and crowns estimated from the canopy
+  height map"). Never ship the canopy rasters, their tile identifiers or
+  their georeferencing.
+- [ ] Terrain is its own section under its source licence (Danish elevation
+  model and Mapterhorn sources, CC BY 4.0 and their manifests) where it holds
+  no OSM data. Where the ground is shaped by OSM features (green lifts,
+  bunker and water carving), the shaped heights go in the ODbL download too.
+  Do not assume the whole archive or game code acquires one blanket licence.
+  Never copy proprietary game-course assets.
+- [ ] Put real-world corrections into OSM upstream, not only into packages:
+  ODbL counts adding or correcting data as never trivial, and upstream fixes
+  keep the shared download from being the only home of an improvement.
 - [ ] Generate a clearly accessible Credits and licences screen from package
   notices and ship THIRD_PARTY.txt plus package attribution. Replace the growing
   title footer with that discoverable menu entry; retain required OSM and data
-  credits in the screen. This is the narrow UI change required by licensing,
-  not a course-rendering task. Update content rules to describe this placement.
+  credits in the screen. Per the OSMF attribution guidelines' games section it
+  names OpenStreetMap, the ODbL and https://www.openstreetmap.org/copyright,
+  credits the canopy and elevation sources with their licences, and links the
+  course data download. It names no course, area or source location. This is
+  the narrow UI change required by licensing, not a course-rendering task.
+  Update content rules to describe this placement.
 - [ ] Update content rules when the corresponding implementation lands. Keep
   only the durable policy there; put format details with code. Update code_map,
   tooling/README.md, release scripts and the launch checklist without
@@ -691,6 +781,9 @@ club-permission steps to implementation.
 - [ ] Include multiple real tee sets, an unnumbered neighboring tee, a legitimate
   back tee far from the line start, shared greens with different cups, fairway
   islands, multipolygon holes, separate layouts and confirmed surface absence.
+- [ ] Interwoven-layout fixtures assert the package holds no surface, tee, pin
+  or path of another layout, keeps a shared green a hole uses, and leaves the
+  terrain under a stripped feature unchanged.
 - [ ] Terrain fixtures cover negative elevations, water nodata, missing tiles,
   vertical-unit/datum errors, mixed source edges, coastal courses, steep real
   slopes, extreme latitudes and the dateline. Keep source uncertainty visible.

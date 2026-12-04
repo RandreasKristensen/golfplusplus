@@ -64,6 +64,11 @@
     "explosion_entry_blend_degrees": 3.0,
     "explosion_descent_blend_degrees": 0.5,
     "stance_ball_distance_meters": 0.7,
-    "stance_width_meters": 0.5
+    "stance_width_meters": 0.5,
+    "foot_length_meters": 0.29,
+    "foot_width_meters": 0.11,
+    "bunker_feet_dig_meters": 0.03,
+    "stance_tilt_share": 0.75,
+    "max_stance_degrees": 20.0
   }
 }

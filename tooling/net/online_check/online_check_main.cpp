@@ -32,8 +32,7 @@ int main(const int argc, char** argv) {
     if (!content.content || !config) { std::fprintf(stderr, "cannot load game content or online configuration\n"); return 2; }
     config->auth_client_id = database; // isolated credential namespace, even for guest lifecycle checks
     const auto resolved = with_overrides(*config, server, database, true);
-    if (!resolved.config) { std::fprintf(stderr, "%s
-", resolved.error.c_str()); return 2; }
+    if (!resolved.config) { std::fprintf(stderr, "%s\n", resolved.error.c_str()); return 2; }
     const bool timing = argc == 4 && std::string(argv[3]) == "--tee-book-timing";
     live_check run(std::move(*content.content)); run.course = argc == 4 && !timing ? argv[3] : "jelling_par_3"; run.server = server;
     if (timing) {

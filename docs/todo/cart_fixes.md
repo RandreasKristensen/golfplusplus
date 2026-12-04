@@ -10,8 +10,9 @@ One Opus orchestrator owns this file. It confirms each "today" below in the
 code, gives each numbered part to a Sonnet implementer (one writer at a time
 in its tree; read-only Sonnet reviewers may run alongside), reviews every diff
 against AGENTS.md, runs the checks, and asks the owner the open questions
-before building the part they block. Part 2 builds on part 1; parts 3, 4
-and 5 are independent of them and of each other. When everything is built, record the
+before building the part they block. Part 2 builds on part 1 and part 6 is built with part 2; parts 3 and 4
+are independent of them and of each other.
+When everything is built, record the
 outcomes in the docs named below and delete this file.
 
 ## Running in parallel with other todos
@@ -23,7 +24,7 @@ not commit, branch or merge.
 
 - Owns: `src/physics/cart_rollover.*`, `src/physics/cart_dynamics.*`,
   `src/game/golf_cart.*`, `cart_seats.h`, `interactables.*`, `ride_sync.*`,
-  `cart_prediction.cpp`, `src/renderer/cart_batch.*`, `src/core/effect_cursor.*`,
+  `cart_prediction.cpp`, `src/renderer/cart_batch.*`,
   `assets/play/items/cart/golf_cart.json`, server `cart_rules.*` and the cart
   reducers in `lib.cpp`, `tests/fixtures/reference/carts.json`.
 - Shared with others: `protocol_version` in `src/game/net_types.h` and the
@@ -31,8 +32,6 @@ not commit, branch or merge.
   (`src/game/save_data.h`), `src/game/game_tuning.h`, server `lib.cpp`,
   `docs/gameplay_rules.md`. Bump versions and regenerate bindings last, after
   bringing the tree up to date with `main`, so two bumps never collide.
-- `docs/todo/strength.md` builds its lone righting on part 2's rule; it waits
-  for this todo's part 2 to be merged.
 
 ## 1. A tipped cart lies where it fell, by real physics
 
@@ -74,17 +73,16 @@ agree on the pose.
 **Owner decision:** one person cannot lift a 450 kg cart. Online, a tipped cart
 is stood up only while two different golfers hold F at it within reach for the
 cart's `right_seconds`. Any two golfers in the room may help, not only the
-owner. Offline it cannot be stood up at all (`docs/todo/strength.md` later adds
-a lone righting at Strength 30). Righting stands it on its wheels where it lies,
+owner. Offline it cannot be stood up at all, except alone at Strength 30
+(part 6). Righting stands it on its wheels where it lies,
 yaw kept, and plays the cart turning back upright.
 
 - Server: a helper registers with the cart while holding; the rule rights it
   only with two distinct holders present together; letting go withdraws. A
   refused attempt restores the whole row (networking rules).
-- One golfer alone pushes and nothing moves. **Ask the owner** how a lone
-  attempt is shown: per the UI rules, preferably in the world (the figure
-  straining) rather than a message, and never an error message, since nothing
-  went wrong.
+- One golfer alone pushes and nothing moves. **Owner decision:** it is shown
+  in the world, the figure straining against the cart while F is held, seen
+  alike by everyone; no message.
 - Document the two-player rule in `docs/gameplay_rules.md`.
 
 **Tests:** one holder never rights it; two do after `right_seconds`; one
@@ -122,17 +120,26 @@ reordering) before fixing, then fix by the networking rules (confirmed seats,
 whole-row restores, complete snapshots). Verify against the local database
 (`tooling/net/online_check/`).
 
-## 5. The effect shelf's cursor in the cart
+## 6. Standing it up alone at Strength 30
 
-**Today:** holding the right button frees the cursor to hover the effect shelf
-only on foot (`wants_effect_cursor`, `src/core/effect_cursor.h`).
+Built with part 2, on the same rule. A temporary, deliberately simple use of
+the Strength skill (owner, 2026-11-30); `docs/todo/skills.md` section 13 is the
+full plan it is later reworked into (lone righting at level 60). The skill and
+its shot XP exist (see the gameplay rules' Shot XP).
 
-**Wanted:** it also works in the driver's and the passenger's seat. The view
-stops turning while it is held; driving keys keep working. Update the header
-comment and its tests.
+- A golfer with Strength level 30 or more stands a tipped cart up alone, online
+  and offline, over the cart's `right_seconds`. Below it part 2's two-player
+  rule holds, and offline a tipped cart stays down. The level is data (in the
+  cart tuning or the cart item), not a constant in code.
+- The server reads the level from the golfer's rows (`golfer_of`), never from
+  the client.
+- When built, update `docs/todo/skills.md` section 13 to say what exists.
+
+**Tests:** level 29 alone is refused online and does nothing offline; level 30
+alone rights it; two players below 30 still do; server and client agree.
 
 ## Checks
 
 The test triad from AGENTS.md, the determinism check for part 1, the online
-check for parts 1, 2 and 4 against a fresh local database (delete and republish
+check for parts 1, 2, 4 and 6 against a fresh local database (delete and republish
 it on every module change).

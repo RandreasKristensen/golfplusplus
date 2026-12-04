@@ -34,7 +34,7 @@ bool check_water_scene(const check_course& course, const lighting_palette& palet
     render_water pond; pond.revision=917;
     for (const glm::vec2 p : {glm::vec2(-100,1),glm::vec2(100,1),glm::vec2(100,100),
                              glm::vec2(-100,1),glm::vec2(100,100),glm::vec2(-100,100)}) {
-        render_water_vertex v; v.position={p.x,0,p.y}; pond.triangles.push_back(v);
+        render_water_vertex v; v.position={p.x,0,p.y}; v.shore=water_fetch_cap_meters; pond.triangles.push_back(v);
     }
     index_render_water(pond);
     reflection_pass reflections;
@@ -120,7 +120,7 @@ bool check_water_queries(water_renderer& water, framebuffer& scene) {
     render_water ponds; ponds.revision=923;
     for (const auto& [level,x] : {std::pair{0.0f,-60.0f},std::pair{-0.5f,10.0f}}) {
         for (const glm::vec2 p : {glm::vec2(x,20),glm::vec2(x+50,20),glm::vec2(x+50,70),glm::vec2(x,20),glm::vec2(x+50,70),glm::vec2(x,70)}) {
-            render_water_vertex v; v.position={p.x,level,p.y}; ponds.triangles.push_back(v);
+            render_water_vertex v; v.position={p.x,level,p.y}; v.shore=water_fetch_cap_meters; ponds.triangles.push_back(v);
         }
     }
     index_render_water(ponds);

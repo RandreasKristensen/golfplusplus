@@ -48,6 +48,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <optional>
 #include <string>
 #include <utility>
@@ -126,6 +127,7 @@ struct my_ball {
     std::optional<std::size_t> tee_mat = std::nullopt;
     // When it was first put on the ground, as spare_ball::placed_at counts it.
     std::int64_t placed_at = 0;
+    hole_tally tally{};  // offline, a scored ball's shots so far (game/statistics.h)
 };
 
 // The club picker open at my bag: the club it has highlighted (in bag order).
@@ -293,7 +295,8 @@ enum class audio_event_type {
     player_bump,
     item_use,
     boarding_call,  // the starter's PA: a chime and the call for a departure
-    bus_horn        // the hub bus's last call
+    bus_horn,       // the hub bus's last call
+    dap_slap        // two palms meeting in a dap
 };
 
 // Game code pushes these (game/world_sounds.h); app plays them
@@ -343,11 +346,19 @@ struct ball_hold {
     bool lifted = false;
 };
 
+// A dap I sent and the server has not answered: my offer to `account`, or my
+// acceptance of theirs (only that holds my walking).
+struct dap_request {
+    std::uint64_t account = 0;
+    bool accept = false;
+    std::int64_t sent_at = 0;  // server UTC microseconds
+};
+
 struct game_state {
     std::optional<tee_reservation_info> offline_booking;
     bool offline_preparing = false;
-    std::optional<std::uint64_t> dap_pending;
-    std::int64_t dap_requested_at = 0;
+    std::optional<dap_request> dap_pending;
+    std::set<std::uint64_t> daps_heard;  // pairs whose slap has sounded
     hub_flow_state hub_flow;
     std::optional<ball_hold> ball_holding;
     bool results_dismissed = false;
@@ -358,6 +369,9 @@ struct game_state {
     std::vector<club_definition> clubs;
     reward_rules rewards;
     skill_catalog skills;
+    pixel_icon_catalog icons;
+    achievement_catalog achievements;
+    std::map<std::string, std::string> course_names;  // every course's name by id: titles and the book
     item_catalog items;
     effect_catalog event_effects;
     loadout default_loadout;
@@ -442,6 +456,7 @@ struct game_state {
     // My favourite colour (a setting, game/settings.h), which app sets
     // every frame: my bag's and cart's paint (game/gear_paint.h).
     std::uint8_t favourite_colour = 0;
+    std::uint8_t tracer_colour = 0;  // likewise a setting: my flight line's colour
     address_state address;
     // The setup I last stepped away from or swung, at its ball: stepping up
     // to that ball again with that club starts from its face, ball position
@@ -479,7 +494,6 @@ struct game_state {
     float rangefinder_ping_left = 0.0f;       // until its next
     bool course_map_active = false;
     bool scorecard_active = false;
-    bool skills_panel_active = false;
     // Pacing a distance off, and the count shown (game/pacing.h).
     std::optional<pacing_walk> pacing;
     std::optional<::pace_count> pace_count;
@@ -491,6 +505,11 @@ struct game_state {
     // Meters travelled that have not earned movement XP yet.
     float walk_meters_pending = 0.0f;
     float cart_meters_pending = 0.0f;
+    // Offline: the round being played in the save's history (save_data::rounds),
+    // once it has a hole; a new round starts none.
+    std::optional<std::size_t> history_round;
+    // Offline: metres walked and driven not yet a whole metre of statistics, by statistic.
+    std::map<std::string, float> statistic_meters_pending;
 
     std::vector<xp_drop> xp_drops;
     std::optional<shot_number_popup> shot_number;

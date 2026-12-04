@@ -177,7 +177,12 @@ void draw_effect_tooltip(overlay_batch& batch, const text_assets& text, const st
     if (!hovered) {
         return;
     }
-    const effect_tooltip tooltip = layout_effect_tooltip(text, squares[*hovered], layout.squares[*hovered], *cursor, batch.grid);
+    draw_tooltip(batch, text, squares[*hovered], layout.squares[*hovered], *cursor);
+}
+
+void draw_tooltip(overlay_batch& batch, const text_assets& text, const render_effect_square& square, const ui_rect& hovered,
+                  const glm::vec2 cursor) {
+    const effect_tooltip tooltip = layout_effect_tooltip(text, square, hovered, cursor, batch.grid);
     draw_overlay_quad(batch, tooltip.panel.center, tooltip.panel.half_size, hud_panel_color, tooltip_alpha);
     draw_hud_panel(batch, tooltip.panel);
     draw_text_layout(batch, text.font, tooltip.name, find_text_style(text, style_heading).color);

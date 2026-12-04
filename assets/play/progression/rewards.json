@@ -1,6 +1,6 @@
 {
   "dap_xp": { "skill": "social", "xp": 10 },
-  "shot_xp": { "skill": "golf_swing", "xp": 25 },
+  "shot_xp": { "skills": ["golf_swing", "strength"], "xp": 25 },
   "movement_xp": {
     "walking": { "skill": "fitness", "meters_per_xp": 10.0 },
     "cart_on_road": { "skill": "cart_driving", "meters_per_xp": 20.0 }

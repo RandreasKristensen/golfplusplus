@@ -44,10 +44,17 @@ bool shadow_map_pass::init(const std::string& vertex_path, const std::string& fr
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
     glBindTexture(GL_TEXTURE_2D, 0);
 
+    glGenBuffers(1, &pole_buffer_);
+    glBindBuffer(GL_UNIFORM_BUFFER, pole_buffer_);
+    const flagstick_shadow_block none;
+    storage_.buffer(pole_buffer_, GL_UNIFORM_BUFFER, sizeof(none), &none, GL_DYNAMIC_DRAW);
+    glBindBufferBase(GL_UNIFORM_BUFFER, flagstick_shadow_binding, pole_buffer_);
+    glBindBuffer(GL_UNIFORM_BUFFER, 0);
+
     glGenVertexArrays(1, &models_vao_);
     glGenVertexArrays(1, &static_vao_);
     glBindVertexArray(static_vao_);
-    if (models_vao_ == 0 || static_vao_ == 0 || !static_buffer_.init(0)) {
+    if (pole_buffer_ == 0 || models_vao_ == 0 || static_vao_ == 0 || !static_buffer_.init(0)) {
         SDL_Log("The shadow map failed to allocate GL objects.");
         glBindVertexArray(0);
         shutdown();
@@ -78,6 +85,9 @@ void shadow_map_pass::shutdown() {
         fbo_ = 0;
     }
     storage_.delete_texture(depth_texture_);
+    storage_.delete_buffer(pole_buffer_);
+    poles_.clear();
+    poles_fit_ = true;
     static_buffer_.shutdown();
     static_held_ = false;
     drawn_ = drawn_map{};
@@ -121,6 +131,7 @@ void shadow_map_pass::draw(tree_renderer& tree_batch, floodlight_renderer& flood
         return;
     }
     view_proj_ = fit.view_proj;
+    world_from_map_ = fit.world_from_map;
     depth_bias_ = depth_bias_meters / fit.depth_range;
     drawn_.valid = true;
     drawn_.towards_sun = towards_sun;
@@ -247,12 +258,32 @@ bool shadow_map_pass::has_instances(const prop_caster_source& models) {
     return false;
 }
 
+bool shadow_map_pass::set_flagsticks(const std::vector<shadow_flagstick>& poles, const float radius, frame_profile* profile) {
+    if (pole_buffer_ == 0 || (poles == poles_ && radius == pole_radius_)) {
+        return poles_fit_;
+    }
+    poles_ = poles;
+    pole_radius_ = radius;
+    poles_fit_ = poles.size() <= static_cast<std::size_t>(max_shadow_flagsticks);
+    if (!poles_fit_) {
+        SDL_Log("%d flagsticks stand in this area, but only %d cast shadows: the rest cast none.", static_cast<int>(poles.size()),
+                max_shadow_flagsticks);
+    }
+    const flagstick_shadow_block block = make_flagstick_shadow_block(poles, radius);
+    glBindBuffer(GL_UNIFORM_BUFFER, pole_buffer_);
+    storage_.write(GL_UNIFORM_BUFFER, 0, sizeof(block), &block, upload_kind::cached, profile);
+    glBindBufferBase(GL_UNIFORM_BUFFER, flagstick_shadow_binding, pole_buffer_);
+    glBindBuffer(GL_UNIFORM_BUFFER, 0);
+    return poles_fit_;
+}
+
 void shadow_map_pass::bind(const shader_program& receiver, const int unit) const {
     glActiveTexture(static_cast<GLenum>(GL_TEXTURE0 + unit));
     glBindTexture(GL_TEXTURE_2D, depth_texture_);
     glActiveTexture(GL_TEXTURE0);
     receiver.set_int("u_shadow_map", unit);
     receiver.set_mat4("u_shadow_view_proj", view_proj_);
+    receiver.set_mat4("u_shadow_to_world", world_from_map_);
     receiver.set_vec4("u_shadow", glm::vec4(strength_, style_.map_softness / static_cast<float>(style_.map_resolution),
                                            depth_bias_, style_.map_edge_fade));
 }

@@ -19,13 +19,13 @@ inline constexpr const char* curves_path = "play/progression/curves.json";
 
 struct skill_definition {
     std::string id;
-    std::string icon;   // XP drop icon name; see skill_icon_from_name in renderer/render_data.h
+    std::string icon;   // a pixel icon (game/pixel_icon.h), on its XP drops and in the book
     std::string curve;  // a curve in skill_catalog::curves
     bool retired = false;  // earns nothing any more; its progress stays
 };
 
 struct skill_catalog {
-    std::vector<skill_definition> skills;  // skills panel order
+    std::vector<skill_definition> skills;  // the book's order
     std::map<std::string, level_curve> curves;
 };
 

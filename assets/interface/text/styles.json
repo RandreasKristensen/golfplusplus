@@ -48,9 +48,12 @@
     "course_map_hole_number": { "fill": 0.80, "max_scale": 2, "color": [0.12, 0.08, 0.04], "align": "center" },
     "course_map_scale": { "fill": 0.80, "max_scale": 1, "color": [0.12, 0.08, 0.04], "align": "center" },
 
-    "panel_title": { "fill": 0.92, "color": [0.95, 0.78, 0.28], "align": "center" },
-    "panel_header": { "fill": 0.70, "color": [0.58, 0.60, 0.56], "align": "left" },
-    "panel_value": { "fill": 0.78, "color": [0.88, 0.86, 0.72], "align": "left" },
+    "book_title": { "fill": 0.85, "color": [0.32, 0.12, 0.06], "align": "center" },
+    "book_heading": { "fill": 0.80, "max_scale": 1, "color": [0.14, 0.11, 0.08], "align": "left" },
+    "book_line": { "fill": 0.80, "max_scale": 1, "color": [0.22, 0.18, 0.13], "align": "left" },
+    "book_value": { "fill": 0.80, "max_scale": 1, "color": [0.14, 0.11, 0.08], "align": "right" },
+    "book_number": { "fill": 0.70, "max_scale": 1, "color": [0.40, 0.34, 0.26], "align": "center" },
+    "book_stamp": { "fill": 0.80, "max_scale": 1, "color": [0.48, 0.18, 0.18], "align": "center" },
 
     "scorecard_title": { "fill": 0.90, "color": [0.20, 0.12, 0.06], "align": "center" },
     "scorecard_subtitle": { "fill": 0.80, "color": [0.35, 0.30, 0.20], "align": "center" },

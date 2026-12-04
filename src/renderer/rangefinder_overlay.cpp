@@ -34,6 +34,10 @@ struct eyepiece {
     }
 };
 
+eyepiece eyepiece_of(const overlay_grid& grid) {
+    return eyepiece{eyepiece_radius_share, grid.width > 0 ? static_cast<float>(grid.height) / static_cast<float>(grid.width) : 1.0f};
+}
+
 // Clip units per pixel of the overlay's target, so lines stay one pixel thin.
 glm::vec2 pixel_size(const overlay_grid& grid) {
     return glm::vec2(grid.width > 0 ? 2.0f / static_cast<float>(grid.width) : 0.004f,
@@ -105,20 +109,20 @@ void draw_reticle(overlay_batch& batch, const bool lock_lit) {
 
 // Corner brackets round the flagstick from its foot to its top, as the
 // eyepiece magnifies it; none outside the eyepiece.
-void draw_flag_brackets(overlay_batch& batch, const render_data& data, const glm::mat4& view_proj, const eyepiece& view) {
-    const std::optional<glm::vec2> foot = project_to_screen(view_proj, *data.rangefinder_flag);
-    const std::optional<glm::vec2> top =
-        project_to_screen(view_proj, *data.rangefinder_flag + glm::vec3(0.0f, data.pin_visual_height_meters, 0.0f));
+void draw_flag_brackets(overlay_batch& batch, const render_data& data, const glm::mat4& view_proj) {
+    const float magnification = data.rangefinder_eyepiece.magnification;
+    const std::optional<glm::vec2> foot = project_through_eyepiece(view_proj, magnification, *data.rangefinder_flag);
+    const std::optional<glm::vec2> top = project_through_eyepiece(
+        view_proj, magnification, *data.rangefinder_flag + glm::vec3(0.0f, data.pin_visual_height_meters, 0.0f));
     if (!foot || !top) {
         return;
     }
-    const float magnification = data.rangefinder_eyepiece.magnification;
     const glm::vec2 pixel = pixel_size(batch.grid);
-    const glm::vec2 center = (*foot + *top) * 0.5f * magnification;
-    if (glm::length(glm::vec2(center.x / view.x_per_y, center.y)) > view.radius) {
+    const glm::vec2 center = (*foot + *top) * 0.5f;
+    if (!in_eyepiece_view(batch.grid, center)) {
         return;
     }
-    const float half_height = std::max(5.0f, std::abs(top->y - foot->y) * magnification / pixel.y * 0.5f + 3.0f);
+    const float half_height = std::max(5.0f, std::abs(top->y - foot->y) / pixel.y * 0.5f + 3.0f);
     const glm::vec2 half(std::max(4.0f, half_height * 0.45f), half_height);
     const float arm = std::min(half.x, half.y) * 0.6f;
     for (const float sx : {-1.0f, 1.0f}) {
@@ -170,13 +174,45 @@ void draw_wind_arrow(overlay_batch& batch, const ui_rect& cell, const std::optio
 }
 }
 
+glm::mat4 zoomed_projection(const glm::mat4& proj, const float magnification) {
+    glm::mat4 zoomed = proj;
+    const float scale = std::max(1.0f, magnification);
+    zoomed[0][0] *= scale;
+    zoomed[1][1] *= scale;
+    return zoomed;
+}
+
+std::optional<glm::vec2> project_through_eyepiece(const glm::mat4& view_proj, const float magnification, const glm::vec3& world_position) {
+    return project_to_screen(zoomed_projection(glm::mat4(1.0f), magnification) * view_proj, world_position);
+}
+
+bool in_eyepiece_view(const overlay_grid& grid, const glm::vec2 point, const float inset_pixels) {
+    const eyepiece view = eyepiece_of(grid);
+    return glm::length(glm::vec2(point.x / view.x_per_y, point.y)) <= view.radius - inset_pixels * pixel_size(grid).y;
+}
+
+void clip_to_eyepiece_view(overlay_batch& batch, const std::size_t first_vertex) {
+    std::size_t kept = first_vertex;
+    for (std::size_t quad = first_vertex; quad + overlay_vertices_per_quad <= batch.vertices.size(); quad += overlay_vertices_per_quad) {
+        const auto corners = batch.vertices.begin() + static_cast<std::ptrdiff_t>(quad);
+        const bool inside = std::all_of(corners, corners + static_cast<std::ptrdiff_t>(overlay_vertices_per_quad), [&](const overlay_vertex& v) {
+            return in_eyepiece_view(batch.grid, v.position, static_cast<float>(eyepiece_outline_pixels));
+        });
+        if (inside) {
+            std::copy(corners, corners + static_cast<std::ptrdiff_t>(overlay_vertices_per_quad),
+                      batch.vertices.begin() + static_cast<std::ptrdiff_t>(kept));
+            kept += overlay_vertices_per_quad;
+        }
+    }
+    batch.vertices.resize(kept);
+}
+
 void draw_rangefinder(overlay_batch& batch, const text_assets& text, const render_data& data, const glm::mat4& view_proj) {
-    const float x_per_y = batch.grid.width > 0 ? static_cast<float>(batch.grid.height) / static_cast<float>(batch.grid.width) : 1.0f;
-    const eyepiece view{eyepiece_radius_share, x_per_y};
+    const eyepiece view = eyepiece_of(batch.grid);
     draw_eyepiece_outline(batch, view);
     const bool on_flag = data.rangefinder_flag.has_value();
     if (on_flag) {
-        draw_flag_brackets(batch, data, view_proj, view);
+        draw_flag_brackets(batch, data, view_proj);
     }
     draw_reticle(batch, data.rangefinder_lock_lit);
 

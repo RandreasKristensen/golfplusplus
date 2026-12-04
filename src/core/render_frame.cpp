@@ -102,26 +102,15 @@ render_remote_avatar my_figure(const game_state& game, const render_data& data) 
     return me;
 }
 
-std::vector<render_skill_progress> skill_rows(const save_data& save, const skill_catalog& skills, const text_assets& text) {
-    std::vector<render_skill_progress> rows;
-    for (const skill_definition& skill : skills.skills) {
-        render_skill_progress row;
-        row.label = lookup_text(text, skill_text_key(skill.id).c_str());
-        row.xp = skill_xp(save.skills, skill.id);
-        row.level = skill_level(skills, save.skills, skill.id);
-        row.xp_to_next = xp_to_next_level(skills, save.skills, skill.id);
-        rows.push_back(row);
-    }
-    return rows;
-}
-
 std::vector<render_xp_drop> xp_drop_rows(const game_state& game, const skill_catalog& skills) {
     std::vector<render_xp_drop> rows;
     const float lifetime = std::max(0.001f, game.tuning.xp_drops.lifetime_seconds);
     for (const xp_drop& drop : game.xp_drops) {
         const skill_definition* skill = find_skill(skills, drop.skill_id);
         render_xp_drop row;
-        row.icon = skill_icon_from_name(skill ? skill->icon : std::string());
+        if (const pixel_icon* icon = skill ? find_pixel_icon(game.icons, skill->icon) : nullptr) {
+            row.icon = *icon;
+        }
         row.xp = drop.xp;
         row.progress = drop.age / lifetime;
         rows.push_back(row);
@@ -374,9 +363,10 @@ std::optional<render_club_pose> club_pose_at(const game_state& game, const shot_
     return pose;
 }
 
-void add_flight_line(render_data& data, const flight_line& line, const flight_path_tuning& tuning) {
+void add_flight_line(render_data& data, const flight_line& line, const flight_path_tuning& tuning, const std::size_t colour) {
     if (line.points.size() >= 2) {
-        data.flight_lines.push_back(render_flight_line{line.points, flight_line_alpha(line, tuning)});
+        const glm::vec3 color = tuning.colors[std::min(colour, tuning.colors.size() - 1)];
+        data.flight_lines.push_back(render_flight_line{line.points, color, flight_line_alpha(line, tuning)});
     }
 }
 
@@ -469,9 +459,8 @@ render_data make_render_data(const game_state& game,
         add_address(data, game, *club, text, props);
     }
 
-    add_flight_line(data, game.my_flight_line, game.tuning.flight_path);
-    data.flight_path_color = game.tuning.flight_path.color;
-    data.flight_path_width = game.tuning.flight_path.line_width;
+    add_flight_line(data, game.my_flight_line, game.tuning.flight_path, game.tracer_colour);
+    data.flight_path_width_share = game.tuning.flight_path.width_share;
 
     if (course_started(game)) {
         data.bag_shown = game.bag.where == bag_where::on_cart ? bag_pictogram::cart
@@ -511,7 +500,6 @@ render_data make_render_data(const game_state& game,
     if (game.give_up_prompt && game.ball) {
         data.give_up_label = format_text(text, text_hud_give_up, {{"hole", std::to_string(*game.ball->hole + 1)}});
     }
-    data.stroke_count = game.ball ? game.ball->strokes : 0;
     if (club != nullptr) {
         data.selected_club_label = club->label;
         data.selected_club_name = lookup_text(text, club->name.c_str());
@@ -529,10 +517,6 @@ render_data make_render_data(const game_state& game,
     data.show_course_results = round_results_shown(game);
     if (data.show_scorecard || data.show_course_results) {
         data.scorecard = build_scorecard_data(game, text.strings);
-    }
-    data.show_skills_panel = game.skills_panel_active;
-    if (data.show_skills_panel) {
-        data.skills = skill_rows(active_progress(game), skills, text);
     }
     if (!data.show_course_results) {
         data.xp_drops = xp_drop_rows(game, skills);

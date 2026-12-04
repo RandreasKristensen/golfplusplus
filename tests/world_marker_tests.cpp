@@ -1073,6 +1073,57 @@ TEST_CASE("the figures and balls are instances, one run of each mesh in each par
     CHECK(batch.instance_runs().empty());
 }
 
+TEST_CASE("a flagstick's pole is drawn in the pictures but never into the sun's shadow map, its flag in all of them") {
+    const std::vector<glm::vec3> pins = {glm::vec3(30.0f, 0.0f, 4.0f), glm::vec3(-12.0f, 1.0f, 60.0f)};
+    const std::vector<float> heights = {2.0f, 2.2f};
+    const std::vector<glm::vec3> flag_out = {pins[1]};
+    world_marker_scene scene;
+    scene.show_hole = true;
+    scene.pin_position = glm::vec3(2.62f, 0.0f, 0.05f);
+    scene.pin_markers = &pins;
+    scene.pin_marker_heights = &heights;
+    scene.flags_out = &flag_out;
+    scene.cups_apart = true;
+    scene.pin_visual_height_meters = 2.13f;
+    scene.flagstick_radius_meters = 0.00635f;
+    scene.camera_position = glm::vec3(100.0f, 1.7f, 100.0f);
+    scene.pixel_per_meter = 0.003f;
+    scene.zoom_pixel_per_meter = 0.0004f;
+    // The hole's pole and the one other standing: a pin whose flag is out stands no pole.
+    const std::vector<shadow_flagstick> standing = standing_flagsticks(scene);
+    REQUIRE(standing.size() == 2U);
+    CHECK(standing[0].foot == scene.pin_position);
+    CHECK(standing[0].height == 2.13f);
+    CHECK(standing[1].foot == pins[0]);
+    CHECK(standing[1].height == 2.0f);
+
+    world_marker_batch batch;
+    build_world_marker_batch(batch, scene, test_scene_colors());
+    const auto drawn = [&](const marker_view view) {
+        std::size_t total = 0;
+        for (const world_marker_run& run : batch.runs()) {
+            total += batch.shown_in(run, view) ? run.count : 0;
+        }
+        return total;
+    };
+    const std::size_t flags = standing.size() * 2U * quad_vertex_count;
+    const std::size_t poles = standing.size() * pole_vertex_count;
+    CHECK(drawn(marker_view::scene) == poles + flags);
+    CHECK(drawn(marker_view::mirror) == poles + flags);
+    CHECK(drawn(marker_view::zoom) == poles + flags);
+    CHECK(drawn(marker_view::sun_shadow) == flags);
+    CHECK(batch.shown_in(marker_part::poles, marker_view::scene));
+    CHECK(!batch.shown_in(marker_part::poles, marker_view::sun_shadow));
+    CHECK(!batch.shown_in(marker_part::zoom_poles, marker_view::sun_shadow));
+    CHECK(batch.shown_in(marker_part::flagsticks, marker_view::sun_shadow));
+
+    // The picture's pole still widens to the pixel floor, from its real radius up close.
+    scene.camera_position = scene.pin_position + glm::vec3(2.0f, 1.7f, 0.0f);
+    CHECK(near(flagstick_draw_radius(scene, scene.pin_position, 2.13f, 0.003f), scene.flagstick_radius_meters, 0.0001f));
+    scene.camera_position = glm::vec3(2.62f + 100.0f, 1.7f, 0.05f);
+    CHECK(flagstick_draw_radius(scene, scene.pin_position, 2.13f, 0.003f) > 10.0f * scene.flagstick_radius_meters);
+}
+
 TEST_CASE("a cart tilts with the ground under its wheels, its tyres standing a little clear of it") {
     const auto lowest_gap = [](const render_cart& cart, const std::function<float(const glm::vec3&)>& ground) {
         prop_batch batch;

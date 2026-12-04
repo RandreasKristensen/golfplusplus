@@ -109,9 +109,11 @@ Every header's first comment says what it is for; read it before changing it.
 - No exceptions: use `std::optional` or result structs and filesystem error codes.
   Struct defaults never duplicate tuning. A `.cpp` beyond roughly 300 lines likely
   has two jobs; `renderer.cpp`, `game_state.cpp` and `app.cpp` are at their limit.
-- From the repo root, run separately and stop on failure: `cmake --preset test`,
-  `cmake --build build/test`, then `./build/test/golf++-tests` (Windows: `.exe`).
-  An argument such as `"cart"` selects tests by name. Keep builds warning-free.
+- Check with `tooling\check.ps1` (configure, build, test at idle priority, one at a
+  time; the owner playtests alongside). Elsewhere run separately and stop on failure:
+  `cmake --preset test`, `cmake --build build/test`, `./build/test/golf++-tests`.
+  An argument such as `"cart"` selects tests by name. Build once per batch of
+  edits, not after each. Keep builds warning-free.
 - Run checks appropriate to the change; details and specialized commands are in
   development procedures. Gameplay tests use fixtures; shipped content has its own
   tests. Update frozen golden-shot content when adding tuning fields.

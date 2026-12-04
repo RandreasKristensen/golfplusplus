@@ -4,11 +4,14 @@
 #include "game/motion_sync.h"
 #include "game/content_files.h"
 #include "game/hub_flow.h"
+#include "game/hole_sign.h"
 
 #include "game/progress_rules.h"
 #include "game/progression.h"
 #include "game/remote_players.h"
 #include "game/round_state.h"
+#include "game/statistics.h"
+#include "physics/vector_math.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -36,7 +39,7 @@ void show_awarded_xp(game_state& state, const std::vector<awarded_xp>& awarded) 
 }
 
 void apply_progress_update(game_state& state, const progress_update& update) {
-    state.save = update.progress;
+    state.save = apply_achievements(update.progress, state.skills, state.achievements);
     show_awarded_xp(state, update.awarded);
 }
 
@@ -102,7 +105,71 @@ void record_natural_shape(game_state& state, const natural_shape shape) {
     }
     net_command command;
     command.type = net_command_type::set_golfer;
-    command.golfer = golfer_row{state.hand, static_cast<std::uint8_t>(natural_shape_index(shape)), state.favourite_colour};
+    command.golfer = golfer_row{state.hand, static_cast<std::uint8_t>(natural_shape_index(shape)), state.favourite_colour,
+                                my_title(state)};
+    state.golfer_sent = command.golfer;
+    push_command(state, std::move(command));
+}
+
+std::vector<played_round> round_history(const game_state& state) {
+    if (!is_online(state)) {
+        return std::vector<played_round>(state.save.rounds.rbegin(), state.save.rounds.rend());
+    }
+    std::vector<played_round> rounds;
+    for (auto it = state.online.history.rbegin(); it != state.online.history.rend(); ++it) {
+        rounds.push_back(it->second);
+    }
+    return rounds;
+}
+
+bool more_round_history(const game_state& state) {
+    const online_view& online = state.online;
+    if (!is_online(state) || online.history_answered != online.history_request) {
+        return is_online(state);
+    }
+    const std::uint64_t before = online.history_before;
+    const auto in_page = std::count_if(online.history.begin(), online.history.end(), [before](const auto& entry) {
+        return before == 0 || entry.first < before;
+    });
+    return in_page >= std::max(1, state.tuning.server.history_page_rounds);
+}
+
+void request_round_history(game_state& state, const bool newest) {
+    online_view& online = state.online;
+    if (!is_online(state) || online.history_answered != online.history_request) {
+        return;
+    }
+    const std::uint64_t before = newest || online.history.empty() ? 0 : online.history.begin()->first;
+    if (!newest && (before == online.history_before && online.history_request != 0)) {
+        return;  // that page is the one read
+    }
+    net_command command;
+    command.type = net_command_type::open_round_history;
+    command.before_id = before;
+    command.request_id = ++online.history_request;
+    push_command(state, std::move(command));
+}
+
+std::string my_title(const game_state& state) {
+    if (!is_online(state)) {
+        return state.save.title;
+    }
+    return state.online.golfer ? state.online.golfer->title : std::string();
+}
+
+void record_title(game_state& state, const std::string& title) {
+    if (!is_online(state)) {
+        state.save.title = title;
+        state.save_requested = true;
+        return;
+    }
+    const std::optional<golfer_row>& me = state.online.golfer;
+    if (!me) {
+        return;
+    }
+    net_command command;
+    command.type = net_command_type::set_golfer;
+    command.golfer = golfer_row{state.hand, me->natural, state.favourite_colour, title};
     state.golfer_sent = command.golfer;
     push_command(state, std::move(command));
 }
@@ -114,7 +181,7 @@ void sync_golfer(game_state& state) {
     if (!is_online(state) || !me || !natural_shape_from_index(me->natural)) {
         return;
     }
-    const golfer_row wanted{state.hand, me->natural, state.favourite_colour};
+    const golfer_row wanted{state.hand, me->natural, state.favourite_colour, me->title};
     if (wanted == *me || state.golfer_sent == wanted) {
         return;
     }
@@ -132,7 +199,7 @@ std::uint64_t next_shot_seed(const game_state& state) {
 void record_shot(game_state& state, const shot_setup& setup) {
     if (!is_online(state)) {
         if (state.place.rules.shot_xp && state.ball && state.ball->kind == ball_kind::scored) {
-            award_skill_xp(state, state.rewards.shot);
+            apply_progress_update(state, award_shot_xp(state.save, state.rewards.shot, current_xp_effects(state)));
         }
         return;
     }
@@ -325,10 +392,66 @@ void record_hole_completed(game_state& state) {
         return;
     }
     state.save = apply_hole_completed(state.save);
+    if (state.ball && state.ball->hole && *state.ball->hole < state.holes.size() &&
+        *state.ball->hole < state.course_holes.size()) {
+        const std::size_t hole = *state.ball->hole;
+        const float length = polyline_length(line_of_play(state.course_holes[hole])) * state.tuning.scale.meters_per_world_unit;
+        state.save = apply_hole_statistics(
+            state.save,
+            finished_hole{state.place.id, state.holes[hole].par, state.ball->strokes, static_cast<int>(std::lround(length)),
+                          state.ball->tally},
+            state.achievements);
+        const std::size_t index = state.history_round.value_or(state.save.rounds.size());
+        state.save.rounds =
+            score_history_hole(state.save.rounds, index, state.place.id, state.holes.size(), hole, state.ball->strokes);
+        state.history_round = index;
+    }
     if ((state.round && round_finished(*state.round))) {
         state.save = apply_course_completed(state.save, state.place.id);
+        std::vector<int> pars;
+        for (const course_hole& hole : state.holes) {
+            pars.push_back(hole.par);
+        }
+        state.save = apply_round_statistics(state.save, state.place.id, *state.round, pars, state.achievements);
     }
     state.save_requested = true;
+}
+
+void record_distance(game_state& state, const char* statistic, const float meters) {
+    if (is_online(state) || course_warmup(state) || meters <= 0.0f) {
+        return;
+    }
+    float& pending = state.statistic_meters_pending[statistic];
+    const counted_meters counted = whole_meters(pending, meters);
+    pending = counted.pending;
+    if (counted.whole > 0) {
+        state.save = apply_statistic(state.save, statistic, counted.whole, state.achievements);
+    }
+}
+
+void record_cart_overturned(game_state& state) {
+    const cart_condition condition = state.cart.motion.condition;
+    if (!is_online(state) && cart_tipped(condition)) {
+        state.save = apply_statistic(state.save, stat_carts_tipped, 1, state.achievements);
+    }
+}
+
+void record_shot_played(game_state& state, const ball_lie lie, const glm::vec3& from, const shot_result& result) {
+    if (is_online(state) || !state.place.rules.scored || !state.ball || !state.ball->hole ||
+        state.ball->kind != ball_kind::scored || *state.ball->hole >= state.holes.size()) {
+        return;
+    }
+    my_ball& ball = *state.ball;
+    tallied_shot shot;
+    shot.par = state.holes[*ball.hole].par;
+    shot.strokes_before = ball.strokes;
+    shot.strokes_after = ball.strokes + 1 + result.penalty_strokes;
+    shot.from = lie;
+    shot.rest = lie_at(state.area, result.rest_position);
+    shot.holed = result.holed;
+    shot.lost = result.lost;
+    shot.meters = horizontal_distance(from, result.rest_position) * state.tuning.scale.meters_per_world_unit;
+    ball.tally = tally_shot(ball.tally, shot);
 }
 
 namespace {

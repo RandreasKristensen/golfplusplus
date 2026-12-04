@@ -59,7 +59,7 @@ void request_ball_preparation(game_state& state, const net_command_type type, co
     request_tee_action(state, command);
 }
 void clear_online_presentation(game_state& state) {
-    state.dap_pending.reset(); state.online.daps.clear();
+    state.dap_pending.reset(); state.online.daps.clear(); state.online.dap_offers.clear();
     state.ball.reset(); state.shot.reset(); state.address = address_state{};
     state.mode = game_mode::walking; state.ball_correction.reset();
     state.my_flight_line = flight_line{}; state.remote_avatars.clear(); state.remote_shots.clear();

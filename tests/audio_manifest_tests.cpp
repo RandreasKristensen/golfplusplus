@@ -50,7 +50,7 @@ bool contents_match_extension(const std::filesystem::path& path) {
 
 TEST_CASE("audio manifest parser accepts valid manifest") {
     const audio_manifest_parse_result result = parse_audio_manifest(R"({
-      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, 
+      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, "radio": { "reference_distance": 2.0, "max_distance": 40.0, "search": { "hold_seconds": 0.35, "fragment_seconds": 0.12, "speed": 4, "fast_speed": 12, "fast_after_seconds": 2 } }, 
       "master_volume": 0.8,
       "categories": {
         "ui": 0.55,
@@ -96,7 +96,7 @@ TEST_CASE("audio manifest parser accepts valid manifest") {
 
 TEST_CASE("audio manifest parser defaults optional fields") {
     const audio_manifest_parse_result result = parse_audio_manifest(R"({
-      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, 
+      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, "radio": { "reference_distance": 2.0, "max_distance": 40.0, "search": { "hold_seconds": 0.35, "fragment_seconds": 0.12, "speed": 4, "fast_speed": 12, "fast_after_seconds": 2 } }, 
       "sounds": [
         {
           "id": "club_change",
@@ -127,7 +127,7 @@ TEST_CASE("audio manifest parser defaults optional fields") {
 
 TEST_CASE("audio manifest parser clamps negative sound multipliers") {
     const audio_manifest_parse_result result = parse_audio_manifest(R"({
-      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, 
+      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, "radio": { "reference_distance": 2.0, "max_distance": 40.0, "search": { "hold_seconds": 0.35, "fragment_seconds": 0.12, "speed": 4, "fast_speed": 12, "fast_after_seconds": 2 } }, 
       "sounds": [
         { "id": "muted", "file": "sfx/muted.wav", "volume_multiplier": -2.0, "placed": false }
       ]
@@ -149,7 +149,7 @@ TEST_CASE("audio manifest parser rejects invalid json") {
 
 TEST_CASE("audio manifest parser rejects duplicate ids") {
     const audio_manifest_parse_result result = parse_audio_manifest(R"({
-      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, 
+      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, "radio": { "reference_distance": 2.0, "max_distance": 40.0, "search": { "hold_seconds": 0.35, "fragment_seconds": 0.12, "speed": 4, "fast_speed": 12, "fast_after_seconds": 2 } }, 
       "sounds": [
         { "id": "ui_move", "file": "sfx/ui_move.wav", "placed": false },
         { "id": "ui_move", "file": "sfx/ui_move_alt.wav", "placed": false }
@@ -162,7 +162,7 @@ TEST_CASE("audio manifest parser rejects duplicate ids") {
 
 TEST_CASE("audio manifest parser keeps SDL3_mixer asset classes explicit") {
     const audio_manifest_parse_result result = parse_audio_manifest(R"({
-      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, 
+      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, "radio": { "reference_distance": 2.0, "max_distance": 40.0, "search": { "hold_seconds": 0.35, "fragment_seconds": 0.12, "speed": 4, "fast_speed": 12, "fast_after_seconds": 2 } }, 
       "sounds": [
         { "id": "ball_roll", "file": "sfx/ball_roll.wav", "type": "loop", "placed": false },
         { "id": "ambience_course_day", "file": "ambience/course_day.ogg", "type": "ambience", "category": "ambience", "placed": false }
@@ -247,7 +247,7 @@ TEST_CASE("every file in the manifest has sound in it: the engine refuses an emp
 
 TEST_CASE("the master volume scales every sound and multiplies with the music volume for the ambience") {
     const audio_manifest_parse_result result = parse_audio_manifest(R"({
-      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, 
+      "voices": { "channels": 32, "loops": 8 }, "underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, "radio": { "reference_distance": 2.0, "max_distance": 40.0, "search": { "hold_seconds": 0.35, "fragment_seconds": 0.12, "speed": 4, "fast_speed": 12, "fast_after_seconds": 2 } }, 
       "master_volume": 0.8,
       "categories": { "ui": 0.5 },
       "sounds": [ { "id": "click", "file": "click.wav", "category": "ui", "volume_multiplier": 0.5, "placed": false } ]
@@ -276,7 +276,7 @@ TEST_CASE("the master volume scales every sound and multiplies with the music vo
 
 TEST_CASE("audio manifest parser needs the mixer's channels, with some left over from loops") {
     const auto with_voices = [](const std::string& voices) {
-        return parse_audio_manifest("{" + voices + R"("underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, )" + R"("sounds": [ { "id": "a", "file": "a.wav", "placed": false } ] })");
+        return parse_audio_manifest("{" + voices + R"("underwater": { "cutoff_hz": 400, "gain": 0.5, "glide_seconds": 0.2 }, "radio": { "reference_distance": 2.0, "max_distance": 40.0, "search": { "hold_seconds": 0.35, "fragment_seconds": 0.12, "speed": 4, "fast_speed": 12, "fast_after_seconds": 2 } }, )" + R"("sounds": [ { "id": "a", "file": "a.wav", "placed": false } ] })");
     };
     const audio_manifest_parse_result shared = with_voices(R"("voices": { "channels": 16, "loops": 4 }, )");
     REQUIRE(shared.manifest.has_value());
@@ -296,7 +296,7 @@ TEST_CASE("audio manifest parser needs the mixer's channels, with some left over
 
 TEST_CASE("audio manifest parser needs an underwater section with a cutoff, gain and glide in range") {
     const auto with_underwater = [](const std::string& underwater) {
-        return parse_audio_manifest(R"({ "voices": { "channels": 16, "loops": 4 }, )" + underwater +
+        return parse_audio_manifest(R"({ "voices": { "channels": 16, "loops": 4 }, "radio": { "reference_distance": 2.0, "max_distance": 40.0, "search": { "hold_seconds": 0.35, "fragment_seconds": 0.12, "speed": 4, "fast_speed": 12, "fast_after_seconds": 2 } }, )" + underwater +
                                     R"("sounds": [ { "id": "a", "file": "a.wav", "placed": false } ] })");
     };
     const audio_manifest_parse_result shipped = with_underwater(R"("underwater": { "cutoff_hz": 400, "gain": 0.45, "glide_seconds": 0.2 }, )");

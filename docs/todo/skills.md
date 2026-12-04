@@ -4,7 +4,7 @@ The plan for real skills and levels. The owner's list is in `docs/ideas.md`
 ("real skills and leveling system"); decisions taken from it and from the
 owner on 2026-11-30 are below, open ones under "Decide first". Numbers marked
 *proposed* are starting points for tuning, not decisions. Social daps are
-implemented: `social` uses the standard curve and generic icon, with `dap_xp`
+implemented: `social` uses the standard curve, with `dap_xp`
 paid to both online participants through progress rules, including the hub.
 The tables and rules they stand on are built (`docs/networking_rules.md`
 "Progress lasts").
@@ -154,8 +154,40 @@ Every shot pays something; no shot pays nothing.
   strokes; a 20 m putt from 10 m that ends 10 m past loses a whole stroke.
   Water adds its penalty stroke. The worst outcome still pays the floor.
 - **The strike**: how well the shot was hit (a topped driver pays less).
+- **The landing** (owner, 2026-12-02): landing on the fairway or the green
+  pays the shot's swing skills more. Strokes gained already pays for it,
+  because the lie the ball ends in sets the expected strokes after the shot
+  (the fairway's are lower than the rough's). The owner wants that to show:
+  *proposed* an explicit bonus on top, x1.1 for a fairway found from the tee
+  of a par 4 or 5 and x1.2 for a green found from off it, named in the XP
+  drop. Never a bonus for a putt staying on the green.
 - **Multipliers** (section 5): the course, conditions, a tournament, a
   caddy, the group, rested XP.
+
+### Hole and round XP
+
+Paid on top of shot XP, only in scored rounds on a course (not the range,
+the practice ground or the hub's cups), from the same accepted event that
+scores the card, so offline and the server give the same.
+
+- **The hole's score** (owner, 2026-12-02): a holed hole pays each skill
+  that hit a shot on it a share of that skill's XP on the hole. *Proposed*:
+  bogey or worse 0, par 10%, birdie 25%, eagle 50%, albatross 100%, a hole
+  in one 100% on top of the score it is. Never below 0: every shot already
+  paid. A given-up hole pays nothing. Judged net (the hole's strokes
+  received from the golfer's handicap) once handicaps exist, so a beginner's
+  net par is rewarded; gross until then.
+- **The round** (owner, 2026-12-02): a finished round pays by its net score
+  against par: gross less the course handicap (section 12), so the same
+  gross pays a worse handicap more. *Proposed*: 300 XP a hole played x
+  clamp(1 + 0.05 x (par - net), 0.5, 2), split over the round's skills by
+  their share of its shot XP; the group, tournament and rested multipliers
+  apply. A given-up hole counts as net double bogey (WHS Rule 3.1, the most
+  a hole counts for a handicap). A golfer with no handicap plays off 54,
+  WHS's highest.
+- **Sandbagging**: paying net invites keeping a handicap high. WHS's soft
+  and hard caps (an index rises at most 5 strokes above its lowest in 365
+  days) limit it; whether that is enough is for the owner.
 
 The range and practice ground pay the base only. Good shots on a course pay
 so much more that playing courses is clearly better, while the range stays
@@ -293,7 +325,9 @@ some need the physics to make them first.
 A small book the golfer opens with an animation and holds in first person:
 
 - **Left page**: average yardage of each club over its last ~100 shots,
-  Handicap, Rep and Golf Swing.
+  Handicap, Rep and Golf Swing, the best round ever, and the statistics
+  (`docs/todo/statistics.md`), including the courses played, each with its
+  best round, added only once played, like stamps in a passport.
 - **Right page**: every skill's level.
 - **The rules**: the rules of golf the game uses, and each game type's rules
   (scramble and others when added).
@@ -301,8 +335,24 @@ A small book the golfer opens with an animation and holds in first person:
 - **XP drops** as in OSRS: one drop a shot with every paid skill's icon and
   the total XP split across them (three icons, 600 XP).
 
-Tapping K opens and closes it. It replaces the held skills panel on K (`src/renderer/hud_overlay.cpp`,
-`src/core/key_bindings.cpp`).
+Built so far (`src/core/book_pages.h`, `src/core/book.h`): K opens and
+shuts it, Q and E turn it, and with the right button held a click on a
+bookmark (stacked down its right side) opens a chapter and on a page's
+corner turns it, with a page sound. Its chapters: the golfer's details with
+every skill's icon and level (tooltips with the XP), the statistics, the
+passport's stamps and the best rounds, the achievements and every round
+played. Every planned skill already has its icon
+(`assets/interface/icons/pixel/`). Still to come: the clubs' yardages,
+Handicap, Rep, Golf Swing as the derived score, the rules pages, the
+level-up and the XP drops' new form, and drawing it held in the golfer's
+hands rather than over the view.
+
+**STICK** (owner, 2026-12-04): a title worn bare before the name (STICK
+RANDREAS), earned by a golfer's first level 70 in a golf swing skill other
+than Strength (the accuracy ones). Until those skills exist it is earned at
+Golf Swing level 50 (`golf_swing_50` in `achievements.json`). Once they do,
+list them in its `skills` and raise `at_least` to 70; achievements are kept,
+so whoever earned it at 50 keeps it.
 
 ## 10. Vices, consumables and the hub shop
 
@@ -355,9 +405,11 @@ listed in `docs/todo/items.md`.
 
 ## 13. Strength
 
-A simple first version (the skill, shot XP, lone righting at level 30) is
-built by `docs/todo/strength.md`; this section is the full plan it is later
-reworked into.
+A simple first version exists: `strength` is a skill (standard curve, generic
+icon) and every scored shot pays it exactly Golf Swing's XP (`shot_xp` in
+`rewards.json` lists both; see the gameplay rules). Lone righting at level 30
+is still to build (`docs/todo/cart_fixes.md` part 6). This section is the full plan that
+version is later reworked into.
 
 - Strength levels from every shot but a putt, by swing length (section 4).
 - Strength gives distance; the club skill gives consistency and a little
@@ -392,8 +444,7 @@ shot replayed by a client, the award sum against `golfer_skill`.
 | Plan | Contents | After |
 |---|---|---|
 | `skills.md` | The skill list, per-hand sets, chip and pitch, the consistency curve, Golf Swing | - |
-| `strength.md` (exists) | The simple first version, folded into the above | `cart_fixes.md` part 2 |
-| `shot_xp.md` | Strokes gained, strike, the split, multipliers, rested XP | `skills.md`; alongside `xp_rollup.md` |
+| `shot_xp.md` | Strokes gained, strike, the split, multipliers, rested XP | `skills.md` |
 | `mishits.md` | Mishit words and frequency by level | `skills.md` |
 | `skill_book.md` | The book, its rules pages, the level-up | `hud_cleanup.md` (owns `hud_overlay.cpp`) |
 | `hub_shop.md` | The shop keeper, consumable types, uses, packs and carry slots, the Vices skill | - |
@@ -410,6 +461,12 @@ shot replayed by a client, the award sum against `golfer_skill`.
 
 Answered in the conversation, then folded into the sections above.
 
+- [ ] **Landing bonus** (section 4, proposed): explicit on top of strokes
+  gained, or strokes gained alone with the lie named in the XP drop.
+- [ ] **Hole and round XP** (section 4, proposed): the shares and amounts;
+  net or gross; whether a solo online round (which never counts for the
+  handicap) still pays round XP; how hole strokes received are found per
+  hole when courses carry no stroke index (from the importer?).
 - [ ] **Groups earn less an hour** (section 6): with 1.1-1.25 a group of
   four makes about 0.65 of a solo round's shot XP an hour. Kept (Social
   makes up some), or the multipliers raised?
@@ -451,4 +508,4 @@ Answered in the conversation, then folded into the sections above.
 - **Swing length bands** read the backswing, which `docs/todo/power_bar.md`
   may redesign.
 - **Award rows**: about eight `xp_award` rows a shot online
-  (`docs/todo/xp_rollup.md`).
+  (rolled up within the hour, networking rules "Progress lasts").

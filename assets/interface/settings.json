@@ -19,6 +19,22 @@
       "default": 100
     },
     {
+      "id": "radio_volume",
+      "label": "menu.settings.radio_volume",
+      "value": "menu.settings.percent",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 70
+    },
+    {
+      "id": "music_folder",
+      "label": "menu.settings.music_folder",
+      "value": "menu.settings.open",
+      "action": "open_music_folder",
+      "hint": "menu.settings.music_folder_hint"
+    },
+    {
       "id": "field_of_view",
       "label": "menu.settings.field_of_view",
       "value": "menu.settings.degrees",
@@ -101,6 +117,11 @@
       "golfer": true
     },
     {
+      "id": "title",
+      "label": "menu.settings.title",
+      "titles": true
+    },
+    {
       "id": "favourite_colour",
       "label": "menu.settings.favourite_colour",
       "values": ["menu.settings.colour_any", "menu.settings.colour_red", "menu.settings.colour_blue",
@@ -108,6 +129,17 @@
                  "menu.settings.colour_orange", "menu.settings.colour_teal", "menu.settings.colour_black"],
       "min": 0,
       "max": 8,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "id": "tracer_colour",
+      "label": "menu.settings.tracer_colour",
+      "values": ["menu.settings.colour_red", "menu.settings.colour_yellow", "menu.settings.colour_white",
+                 "menu.settings.colour_blue", "menu.settings.colour_green", "menu.settings.colour_orange",
+                 "menu.settings.colour_purple", "menu.settings.colour_teal"],
+      "min": 0,
+      "max": 7,
       "step": 1,
       "default": 0
     }

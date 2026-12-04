@@ -7,12 +7,15 @@ const std::vector<model_kind>& model_kinds() {
         // Beer poured from its opening.
         {"can", {"beer", "foam"}, {"pour"}, {}, {}},
         // Its wheels' hubs and its steering wheel's, which the code turns,
-        // and where each seat's bag straps on.
+        // where each seat's bag straps on, and its dash radio: the display the
+        // song scrolls on and the controls clicked in the world.
         {"cart",
-         {"trim", "rubber", "hub_cap"},
-         {"wheel_left_rear", "wheel_right_rear", "wheel_left_front", "wheel_right_front", "steering_wheel"},
+         {"trim", "rubber", "hub_cap", "radio_lit"},
+         {"wheel_left_rear", "wheel_right_rear", "wheel_left_front", "wheel_right_front", "steering_wheel",
+          "radio_display_center", "radio_display_size", "radio_display_normal",
+          "radio_back", "radio_play", "radio_next", "radio_mix", "radio_volume"},
          {"driver_bag", "passenger_bag"},
-         {}},
+         {"radio_display"}},
         // Held at its grip; its face is what it strikes with.
         {"club", {}, {"grip", "face", "sole"}, {}, {}},
         // Hung at a mount by its hang point.

@@ -4,6 +4,7 @@
 #include "game/contact_play.h"
 #include "game/game_state.h"
 #include "game/mode_dispatch.h"
+#include "game/statistics.h"
 #include "game/motion_sync.h"
 #include "game/movement_step.h"
 #include "game/play_area.h"
@@ -131,6 +132,7 @@ void overturned(game_state& state, const cart_motion& before) {
     push_audio_event(state, condition == cart_condition::sunk ? audio_event_type::cart_sink : audio_event_type::cart_tip,
                      state.cart.pose.position);
     state.cart.sunk_seconds = 0.0f;
+    record_cart_overturned(state);
     leave_cart_at_once(state);
 }
 
@@ -174,6 +176,7 @@ void drive(game_state& state, const game_input& input, const float dt, frame_pro
     place_player(state, seat_position(cart.pose, cart_seat::driver, tuning), cart.pose.yaw, profile);
     state.player.speed = my_cart_speed(state);
     state.player.turn_rate = cart.motion.yaw_rate * tuning.time_scale;
+    record_distance(state, stat_driven_m, horizontal_distance(state.player.position, before) * state.tuning.scale.meters_per_world_unit);
 
     if (on_road && std::abs(state.player.speed) > still_speed) {
         const float meters = horizontal_distance(state.player.position, before) * state.tuning.scale.meters_per_world_unit;

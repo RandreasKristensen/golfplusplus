@@ -87,6 +87,16 @@ struct section_reader {
         }
         return value.value_or(glm::vec3(0.0f));
     }
+
+    // A non-empty list of [r, g, b].
+    std::vector<glm::vec3> vec3_list(const char* key) const {
+        const json* values = section != nullptr ? json_array(*section, key) : nullptr;
+        const std::optional<std::vector<glm::vec3>> list = values != nullptr ? json_vec3_array(*values) : std::nullopt;
+        if (!list || list->empty()) {
+            missing->push_back(name + "." + key);
+        }
+        return list.value_or(std::vector<glm::vec3>{});
+    }
 };
 }
 
@@ -104,26 +114,32 @@ game_tuning_parse_result parse_game_tuning(const json& root) {
     if (tuning.dap.reach_meters <= 0.0f) { missing.push_back("dap.reach_meters"); }
     tuning.dap.seconds = dap.number("seconds");
     if (tuning.dap.seconds <= 0.0f) { missing.push_back("dap.seconds"); }
-    tuning.dap.contact_share = dap.number("contact_share");
-    if (tuning.dap.contact_share <= 0.0f) { missing.push_back("dap.contact_share"); }
-    tuning.dap.release_share = dap.number("release_share");
-    if (tuning.dap.release_share <= 0.0f) { missing.push_back("dap.release_share"); }
-    tuning.dap.hand_height_meters = dap.number("hand_height_meters");
-    if (tuning.dap.hand_height_meters <= 0.0f) { missing.push_back("dap.hand_height_meters"); }
-    tuning.dap.rest_height_meters = dap.number("rest_height_meters");
-    if (tuning.dap.rest_height_meters <= 0.0f) { missing.push_back("dap.rest_height_meters"); }
-    tuning.dap.hand_side_meters = dap.number("hand_side_meters");
-    if (tuning.dap.hand_side_meters <= 0.0f) { missing.push_back("dap.hand_side_meters"); }
-    tuning.dap.hand_forward_meters = dap.number("hand_forward_meters");
-    if (tuning.dap.hand_forward_meters <= 0.0f) { missing.push_back("dap.hand_forward_meters"); }
-    tuning.dap.fist_radius_meters = dap.number("fist_radius_meters");
-    if (tuning.dap.fist_radius_meters <= 0.0f) { missing.push_back("dap.fist_radius_meters"); }
-    tuning.dap.arm_radius_meters = dap.number("arm_radius_meters");
-    if (tuning.dap.arm_radius_meters <= 0.0f) { missing.push_back("dap.arm_radius_meters"); }
-    if (tuning.dap.contact_share >= tuning.dap.release_share || tuning.dap.release_share >= 1.0f) { missing.push_back("dap.timeline"); }
-
-    tuning.dap.thumb_share = dap.number("thumb_share");
-    if (tuning.dap.thumb_share <= 0.0f || tuning.dap.thumb_share >= 1.0f) { missing.push_back("dap.thumb_share"); }
+    tuning.dap.offer_seconds = dap.number("offer_seconds");
+    if (tuning.dap.offer_seconds <= 0.0f) { missing.push_back("dap.offer_seconds"); }
+    for (const auto& [name, value] : {std::pair<const char*, float*>{"windup_share", &tuning.dap.windup_share},
+             {"contact_share", &tuning.dap.contact_share}, {"clasp_share", &tuning.dap.clasp_share},
+             {"release_share", &tuning.dap.release_share}, {"hand_height_meters", &tuning.dap.hand_height_meters},
+             {"windup_out_meters", &tuning.dap.windup_out_meters},
+             {"windup_back_meters", &tuning.dap.windup_back_meters},
+             {"windup_drop_meters", &tuning.dap.windup_drop_meters},
+             {"elbow_bend_share", &tuning.dap.elbow_bend_share}, {"palm_width_meters", &tuning.dap.palm_width_meters},
+             {"palm_length_meters", &tuning.dap.palm_length_meters},
+             {"palm_thickness_meters", &tuning.dap.palm_thickness_meters},
+             {"finger_width_meters", &tuning.dap.finger_width_meters},
+             {"finger_thickness_meters", &tuning.dap.finger_thickness_meters},
+             {"finger_base_meters", &tuning.dap.finger_base_meters},
+             {"finger_middle_meters", &tuning.dap.finger_middle_meters},
+             {"finger_tip_meters", &tuning.dap.finger_tip_meters},
+             {"thumb_thickness_meters", &tuning.dap.thumb_thickness_meters},
+             {"thumb_base_meters", &tuning.dap.thumb_base_meters},
+             {"thumb_middle_meters", &tuning.dap.thumb_middle_meters},
+             {"thumb_tip_meters", &tuning.dap.thumb_tip_meters}, {"grip_curl_degrees", &tuning.dap.grip_curl_degrees}}) {
+        *value = dap.number(name);
+        if (*value <= 0.0f) { missing.push_back(std::string("dap.") + name); }
+    }
+    if (tuning.dap.windup_share >= tuning.dap.contact_share || tuning.dap.contact_share >= tuning.dap.clasp_share ||
+        tuning.dap.clasp_share >= tuning.dap.release_share ||
+        tuning.dap.release_share >= 1.0f) { missing.push_back("dap.timeline"); }
     const section_reader scale = section("scale");
     tuning.scale.meters_per_world_unit = scale.number("meters_per_world_unit");
     tuning.scale.ball_physics_radius_meters = scale.number("ball_physics_radius_meters");
@@ -457,16 +473,17 @@ game_tuning_parse_result parse_game_tuning(const json& root) {
 
     const section_reader shot_preview = section("shot_preview");
     tuning.shot_preview.step_seconds = shot_preview.number("step_seconds");
-    tuning.shot_preview.start_line_meters = shot_preview.number("start_line_meters");
+    tuning.shot_preview.start_line_share = shot_preview.number("start_line_share");
+    tuning.shot_preview.start_line_min_meters = shot_preview.number("start_line_min_meters");
     tuning.shot_preview.putt_line_meters = shot_preview.number("putt_line_meters");
     tuning.shot_preview.putt_line_step_meters = shot_preview.number("putt_line_step_meters");
 
     const section_reader flight_path = section("flight_path");
-    tuning.flight_path.color = flight_path.vec3("color");
+    tuning.flight_path.colors = flight_path.vec3_list("colors");
     tuning.flight_path.alpha = flight_path.number("alpha");
     tuning.flight_path.min_point_spacing = flight_path.number("min_point_spacing");
     tuning.flight_path.max_points = flight_path.integer("max_points");
-    tuning.flight_path.line_width = flight_path.number("line_width");
+    tuning.flight_path.width_share = flight_path.number("width_share");
     tuning.flight_path.fade_seconds = flight_path.number("fade_seconds");
 
     const section_reader xp_drops = section("xp_drops");
@@ -551,10 +568,21 @@ game_tuning_parse_result parse_game_tuning(const json& root) {
     tuning.server.step_start_tolerance = server.number("step_start_tolerance");
     tuning.server.walk_xp_meters_per_hour = server.number("walk_xp_meters_per_hour");
     tuning.server.cart_xp_meters_per_hour = server.number("cart_xp_meters_per_hour");
-    tuning.server.xp_award_keep_days = server.integer("xp_award_keep_days");
+    tuning.server.distance_count_meters = server.number("distance_count_meters");
+    tuning.server.history_page_rounds = server.integer("history_page_rounds");
+    const section_reader keeps{server.section != nullptr ? json_object(*server.section, "xp_award_keep_hours") : nullptr,
+                               "server.xp_award_keep_hours", &missing};
+    xp_award_keeps& award_keeps = tuning.server.xp_award_keep_hours;
+    award_keeps.shot = keeps.number("shot");
+    award_keeps.movement = keeps.number("movement");
+    award_keeps.item = keeps.number("item");
+    award_keeps.collectible = keeps.number("collectible");
+    award_keeps.dap = keeps.number("dap");
     tuning.server.xp_rollup_interval_hours = server.number("xp_rollup_interval_hours");
-    if (tuning.server.xp_award_keep_days <= 0 || !(tuning.server.xp_rollup_interval_hours > 0.0f)) {
-        missing.push_back("server.xp_award_keep_days and xp_rollup_interval_hours (positive)");
+    tuning.server.xp_rollup_batch_awards = server.integer("xp_rollup_batch_awards");
+    if (!(award_keeps.shortest() > 0.0f) || !(tuning.server.xp_rollup_interval_hours > 0.0f) ||
+        tuning.server.xp_rollup_interval_hours > award_keeps.shortest() || tuning.server.xp_rollup_batch_awards <= 0) {
+        missing.push_back("server XP rollup (positive keeps and batch; a positive interval within the shortest keep)");
     }
 
     const section_reader hole_sign = section("hole_sign");
@@ -761,6 +789,11 @@ game_tuning_parse_result parse_game_tuning(const json& root) {
     tuning.lies.sand.descent_blend_degrees = lies.number("explosion_descent_blend_degrees");
     tuning.lies.stance_ball_distance_meters = lies.number("stance_ball_distance_meters");
     tuning.lies.stance_width_meters = lies.number("stance_width_meters");
+    tuning.lies.foot_length_meters = lies.number("foot_length_meters");
+    tuning.lies.foot_width_meters = lies.number("foot_width_meters");
+    tuning.lies.bunker_feet_dig_meters = lies.number("bunker_feet_dig_meters");
+    tuning.lies.stance_tilt_share = lies.number("stance_tilt_share");
+    tuning.lies.max_stance_degrees = lies.number("max_stance_degrees");
 
     if (!missing.empty()) {
         result.error = "game tuning is missing or has malformed fields:";

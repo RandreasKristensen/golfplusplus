@@ -65,6 +65,10 @@ void append_remote_avatar(world_marker_batch& batch, const render_remote_avatar&
 void append_remote_ball(world_marker_batch& batch, const render_remote_ball& ball, float radius, const figure_colors& colors,
                         float glow);
 
+// A figure in a dap: stood at `feet`, where the pair has it, turned to its
+// partner, its right arm bent out to the pose's hand and nothing else in hand or mouth.
+void pose_for_dap(render_remote_avatar& figure, const dap_hand_pose& pose, const glm::vec3& feet);
+
 // What they smoke and drink, held at their figure's mouth, its models from
 // `props`; none when they use nothing.
 std::optional<prop_holder> remote_prop_holder(const render_remote_avatar& avatar, float eye_height, const prop_catalog& props);

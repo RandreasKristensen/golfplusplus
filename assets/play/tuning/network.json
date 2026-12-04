@@ -48,7 +48,10 @@
     "step_start_tolerance": 0.5,
     "walk_xp_meters_per_hour": 20000.0,
     "cart_xp_meters_per_hour": 20000.0,
-    "xp_award_keep_days": 90,
-    "xp_rollup_interval_hours": 24.0
+    "distance_count_meters": 50.0,
+    "history_page_rounds": 12,
+    "xp_award_keep_hours": {"shot": 1.0, "movement": 1.0, "item": 1.0, "collectible": 1.0, "dap": 1.0},
+    "xp_rollup_interval_hours": 0.25,
+    "xp_rollup_batch_awards": 10000
   }
 }

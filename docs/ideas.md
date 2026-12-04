@@ -2,6 +2,15 @@
 
 (recurring) parse through of entire codebase to find bad practices, dead code, contradictory code etc. The code should be clean, because we are trying to rely less on documentation, and have code as documentation so the LLMs coding dont do things we dont want because of some bad code precedence.
 
+
+## **feedback**
+
+n�r man har skudt bev�ger man sig lidt random rundt mens man kigger p� bolden og n�r man er f�rdig.
+bolden er sv�r at se, burde have noget "den skal v�re i renderen" agtige regler ligesom flaget har.
+texturen til rough er lidt fucked nu ift. det til fairway og green, kan den f� ligesom dem?
+afstand p� F Clubs B bag st�rre
+
+
 ## **Wishlist before Alpha 0.4: Pro Edition (første public release)**
 
 - better login expereince? Can you do it on your own page, but through the spacetimedb? so the email and pages are prettier, but the underlying logic is the same?
@@ -39,6 +48,8 @@
         1. How Is this/golf in real life?
         2. How do we best let the player interact with this thing, so it feels real
 - Performance is key, if something undermines performance it should be togglable, like the lighting enginge i guess.
+also delete all comments!! strip docs!!
+So good practices is all we go after. When deleting comments we shouldalso refactor any code that any comments were excusing.
 
 **Workflow**
 I want the agents to be able to use worktrees, branches and pull requests.

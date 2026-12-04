@@ -28,8 +28,10 @@ struct tee_reservation_row {
     bool completed;
     bool takes_cart; // chosen with the booking: my own cart for the round (where the course has them)
     std::vector<std::int32_t> round_strokes;
+    std::uint64_t history_id;  // the round's round_history row, 0 before its first hole
 };
-SPACETIMEDB_STRUCT(tee_reservation_row, reservation_id, account_id, slot_id, started_at, revision, lane, grouped, completed, takes_cart, round_strokes)
+SPACETIMEDB_STRUCT(tee_reservation_row, reservation_id, account_id, slot_id, started_at, revision, lane, grouped, completed, takes_cart, round_strokes,
+                   history_id)
 SPACETIMEDB_TABLE(tee_reservation_row, tee_reservation, Private)
 FIELD_PrimaryKeyAutoInc(tee_reservation, reservation_id)
 FIELD_Unique(tee_reservation, account_id)

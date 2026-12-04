@@ -67,7 +67,6 @@ void update_overlays(game_state& state, const game_input& input, const float dt)
     update_crouch(state, dap_holds_movement(state) ? game_input{} : input, dt);
     state.course_map_active = walking && input.course_map_held;
     state.scorecard_active = walking && input.scorecard_held && state.round.has_value();
-    state.skills_panel_active = input.skills_panel_held;
 }
 
 // Every way out of following a shot: I face what the shot camera was
@@ -218,6 +217,11 @@ game_state make_game_state(const game_content& content, const save_data& save) {
     state.clubs = content.clubs;
     state.rewards = content.rewards;
     state.skills = content.skills;
+    state.icons = content.icons;
+    state.achievements = content.achievements;
+    for (const course_definition& course : content.courses) {
+        state.course_names[course.id] = course.name;
+    }
     state.items = content.items;
     state.event_effects = content.effects;
     state.default_loadout = content.default_loadout;

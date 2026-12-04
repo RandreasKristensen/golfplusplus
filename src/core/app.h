@@ -4,6 +4,8 @@
 // main loop. An optional callback receives each profiled iteration after GPU readback.
 
 #include "audio/audio_engine.h"
+#include "core/book.h"
+#include "core/cart_radio.h"
 #include "core/effect_cursor.h"
 #include "core/god_menu.h"
 #include "core/input.h"
@@ -93,6 +95,12 @@ private:
     void watch_online_round();
     // The round's sounds, heard from the camera as drawn this frame.
     void play_game_audio();
+    // The cart radio (app_radio.cpp): the music folder opened from settings,
+    // and in a round my clicks on its face from a seat, where it is heard
+    // from and what its face shows in `data`; stopped when I leave.
+    void open_music_folder() const;
+    void update_radio(render_data& data, float dt);
+    void stop_radio();
     static std::int64_t unix_now_ms();
     bool load_course(const course_definition& course);
     void refresh_render_meshes();
@@ -107,6 +115,9 @@ private:
     render_data make_frame(float dt, bool snap_camera, frame_profile* profile,
                            const std::optional<camera_view>& fixed_camera = std::nullopt);
     void present_frame(render_data& data, frame_profile* profile);
+    // F9 in god mode: the view just drawn, saved to be drawn again
+    // (renderer/scene_capture.h), with its faulty pixels (app_capture.cpp).
+    void capture_scene(const render_data& data);
 
     benchmark_driver* benchmark_ = nullptr;  // owned by run_benchmark for the duration of run
     window window_;
@@ -114,6 +125,7 @@ private:
     audio_engine audio_;
     input_state input_;
     effect_cursor_state effect_cursor_;  // the mouse freed to point at the effect shelf while walking
+    book_view book_;  // the golfer's book (K)
     game_content content_;
     text_assets text_;
     startup_catalog catalog_;
@@ -122,6 +134,7 @@ private:
     game_state game_;
     progress_saver progress_saver_;
     std::filesystem::path settings_path_;
+    std::filesystem::path music_folder_;  // the cart radio's songs (game/radio_playlist.h)
     std::filesystem::path grass_cache_dir_;  // empty: the grass field stays in memory
 
     // Presentation state, never read by game logic.
@@ -151,6 +164,10 @@ private:
     visual_tour tour_;  // assets/picture/visual_tour.json
     std::optional<tour_state> touring_;  // the visual tour, or the menus' backdrop
     std::uint64_t last_present_ticks_ = 0;  // SDL ticks of the last frame shown
+    std::optional<std::uint64_t> radio_cart_;  // whose cart my radio plays from: where I last pressed it
+    std::optional<radio_hold> radio_hold_;  // back or next held on its face
+    std::string radio_line_;  // what its face says, and for how long it has
+    float radio_line_seconds_ = 0.0f;
 
 #if GOLFPP_NET
     // Online play; updated every frame, menus included, so signing in runs

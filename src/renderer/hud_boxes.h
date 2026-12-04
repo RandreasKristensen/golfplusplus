@@ -10,7 +10,7 @@ inline ui_rect club_label_box() {
     return rect_from_edges(0.60f, 0.64f, 0.95f, 0.88f);
 }
 
-// Top centre, clear of the stroke ticks, cart panel, club and XP drops. Empty offline.
+// Top centre, clear of the cart panel, club and XP drops. Empty offline.
 inline ui_rect mode_label_box() {
     return rect_from_edges(-0.27f, 0.85f, 0.27f, 0.97f);
 }

@@ -3,6 +3,7 @@
 #include "game/model_kinds.h"
 #include "renderer/cart_batch.h"
 #include "renderer/course_map_overlay.h"
+#include "renderer/flight_ribbon.h"
 #include "renderer/held_props.h"
 #include "renderer/prop_glow.h"
 #include "renderer/gl_loader.h"
@@ -415,24 +416,9 @@ void renderer::draw_scene_props(const bool reflected, const glm::mat4& view_proj
     gpu_timers_.end();
 }
 
-// Every shot's flight line, as line strips.
-void renderer::render_flight_path(const glm::mat4& view, const glm::mat4& proj, const render_data& data, frame_profile* profile) {
-    const auto draw_path = [&](const std::vector<glm::vec3>& points, const float alpha) {
-        if (points.size() < 2) {
-            return;
-        }
-        flight_path_vertices_.clear();
-        for (const glm::vec3& point : points) {
-            render_terrain_vertex vertex;
-            vertex.position = point + glm::vec3(0.0f, flight_path_lift, 0.0f);
-            flight_path_vertices_.push_back(vertex);
-        }
-        flight_path_buffer_.upload(flight_path_vertices_.data(), flight_path_vertices_.size() * sizeof(render_terrain_vertex), profile);
-        set_terrain_draw_state(terrain_shader_, glm::mat4(1.0f), proj * view, data.flight_path_color, alpha,
-                               colors_.glow.flight_path, false);
-        glDrawArrays(GL_LINE_STRIP, 0, static_cast<GLsizei>(flight_path_vertices_.size()));
-        record_draw_call(terrain_shader_.profile());
-    };
+// Every shot's flight line, as a ribbon of triangles (renderer/flight_ribbon.h).
+void renderer::render_flight_path(const glm::mat4& view, const glm::mat4& proj, const render_data& data,
+                                  const draw_target& target, frame_profile* profile) {
     if (data.flight_lines.empty()) {
         return;
     }
@@ -441,11 +427,27 @@ void renderer::render_flight_path(const glm::mat4& view, const glm::mat4& proj, 
     terrain_shader_.use();
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glLineWidth(std::max(1.0f, data.flight_path_width));
+    const glm::vec2 target_size(static_cast<float>(target.width), static_cast<float>(target.height));
     for (const render_flight_line& line : data.flight_lines) {
-        draw_path(line.points, line.alpha);
+        std::vector<glm::vec3> lifted = line.points;
+        for (glm::vec3& point : lifted) {
+            point.y += flight_path_lift;
+        }
+        flight_path_vertices_.clear();
+        for (const glm::vec3& corner : flight_ribbon(lifted, view, proj, target_size, data.flight_path_width_share * target_size.y)) {
+            render_terrain_vertex vertex;
+            vertex.position = corner;
+            flight_path_vertices_.push_back(vertex);
+        }
+        if (flight_path_vertices_.empty()) {
+            continue;
+        }
+        flight_path_buffer_.upload(flight_path_vertices_.data(), flight_path_vertices_.size() * sizeof(render_terrain_vertex), profile);
+        set_terrain_draw_state(terrain_shader_, glm::mat4(1.0f), proj * view, line.color, line.alpha,
+                               colors_.glow.flight_path, false);
+        glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(flight_path_vertices_.size()));
+        record_draw_call(terrain_shader_.profile());
     }
-    glLineWidth(1.0f);
     glDisable(GL_BLEND);
     glBindVertexArray(0);
 }

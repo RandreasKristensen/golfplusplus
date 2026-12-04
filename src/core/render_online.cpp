@@ -1,5 +1,7 @@
 #include "core/render_online.h"
 
+#include "core/titles.h"
+
 #include "core/render_frame.h"
 #include "core/render_gear.h"
 
@@ -99,10 +101,10 @@ void add_online_render_data(render_data& data, const game_state& game, const tex
         return;
     }
     if (const auto pair = active_dap(game, game.online.account_id); pair && game.mode == game_mode::walking && !game.shot) {
-        data.dap_hand = paired_dap_pose(*pair, game.online.account_id, game.hand, game.online.server_now, game.tuning);
+        data.dap_hand = paired_dap_pose(*pair, game.online.account_id, game.online.server_now, game.tuning);
         if (data.my_figure) {
-            data.my_figure->dap = data.dap_hand; data.my_figure->reach = data.dap_hand->hand;
-            data.my_figure->yaw = data.dap_hand->yaw; data.my_figure->carried_club_model.clear();
+            pose_for_dap(*data.my_figure, *data.dap_hand,
+                         game.online.account_id == pair->first ? pair->first_position : pair->second_position);
         }
     }
     const float eye_height = game.tuning.camera.walking_eye_height;
@@ -116,17 +118,15 @@ void add_online_render_data(render_data& data, const game_state& game, const tex
             add_handling(data, data.remote_avatars.back(), game, *avatar.handling, account, bag_model_of(game, account), props, fits);
         }
         if (const auto pair = active_dap(game, account)) {
-            auto& shown = data.remote_avatars.back();
-            shown.dap = paired_dap_pose(*pair, account, player->second.hand, game.online.server_now, game.tuning);
-            shown.position = account == pair->first ? pair->first_position : pair->second_position;
-            shown.yaw = shown.dap->yaw; shown.reach = shown.dap->hand; shown.crouch = 0.0f;
-            shown.seated = false; shown.at_wheel = false;
-            shown.smoking.reset(); shown.drinking.reset();
-            shown.swing.reset(); shown.carried_club_model.clear();
+            pose_for_dap(data.remote_avatars.back(), paired_dap_pose(*pair, account, game.online.server_now, game.tuning),
+                         account == pair->first ? pair->first_position : pair->second_position);
         }
         const float tag_height = (data.remote_avatars.back().seated ? tag_height_seated : tag_height_on_foot) * eye_height;
-        data.name_tags.push_back(render_name_tag{data.remote_avatars.back().position + world_up * tag_height, player->second.name,
-                                                 relationship_to(game, player->second)});
+        const bool offered = dap_offer_to_me(game, account) && dap_available(game, account);
+        data.name_tags.push_back(render_name_tag{data.remote_avatars.back().position + world_up * tag_height,
+            titled_name(text, game.achievements, game.course_names, player->second.name, player->second.title),
+            relationship_to(game, player->second),
+            offered ? format_text(text, text_dap_offer, {{"name", player->second.name}}) : std::string()});
     }
     for (const auto& [account, bag] : game.online.bags) {
         const std::optional<shown_bag> shown = account != game.online.account_id ? remote_bag(game, account) : std::nullopt;
@@ -142,7 +142,7 @@ void add_online_render_data(render_data& data, const game_state& game, const tex
         data.remote_balls.push_back(render_remote_ball{drawn_ball_center(ball.position, game.tuning.scale, game.area.cups), ball.account_id});
     }
     for (const auto& [account, shot] : game.remote_shots) {
-        add_flight_line(data, shot.trail, game.tuning.flight_path);
+        add_flight_line(data, shot.trail, game.tuning.flight_path, 0);
     }
     if (waiting_for_group(game) && data.notice_label.empty()) {
         data.notice_label = lookup_text(text, text_scorecard_waiting_for_group);

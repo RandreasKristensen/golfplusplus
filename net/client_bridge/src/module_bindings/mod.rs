@@ -6,7 +6,9 @@
 #![allow(unused, clippy::all)]
 use spacetimedb_sdk::__codegen::{self as __sdk, __lib, __sats, __ws};
 
+pub mod accept_dap_reducer;
 pub mod account_login_row_type;
+pub mod achievement_row_type;
 pub mod admin_set_config_reducer;
 pub mod avatar_motion_row_type;
 pub mod ball_contact_event_row_type;
@@ -14,6 +16,7 @@ pub mod ball_contact_event_table;
 pub mod ball_flight_row_type;
 pub mod ball_row_type;
 pub mod ball_table;
+pub mod ball_tally_row_type;
 pub mod board_cart_reducer;
 pub mod body_expiry_row_type;
 pub mod body_row_type;
@@ -26,8 +29,9 @@ pub mod claim_name_reducer;
 pub mod collected_row_type;
 pub mod completed_course_row_type;
 pub mod create_link_code_reducer;
+pub mod dap_offer_row_type;
+pub mod dap_offer_table;
 pub mod dap_pair_table;
-pub mod dap_reducer;
 pub mod dap_row_type;
 pub mod departure_board_table;
 pub mod departure_view_type;
@@ -37,11 +41,13 @@ pub mod god_strike_reducer;
 pub mod golf_cart_row_type;
 pub mod golf_group_row_type;
 pub mod golf_group_table;
+pub mod golfer_course_row_type;
 pub mod golfer_progress_row_type;
 pub mod golfer_skill_row_type;
+pub mod golfer_statistic_row_type;
 pub mod green_flag_row_type;
 pub mod green_flag_table;
-pub mod hole_score_row_type;
+pub mod history_page_row_type;
 pub mod item_use_event_row_type;
 pub mod item_use_event_table;
 pub mod item_use_row_type;
@@ -64,19 +70,26 @@ pub mod loadout_mount_type;
 pub mod motion_state_row_type;
 pub mod move_run_row_type;
 pub mod my_account_table;
+pub mod my_achievements_table;
 pub mod my_avatar_motion_table;
 pub mod my_collected_table;
 pub mod my_completed_courses_table;
+pub mod my_course_records_table;
 pub mod my_golf_carts_table;
 pub mod my_golfer_progress_table;
+pub mod my_history_page_table;
 pub mod my_knockout_notice_table;
 pub mod my_link_code_table;
 pub mod my_link_status_table;
+pub mod my_round_history_table;
 pub mod my_skills_table;
+pub mod my_statistics_table;
 pub mod my_tee_book_status_table;
 pub mod my_tee_reservation_table;
 pub mod my_tee_slots_table;
 pub mod my_world_flags_table;
+pub mod offer_dap_reducer;
+pub mod open_round_history_reducer;
 pub mod open_tee_book_reducer;
 pub mod pick_up_ball_reducer;
 pub mod place_bag_reducer;
@@ -99,6 +112,7 @@ pub mod room_member_row_type;
 pub mod room_member_table;
 pub mod room_row_type;
 pub mod room_table;
+pub mod round_history_row_type;
 pub mod running_effect_row_type;
 pub mod running_effect_table;
 pub mod server_config_row_type;
@@ -134,7 +148,9 @@ pub mod xp_award_row_type;
 pub mod xp_rollup_row_type;
 pub mod xp_rollup_run_row_type;
 
+pub use accept_dap_reducer::accept_dap;
 pub use account_login_row_type::AccountLoginRow;
+pub use achievement_row_type::AchievementRow;
 pub use admin_set_config_reducer::admin_set_config;
 pub use avatar_motion_row_type::AvatarMotionRow;
 pub use ball_contact_event_row_type::BallContactEventRow;
@@ -142,6 +158,7 @@ pub use ball_contact_event_table::*;
 pub use ball_flight_row_type::BallFlightRow;
 pub use ball_row_type::BallRow;
 pub use ball_table::*;
+pub use ball_tally_row_type::BallTallyRow;
 pub use board_cart_reducer::board_cart;
 pub use body_expiry_row_type::BodyExpiryRow;
 pub use body_row_type::BodyRow;
@@ -154,8 +171,9 @@ pub use claim_name_reducer::claim_name;
 pub use collected_row_type::CollectedRow;
 pub use completed_course_row_type::CompletedCourseRow;
 pub use create_link_code_reducer::create_link_code;
+pub use dap_offer_row_type::DapOfferRow;
+pub use dap_offer_table::*;
 pub use dap_pair_table::*;
-pub use dap_reducer::dap;
 pub use dap_row_type::DapRow;
 pub use departure_board_table::*;
 pub use departure_view_type::DepartureView;
@@ -165,11 +183,13 @@ pub use god_strike_reducer::god_strike;
 pub use golf_cart_row_type::GolfCartRow;
 pub use golf_group_row_type::GolfGroupRow;
 pub use golf_group_table::*;
+pub use golfer_course_row_type::GolferCourseRow;
 pub use golfer_progress_row_type::GolferProgressRow;
 pub use golfer_skill_row_type::GolferSkillRow;
+pub use golfer_statistic_row_type::GolferStatisticRow;
 pub use green_flag_row_type::GreenFlagRow;
 pub use green_flag_table::*;
-pub use hole_score_row_type::HoleScoreRow;
+pub use history_page_row_type::HistoryPageRow;
 pub use item_use_event_row_type::ItemUseEventRow;
 pub use item_use_event_table::*;
 pub use item_use_row_type::ItemUseRow;
@@ -192,19 +212,26 @@ pub use loadout_mount_type::LoadoutMount;
 pub use motion_state_row_type::MotionStateRow;
 pub use move_run_row_type::MoveRunRow;
 pub use my_account_table::*;
+pub use my_achievements_table::*;
 pub use my_avatar_motion_table::*;
 pub use my_collected_table::*;
 pub use my_completed_courses_table::*;
+pub use my_course_records_table::*;
 pub use my_golf_carts_table::*;
 pub use my_golfer_progress_table::*;
+pub use my_history_page_table::*;
 pub use my_knockout_notice_table::*;
 pub use my_link_code_table::*;
 pub use my_link_status_table::*;
+pub use my_round_history_table::*;
 pub use my_skills_table::*;
+pub use my_statistics_table::*;
 pub use my_tee_book_status_table::*;
 pub use my_tee_reservation_table::*;
 pub use my_tee_slots_table::*;
 pub use my_world_flags_table::*;
+pub use offer_dap_reducer::offer_dap;
+pub use open_round_history_reducer::open_round_history;
 pub use open_tee_book_reducer::open_tee_book;
 pub use pick_up_ball_reducer::pick_up_ball;
 pub use place_bag_reducer::place_bag;
@@ -227,6 +254,7 @@ pub use room_member_row_type::RoomMemberRow;
 pub use room_member_table::*;
 pub use room_row_type::RoomRow;
 pub use room_table::*;
+pub use round_history_row_type::RoundHistoryRow;
 pub use running_effect_row_type::RunningEffectRow;
 pub use running_effect_table::*;
 pub use server_config_row_type::ServerConfigRow;
@@ -270,6 +298,10 @@ pub use xp_rollup_run_row_type::XpRollupRunRow;
 /// to indicate which reducer caused the event.
 
 pub enum Reducer {
+    AcceptDap {
+        expected_room: u64,
+        asker: u64,
+    },
     AdminSetConfig {
         auth_issuer: String,
         auth_audience: String,
@@ -300,10 +332,6 @@ pub enum Reducer {
         name: String,
     },
     CreateLinkCode,
-    Dap {
-        expected_room: u64,
-        target: u64,
-    },
     GiveUpHole {
         expected_room: u64,
     },
@@ -326,6 +354,14 @@ pub enum Reducer {
     },
     LeaveWheel {
         expected_room: u64,
+    },
+    OfferDap {
+        expected_room: u64,
+        target: u64,
+    },
+    OpenRoundHistory {
+        before_id: u64,
+        request_id: u64,
     },
     OpenTeeBook {
         room_id: u64,
@@ -375,6 +411,7 @@ pub enum Reducer {
         hand: u8,
         natural: u8,
         colour: u8,
+        title: String,
     },
     StartBookedRound {
         room_id: u64,
@@ -453,6 +490,7 @@ impl __sdk::InModule for Reducer {
 impl __sdk::Reducer for Reducer {
     fn reducer_name(&self) -> &'static str {
         match self {
+            Reducer::AcceptDap { .. } => "accept_dap",
             Reducer::AdminSetConfig { .. } => "admin_set_config",
             Reducer::BoardCart { .. } => "board_cart",
             Reducer::BookTee { .. } => "book_tee",
@@ -460,7 +498,6 @@ impl __sdk::Reducer for Reducer {
             Reducer::ClaimCollectibleReducer { .. } => "claim_collectible",
             Reducer::ClaimName { .. } => "claim_name",
             Reducer::CreateLinkCode => "create_link_code",
-            Reducer::Dap { .. } => "dap",
             Reducer::GiveUpHole { .. } => "give_up_hole",
             Reducer::GodStrike { .. } => "god_strike",
             Reducer::JoinCourse { .. } => "join_course",
@@ -468,6 +505,8 @@ impl __sdk::Reducer for Reducer {
             Reducer::LeaveGroup { .. } => "leave_group",
             Reducer::LeaveRoom { .. } => "leave_room",
             Reducer::LeaveWheel { .. } => "leave_wheel",
+            Reducer::OfferDap { .. } => "offer_dap",
+            Reducer::OpenRoundHistory { .. } => "open_round_history",
             Reducer::OpenTeeBook { .. } => "open_tee_book",
             Reducer::PickUpBall { .. } => "pick_up_ball",
             Reducer::PlaceBag { .. } => "place_bag",
@@ -493,6 +532,13 @@ impl __sdk::Reducer for Reducer {
     #[allow(clippy::clone_on_copy)]
     fn args_bsatn(&self) -> Result<Vec<u8>, __sats::bsatn::EncodeError> {
         match self {
+            Reducer::AcceptDap {
+                expected_room,
+                asker,
+            } => __sats::bsatn::to_vec(&accept_dap_reducer::AcceptDapArgs {
+                expected_room: expected_room.clone(),
+                asker: asker.clone(),
+            }),
             Reducer::AdminSetConfig {
                 auth_issuer,
                 auth_audience,
@@ -548,13 +594,6 @@ impl __sdk::Reducer for Reducer {
             Reducer::CreateLinkCode => {
                 __sats::bsatn::to_vec(&create_link_code_reducer::CreateLinkCodeArgs {})
             }
-            Reducer::Dap {
-                expected_room,
-                target,
-            } => __sats::bsatn::to_vec(&dap_reducer::DapArgs {
-                expected_room: expected_room.clone(),
-                target: target.clone(),
-            }),
             Reducer::GiveUpHole { expected_room } => {
                 __sats::bsatn::to_vec(&give_up_hole_reducer::GiveUpHoleArgs {
                     expected_room: expected_room.clone(),
@@ -594,6 +633,20 @@ impl __sdk::Reducer for Reducer {
                     expected_room: expected_room.clone(),
                 })
             }
+            Reducer::OfferDap {
+                expected_room,
+                target,
+            } => __sats::bsatn::to_vec(&offer_dap_reducer::OfferDapArgs {
+                expected_room: expected_room.clone(),
+                target: target.clone(),
+            }),
+            Reducer::OpenRoundHistory {
+                before_id,
+                request_id,
+            } => __sats::bsatn::to_vec(&open_round_history_reducer::OpenRoundHistoryArgs {
+                before_id: before_id.clone(),
+                request_id: request_id.clone(),
+            }),
             Reducer::OpenTeeBook {
                 room_id,
                 course_id,
@@ -677,10 +730,12 @@ impl __sdk::Reducer for Reducer {
                 hand,
                 natural,
                 colour,
+                title,
             } => __sats::bsatn::to_vec(&set_golfer_reducer::SetGolferArgs {
                 hand: hand.clone(),
                 natural: natural.clone(),
                 colour: colour.clone(),
+                title: title.clone(),
             }),
             Reducer::StartBookedRound {
                 room_id,
@@ -821,6 +876,7 @@ pub struct DbUpdate {
     ball: __sdk::TableUpdate<BallRow>,
     ball_contact_event: __sdk::TableUpdate<BallContactEventRow>,
     body: __sdk::TableUpdate<BodyRow>,
+    dap_offer: __sdk::TableUpdate<DapOfferRow>,
     dap_pair: __sdk::TableUpdate<DapRow>,
     departure_board: __sdk::TableUpdate<DepartureView>,
     golf_group: __sdk::TableUpdate<GolfGroupRow>,
@@ -828,15 +884,20 @@ pub struct DbUpdate {
     item_use_event: __sdk::TableUpdate<ItemUseEventRow>,
     lightning_strike_event: __sdk::TableUpdate<LightningStrikeEventRow>,
     my_account: __sdk::TableUpdate<PlayerRow>,
+    my_achievements: __sdk::TableUpdate<AchievementRow>,
     my_avatar_motion: __sdk::TableUpdate<AvatarMotionRow>,
     my_collected: __sdk::TableUpdate<CollectedRow>,
     my_completed_courses: __sdk::TableUpdate<CompletedCourseRow>,
+    my_course_records: __sdk::TableUpdate<GolferCourseRow>,
     my_golf_carts: __sdk::TableUpdate<GolfCartRow>,
     my_golfer_progress: __sdk::TableUpdate<GolferProgressRow>,
+    my_history_page: __sdk::TableUpdate<HistoryPageRow>,
     my_knockout_notice: __sdk::TableUpdate<KnockoutNoticeRow>,
     my_link_code: __sdk::TableUpdate<LinkCodeView>,
     my_link_status: __sdk::TableUpdate<LinkStatus>,
+    my_round_history: __sdk::TableUpdate<RoundHistoryRow>,
     my_skills: __sdk::TableUpdate<GolferSkillRow>,
+    my_statistics: __sdk::TableUpdate<GolferStatisticRow>,
     my_tee_book_status: __sdk::TableUpdate<TeeBookStatusRow>,
     my_tee_reservation: __sdk::TableUpdate<TeeReservationView>,
     my_tee_slots: __sdk::TableUpdate<TeeSlotRow>,
@@ -870,6 +931,9 @@ impl TryFrom<__ws::v2::TransactionUpdate> for DbUpdate {
                 "body" => db_update
                     .body
                     .append(body_table::parse_table_update(table_update)?),
+                "dap_offer" => db_update
+                    .dap_offer
+                    .append(dap_offer_table::parse_table_update(table_update)?),
                 "dap_pair" => db_update
                     .dap_pair
                     .append(dap_pair_table::parse_table_update(table_update)?),
@@ -891,6 +955,9 @@ impl TryFrom<__ws::v2::TransactionUpdate> for DbUpdate {
                 "my_account" => db_update
                     .my_account
                     .append(my_account_table::parse_table_update(table_update)?),
+                "my_achievements" => db_update
+                    .my_achievements
+                    .append(my_achievements_table::parse_table_update(table_update)?),
                 "my_avatar_motion" => db_update
                     .my_avatar_motion
                     .append(my_avatar_motion_table::parse_table_update(table_update)?),
@@ -900,12 +967,18 @@ impl TryFrom<__ws::v2::TransactionUpdate> for DbUpdate {
                 "my_completed_courses" => db_update.my_completed_courses.append(
                     my_completed_courses_table::parse_table_update(table_update)?,
                 ),
+                "my_course_records" => db_update
+                    .my_course_records
+                    .append(my_course_records_table::parse_table_update(table_update)?),
                 "my_golf_carts" => db_update
                     .my_golf_carts
                     .append(my_golf_carts_table::parse_table_update(table_update)?),
                 "my_golfer_progress" => db_update
                     .my_golfer_progress
                     .append(my_golfer_progress_table::parse_table_update(table_update)?),
+                "my_history_page" => db_update
+                    .my_history_page
+                    .append(my_history_page_table::parse_table_update(table_update)?),
                 "my_knockout_notice" => db_update
                     .my_knockout_notice
                     .append(my_knockout_notice_table::parse_table_update(table_update)?),
@@ -915,9 +988,15 @@ impl TryFrom<__ws::v2::TransactionUpdate> for DbUpdate {
                 "my_link_status" => db_update
                     .my_link_status
                     .append(my_link_status_table::parse_table_update(table_update)?),
+                "my_round_history" => db_update
+                    .my_round_history
+                    .append(my_round_history_table::parse_table_update(table_update)?),
                 "my_skills" => db_update
                     .my_skills
                     .append(my_skills_table::parse_table_update(table_update)?),
+                "my_statistics" => db_update
+                    .my_statistics
+                    .append(my_statistics_table::parse_table_update(table_update)?),
                 "my_tee_book_status" => db_update
                     .my_tee_book_status
                     .append(my_tee_book_status_table::parse_table_update(table_update)?),
@@ -999,6 +1078,9 @@ impl __sdk::DbUpdate for DbUpdate {
         diff.body = cache
             .apply_diff_to_table::<BodyRow>("body", &self.body)
             .with_updates_by_pk(|row| &row.id);
+        diff.dap_offer = cache
+            .apply_diff_to_table::<DapOfferRow>("dap_offer", &self.dap_offer)
+            .with_updates_by_pk(|row| &row.asker);
         diff.dap_pair = cache
             .apply_diff_to_table::<DapRow>("dap_pair", &self.dap_pair)
             .with_updates_by_pk(|row| &row.id);
@@ -1041,6 +1123,8 @@ impl __sdk::DbUpdate for DbUpdate {
         diff.departure_board =
             cache.apply_diff_to_table::<DepartureView>("departure_board", &self.departure_board);
         diff.my_account = cache.apply_diff_to_table::<PlayerRow>("my_account", &self.my_account);
+        diff.my_achievements =
+            cache.apply_diff_to_table::<AchievementRow>("my_achievements", &self.my_achievements);
         diff.my_avatar_motion = cache
             .apply_diff_to_table::<AvatarMotionRow>("my_avatar_motion", &self.my_avatar_motion);
         diff.my_collected =
@@ -1049,12 +1133,16 @@ impl __sdk::DbUpdate for DbUpdate {
             "my_completed_courses",
             &self.my_completed_courses,
         );
+        diff.my_course_records = cache
+            .apply_diff_to_table::<GolferCourseRow>("my_course_records", &self.my_course_records);
         diff.my_golf_carts =
             cache.apply_diff_to_table::<GolfCartRow>("my_golf_carts", &self.my_golf_carts);
         diff.my_golfer_progress = cache.apply_diff_to_table::<GolferProgressRow>(
             "my_golfer_progress",
             &self.my_golfer_progress,
         );
+        diff.my_history_page =
+            cache.apply_diff_to_table::<HistoryPageRow>("my_history_page", &self.my_history_page);
         diff.my_knockout_notice = cache.apply_diff_to_table::<KnockoutNoticeRow>(
             "my_knockout_notice",
             &self.my_knockout_notice,
@@ -1063,7 +1151,11 @@ impl __sdk::DbUpdate for DbUpdate {
             cache.apply_diff_to_table::<LinkCodeView>("my_link_code", &self.my_link_code);
         diff.my_link_status =
             cache.apply_diff_to_table::<LinkStatus>("my_link_status", &self.my_link_status);
+        diff.my_round_history = cache
+            .apply_diff_to_table::<RoundHistoryRow>("my_round_history", &self.my_round_history);
         diff.my_skills = cache.apply_diff_to_table::<GolferSkillRow>("my_skills", &self.my_skills);
+        diff.my_statistics =
+            cache.apply_diff_to_table::<GolferStatisticRow>("my_statistics", &self.my_statistics);
         diff.my_tee_book_status = cache.apply_diff_to_table::<TeeBookStatusRow>(
             "my_tee_book_status",
             &self.my_tee_book_status,
@@ -1098,6 +1190,9 @@ impl __sdk::DbUpdate for DbUpdate {
                 "body" => db_update
                     .body
                     .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
+                "dap_offer" => db_update
+                    .dap_offer
+                    .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
                 "dap_pair" => db_update
                     .dap_pair
                     .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
@@ -1119,6 +1214,9 @@ impl __sdk::DbUpdate for DbUpdate {
                 "my_account" => db_update
                     .my_account
                     .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
+                "my_achievements" => db_update
+                    .my_achievements
+                    .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
                 "my_avatar_motion" => db_update
                     .my_avatar_motion
                     .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
@@ -1128,11 +1226,17 @@ impl __sdk::DbUpdate for DbUpdate {
                 "my_completed_courses" => db_update
                     .my_completed_courses
                     .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
+                "my_course_records" => db_update
+                    .my_course_records
+                    .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
                 "my_golf_carts" => db_update
                     .my_golf_carts
                     .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
                 "my_golfer_progress" => db_update
                     .my_golfer_progress
+                    .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
+                "my_history_page" => db_update
+                    .my_history_page
                     .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
                 "my_knockout_notice" => db_update
                     .my_knockout_notice
@@ -1143,8 +1247,14 @@ impl __sdk::DbUpdate for DbUpdate {
                 "my_link_status" => db_update
                     .my_link_status
                     .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
+                "my_round_history" => db_update
+                    .my_round_history
+                    .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
                 "my_skills" => db_update
                     .my_skills
+                    .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
+                "my_statistics" => db_update
+                    .my_statistics
                     .append(__sdk::parse_row_list_as_inserts(table_rows.rows)?),
                 "my_tee_book_status" => db_update
                     .my_tee_book_status
@@ -1216,6 +1326,9 @@ impl __sdk::DbUpdate for DbUpdate {
                 "body" => db_update
                     .body
                     .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
+                "dap_offer" => db_update
+                    .dap_offer
+                    .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
                 "dap_pair" => db_update
                     .dap_pair
                     .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
@@ -1237,6 +1350,9 @@ impl __sdk::DbUpdate for DbUpdate {
                 "my_account" => db_update
                     .my_account
                     .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
+                "my_achievements" => db_update
+                    .my_achievements
+                    .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
                 "my_avatar_motion" => db_update
                     .my_avatar_motion
                     .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
@@ -1246,11 +1362,17 @@ impl __sdk::DbUpdate for DbUpdate {
                 "my_completed_courses" => db_update
                     .my_completed_courses
                     .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
+                "my_course_records" => db_update
+                    .my_course_records
+                    .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
                 "my_golf_carts" => db_update
                     .my_golf_carts
                     .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
                 "my_golfer_progress" => db_update
                     .my_golfer_progress
+                    .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
+                "my_history_page" => db_update
+                    .my_history_page
                     .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
                 "my_knockout_notice" => db_update
                     .my_knockout_notice
@@ -1261,8 +1383,14 @@ impl __sdk::DbUpdate for DbUpdate {
                 "my_link_status" => db_update
                     .my_link_status
                     .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
+                "my_round_history" => db_update
+                    .my_round_history
+                    .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
                 "my_skills" => db_update
                     .my_skills
+                    .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
+                "my_statistics" => db_update
+                    .my_statistics
                     .append(__sdk::parse_row_list_as_deletes(table_rows.rows)?),
                 "my_tee_book_status" => db_update
                     .my_tee_book_status
@@ -1330,6 +1458,7 @@ pub struct AppliedDiff<'r> {
     ball: __sdk::TableAppliedDiff<'r, BallRow>,
     ball_contact_event: __sdk::TableAppliedDiff<'r, BallContactEventRow>,
     body: __sdk::TableAppliedDiff<'r, BodyRow>,
+    dap_offer: __sdk::TableAppliedDiff<'r, DapOfferRow>,
     dap_pair: __sdk::TableAppliedDiff<'r, DapRow>,
     departure_board: __sdk::TableAppliedDiff<'r, DepartureView>,
     golf_group: __sdk::TableAppliedDiff<'r, GolfGroupRow>,
@@ -1337,15 +1466,20 @@ pub struct AppliedDiff<'r> {
     item_use_event: __sdk::TableAppliedDiff<'r, ItemUseEventRow>,
     lightning_strike_event: __sdk::TableAppliedDiff<'r, LightningStrikeEventRow>,
     my_account: __sdk::TableAppliedDiff<'r, PlayerRow>,
+    my_achievements: __sdk::TableAppliedDiff<'r, AchievementRow>,
     my_avatar_motion: __sdk::TableAppliedDiff<'r, AvatarMotionRow>,
     my_collected: __sdk::TableAppliedDiff<'r, CollectedRow>,
     my_completed_courses: __sdk::TableAppliedDiff<'r, CompletedCourseRow>,
+    my_course_records: __sdk::TableAppliedDiff<'r, GolferCourseRow>,
     my_golf_carts: __sdk::TableAppliedDiff<'r, GolfCartRow>,
     my_golfer_progress: __sdk::TableAppliedDiff<'r, GolferProgressRow>,
+    my_history_page: __sdk::TableAppliedDiff<'r, HistoryPageRow>,
     my_knockout_notice: __sdk::TableAppliedDiff<'r, KnockoutNoticeRow>,
     my_link_code: __sdk::TableAppliedDiff<'r, LinkCodeView>,
     my_link_status: __sdk::TableAppliedDiff<'r, LinkStatus>,
+    my_round_history: __sdk::TableAppliedDiff<'r, RoundHistoryRow>,
     my_skills: __sdk::TableAppliedDiff<'r, GolferSkillRow>,
+    my_statistics: __sdk::TableAppliedDiff<'r, GolferStatisticRow>,
     my_tee_book_status: __sdk::TableAppliedDiff<'r, TeeBookStatusRow>,
     my_tee_reservation: __sdk::TableAppliedDiff<'r, TeeReservationView>,
     my_tee_slots: __sdk::TableAppliedDiff<'r, TeeSlotRow>,
@@ -1382,6 +1516,7 @@ impl<'r> __sdk::AppliedDiff<'r> for AppliedDiff<'r> {
             event,
         );
         callbacks.invoke_table_row_callbacks::<BodyRow>("body", &self.body, event);
+        callbacks.invoke_table_row_callbacks::<DapOfferRow>("dap_offer", &self.dap_offer, event);
         callbacks.invoke_table_row_callbacks::<DapRow>("dap_pair", &self.dap_pair, event);
         callbacks.invoke_table_row_callbacks::<DepartureView>(
             "departure_board",
@@ -1401,6 +1536,11 @@ impl<'r> __sdk::AppliedDiff<'r> for AppliedDiff<'r> {
             event,
         );
         callbacks.invoke_table_row_callbacks::<PlayerRow>("my_account", &self.my_account, event);
+        callbacks.invoke_table_row_callbacks::<AchievementRow>(
+            "my_achievements",
+            &self.my_achievements,
+            event,
+        );
         callbacks.invoke_table_row_callbacks::<AvatarMotionRow>(
             "my_avatar_motion",
             &self.my_avatar_motion,
@@ -1416,6 +1556,11 @@ impl<'r> __sdk::AppliedDiff<'r> for AppliedDiff<'r> {
             &self.my_completed_courses,
             event,
         );
+        callbacks.invoke_table_row_callbacks::<GolferCourseRow>(
+            "my_course_records",
+            &self.my_course_records,
+            event,
+        );
         callbacks.invoke_table_row_callbacks::<GolfCartRow>(
             "my_golf_carts",
             &self.my_golf_carts,
@@ -1424,6 +1569,11 @@ impl<'r> __sdk::AppliedDiff<'r> for AppliedDiff<'r> {
         callbacks.invoke_table_row_callbacks::<GolferProgressRow>(
             "my_golfer_progress",
             &self.my_golfer_progress,
+            event,
+        );
+        callbacks.invoke_table_row_callbacks::<HistoryPageRow>(
+            "my_history_page",
+            &self.my_history_page,
             event,
         );
         callbacks.invoke_table_row_callbacks::<KnockoutNoticeRow>(
@@ -1441,7 +1591,17 @@ impl<'r> __sdk::AppliedDiff<'r> for AppliedDiff<'r> {
             &self.my_link_status,
             event,
         );
+        callbacks.invoke_table_row_callbacks::<RoundHistoryRow>(
+            "my_round_history",
+            &self.my_round_history,
+            event,
+        );
         callbacks.invoke_table_row_callbacks::<GolferSkillRow>("my_skills", &self.my_skills, event);
+        callbacks.invoke_table_row_callbacks::<GolferStatisticRow>(
+            "my_statistics",
+            &self.my_statistics,
+            event,
+        );
         callbacks.invoke_table_row_callbacks::<TeeBookStatusRow>(
             "my_tee_book_status",
             &self.my_tee_book_status,
@@ -2165,6 +2325,7 @@ impl __sdk::SpacetimeModule for RemoteModule {
         ball_table::register_table(client_cache);
         ball_contact_event_table::register_table(client_cache);
         body_table::register_table(client_cache);
+        dap_offer_table::register_table(client_cache);
         dap_pair_table::register_table(client_cache);
         departure_board_table::register_table(client_cache);
         golf_group_table::register_table(client_cache);
@@ -2172,15 +2333,20 @@ impl __sdk::SpacetimeModule for RemoteModule {
         item_use_event_table::register_table(client_cache);
         lightning_strike_event_table::register_table(client_cache);
         my_account_table::register_table(client_cache);
+        my_achievements_table::register_table(client_cache);
         my_avatar_motion_table::register_table(client_cache);
         my_collected_table::register_table(client_cache);
         my_completed_courses_table::register_table(client_cache);
+        my_course_records_table::register_table(client_cache);
         my_golf_carts_table::register_table(client_cache);
         my_golfer_progress_table::register_table(client_cache);
+        my_history_page_table::register_table(client_cache);
         my_knockout_notice_table::register_table(client_cache);
         my_link_code_table::register_table(client_cache);
         my_link_status_table::register_table(client_cache);
+        my_round_history_table::register_table(client_cache);
         my_skills_table::register_table(client_cache);
+        my_statistics_table::register_table(client_cache);
         my_tee_book_status_table::register_table(client_cache);
         my_tee_reservation_table::register_table(client_cache);
         my_tee_slots_table::register_table(client_cache);
@@ -2202,6 +2368,7 @@ impl __sdk::SpacetimeModule for RemoteModule {
         "ball",
         "ball_contact_event",
         "body",
+        "dap_offer",
         "dap_pair",
         "departure_board",
         "golf_group",
@@ -2209,15 +2376,20 @@ impl __sdk::SpacetimeModule for RemoteModule {
         "item_use_event",
         "lightning_strike_event",
         "my_account",
+        "my_achievements",
         "my_avatar_motion",
         "my_collected",
         "my_completed_courses",
+        "my_course_records",
         "my_golf_carts",
         "my_golfer_progress",
+        "my_history_page",
         "my_knockout_notice",
         "my_link_code",
         "my_link_status",
+        "my_round_history",
         "my_skills",
+        "my_statistics",
         "my_tee_book_status",
         "my_tee_reservation",
         "my_tee_slots",

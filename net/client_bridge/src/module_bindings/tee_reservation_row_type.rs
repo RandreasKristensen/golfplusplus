@@ -17,6 +17,7 @@ pub struct TeeReservationRow {
     pub completed: bool,
     pub takes_cart: bool,
     pub round_strokes: Vec<i32>,
+    pub history_id: u64,
 }
 
 impl __sdk::InModule for TeeReservationRow {
@@ -37,6 +38,7 @@ pub struct TeeReservationRowCols {
     pub completed: __sdk::__query_builder::Col<TeeReservationRow, bool>,
     pub takes_cart: __sdk::__query_builder::Col<TeeReservationRow, bool>,
     pub round_strokes: __sdk::__query_builder::Col<TeeReservationRow, Vec<i32>>,
+    pub history_id: __sdk::__query_builder::Col<TeeReservationRow, u64>,
 }
 
 impl __sdk::__query_builder::HasCols for TeeReservationRow {
@@ -53,6 +55,7 @@ impl __sdk::__query_builder::HasCols for TeeReservationRow {
             completed: __sdk::__query_builder::Col::new(table_name, "completed"),
             takes_cart: __sdk::__query_builder::Col::new(table_name, "takes_cart"),
             round_strokes: __sdk::__query_builder::Col::new(table_name, "round_strokes"),
+            history_id: __sdk::__query_builder::Col::new(table_name, "history_id"),
         }
     }
 }

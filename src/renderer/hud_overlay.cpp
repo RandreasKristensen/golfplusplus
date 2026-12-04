@@ -4,7 +4,10 @@
 #include "renderer/osd_overlay.h"
 
 #include "game/text_ids.h"
+#include "renderer/book_overlay.h"
 #include "renderer/control_icons.h"
+#include "renderer/pixel_icon_draw.h"
+#include "renderer/effect_shelf_layout.h"
 #include "renderer/effect_shelf_overlay.h"
 #include "renderer/vignette_overlay.h"
 #include "renderer/hud_boxes.h"
@@ -31,6 +34,9 @@
 #include <glm/vec4.hpp>
 
 namespace {
+// An XP drop's icon, in UI grid pixels across.
+constexpr float xp_icon_pixels = 14.0f;
+
 void draw_fps_counter(overlay_batch& batch, const text_assets& text, const std::string& label) {
     draw_label(batch, text.font, find_text_style(text, style_debug_fps), label, rect_from_edges(-0.97f, 0.86f, 0.30f, 0.98f));
 }
@@ -57,130 +63,9 @@ void draw_club_label(overlay_batch& batch, const text_assets& text, const std::s
     draw_label(batch, text.font, find_text_style(text, style_hud_club_name), name, slice_y(inner, 0.70f, 1.0f));
 }
 
-// Top centre, clear of the stroke ticks, cart panel, club and XP drops. Empty offline.
+// Top centre, clear of the cart panel, club and XP drops. Empty offline.
 void draw_mode_label(overlay_batch& batch, const text_assets& text, const std::string& label) {
     draw_label(batch, text.font, find_text_style(text, style_hud_mode), label, mode_label_box());
-}
-
-void draw_skills_panel(overlay_batch& batch, const text_assets& text, const std::vector<render_skill_progress>& skills) {
-    if (skills.empty()) {
-        return;
-    }
-
-    const ui_rect panel{glm::vec2(0.0f, 0.16f), glm::vec2(0.58f, 0.44f)};
-    const glm::vec3 panel_color(0.050f, 0.055f, 0.060f);
-    const glm::vec3 outline_color(0.62f, 0.64f, 0.60f);
-    const text_style& header = find_text_style(text, style_panel_header);
-    const text_style& value = find_text_style(text, style_panel_value);
-
-    draw_overlay_quad(batch, panel.center + glm::vec2(0.018f, -0.020f), panel.half_size, glm::vec3(0.0f), 0.32f);
-    draw_overlay_quad(batch, panel.center, panel.half_size, panel_color, 0.88f);
-    draw_button_outline(batch, panel.center, panel.half_size, outline_color, 0.64f);
-
-    const ui_rect inner = inset_rect(panel, glm::vec2(0.08f, 0.0f));
-    draw_label(batch, text.font, find_text_style(text, style_panel_title), lookup_text(text, text_skills_title), slice_y(inner, 0.01f, 0.155f));
-
-    // Columns: name, level, xp, xp to next level.
-    const std::array<float, 5> columns{{0.0f, 0.50f, 0.64f, 0.84f, 1.0f}};
-    const auto cell = [&columns](const ui_rect& row, const std::size_t column) {
-        return slice_x(row, columns[column], columns[column + 1]);
-    };
-
-    const ui_rect header_row = slice_y(inner, 0.16f, 0.23f);
-    const std::array<const char*, 4> header_keys{{text_skills_header_name, text_skills_header_level, text_skills_header_xp, text_skills_header_next}};
-    for (std::size_t column = 0; column < header_keys.size(); ++column) {
-        draw_label(batch, text.font, header, lookup_text(text, header_keys[column]), cell(header_row, column));
-    }
-
-    constexpr int min_rows = 5;
-    const ui_rect rows = slice_y(inner, 0.24f, 0.97f);
-    const int row_count = std::max(min_rows, static_cast<int>(skills.size()));
-    for (std::size_t i = 0; i < skills.size(); ++i) {
-        const render_skill_progress& skill = skills[i];
-        const ui_rect row = rect_row(rows, static_cast<int>(i), row_count);
-        const glm::vec3 row_color = i % 2 == 0 ? glm::vec3(0.075f, 0.080f, 0.078f) : glm::vec3(0.060f, 0.064f, 0.066f);
-        const ui_rect band = inset_rect(row, glm::vec2(0.0f, row.half_size.y * 0.08f));
-        draw_overlay_quad(batch, band.center, band.half_size, row_color, 0.74f);
-        draw_label(batch, text.font, value, skill.label, cell(band, 0));
-        draw_label(batch, text.font, value, std::to_string(std::max(1, skill.level)), cell(band, 1));
-        draw_label(batch, text.font, value, std::to_string(std::max<std::int64_t>(0, skill.xp)), cell(band, 2));
-        draw_label(batch, text.font, value, std::to_string(std::max<std::int64_t>(0, skill.xp_to_next)), cell(band, 3));
-    }
-
-}
-
-void draw_xp_icon_cell(overlay_batch& batch,
-                       const glm::vec2 icon_center,
-                       const int x,
-                       const int y,
-                       const float cell_size,
-                       const glm::vec3 color,
-                       const float alpha) {
-    draw_overlay_quad(batch,
-                      icon_center + glm::vec2((static_cast<float>(x) - 2.0f) * cell_size,
-                                              (2.0f - static_cast<float>(y)) * cell_size),
-                      glm::vec2(cell_size * 0.43f),
-                      color,
-                      alpha);
-}
-
-void draw_xp_icon_pattern(overlay_batch& batch,
-                          const glm::vec2 icon_center,
-                          const std::array<const char*, 5>& pattern,
-                          const float cell_size,
-                          const glm::vec3 color,
-                          const float alpha) {
-    for (int y = 0; y < 5; ++y) {
-        for (int x = 0; x < 5; ++x) {
-            if (pattern[static_cast<std::size_t>(y)][static_cast<std::size_t>(x)] == '#') {
-                draw_xp_icon_cell(batch, icon_center, x, y, cell_size, color, alpha);
-            }
-        }
-    }
-}
-
-void draw_xp_icon(overlay_batch& batch,
-                  const skill_icon_id icon,
-                  const glm::vec2 center,
-                  const float alpha) {
-    const float cell = 0.010f;
-    switch (icon) {
-    case skill_icon_id::golf_swing:
-        draw_xp_icon_pattern(batch,
-                             center,
-                             std::array<const char*, 5>{{"..#..", "..#..", ".##..", "...#.", "...##"}},
-                             cell,
-                             glm::vec3(0.92f, 0.78f, 0.38f),
-                             alpha);
-        draw_overlay_quad(batch, center + glm::vec2(-0.016f, -0.020f), glm::vec2(0.008f), glm::vec3(0.92f), alpha);
-        break;
-    case skill_icon_id::smoking:
-        draw_xp_icon_pattern(batch,
-                             center,
-                             std::array<const char*, 5>{{".....", ".###.", "...#.", "####.", "....."}},
-                             cell,
-                             glm::vec3(0.90f, 0.84f, 0.66f),
-                             alpha);
-        draw_xp_icon_cell(batch, center, 4, 2, cell, glm::vec3(0.86f, 0.38f, 0.22f), alpha);
-        break;
-    case skill_icon_id::fitness:
-        draw_xp_icon_pattern(batch,
-                             center,
-                             std::array<const char*, 5>{{".....", ".##..", ".###.", "..###", "....."}},
-                             cell,
-                             glm::vec3(0.52f, 0.82f, 0.58f),
-                             alpha);
-        break;
-    case skill_icon_id::generic:
-    default:
-        draw_xp_icon_pattern(batch,
-                             center,
-                             std::array<const char*, 5>{{"..#..", ".###.", "#####", ".###.", "..#.."}},
-                             cell,
-                             glm::vec3(0.70f, 0.78f, 0.92f),
-                             alpha);
-        break;
-    }
 }
 
 void draw_xp_drops(overlay_batch& batch, const text_assets& text, const std::vector<render_xp_drop>& drops) {
@@ -188,7 +73,10 @@ void draw_xp_drops(overlay_batch& batch, const text_assets& text, const std::vec
     for (const xp_drop_slot& slot : layout_xp_drops(drops)) {
         const render_xp_drop& drop = drops[slot.drop];
         const ui_rect& box = slot.box;
-        draw_xp_icon(batch, drop.icon, glm::vec2(rect_left(box) + 0.05f, box.center.y), slot.alpha);
+        if (batch.grid.width > 0 && batch.grid.height > 0) {
+            const glm::vec2 icon_half = effect_pixels(batch.grid, xp_icon_pixels) * 0.5f;
+            draw_pixel_icon(batch, drop.icon, ui_rect{glm::vec2(rect_left(box) + 0.05f, box.center.y), icon_half}, slot.alpha);
+        }
 
         // No panel: a dark copy a hair below and right keeps the text readable on the picture.
         const std::string label = format_text(text, text_hud_xp_drop, {{"xp", std::to_string(drop.xp)}});
@@ -200,20 +88,6 @@ void draw_xp_drops(overlay_batch& batch, const text_assets& text, const std::vec
     }
 }
 
-void draw_stroke_ticks(overlay_batch& batch, const int stroke_count) {
-    const int strokes = std::max(stroke_count, 0);
-    const int ten_marks = std::min(strokes / 10, 8);
-    for (int i = 0; i < ten_marks; ++i) {
-        const float x = -0.92f + static_cast<float>(i) * 0.07f;
-        draw_overlay_quad(batch, glm::vec2(x, 0.86f), glm::vec2(0.026f, 0.08f), glm::vec3(0.92f, 0.70f, 0.18f), 1.0f);
-    }
-
-    const int one_marks = strokes % 10;
-    for (int i = 0; i < one_marks; ++i) {
-        const float x = -0.92f + static_cast<float>(i) * 0.055f;
-        draw_overlay_quad(batch, glm::vec2(x, 0.76f), glm::vec2(0.015f, 0.06f), glm::vec3(0.88f, 0.88f, 0.78f), 1.0f);
-    }
-}
 }
 
 std::optional<glm::vec2> project_to_screen(const glm::mat4& view_proj, const glm::vec3& world_position) {
@@ -228,29 +102,14 @@ std::optional<glm::vec2> project_to_screen(const glm::mat4& view_proj, const glm
     return glm::vec2(ndc.x, ndc.y);
 }
 
-skill_icon_id skill_icon_from_name(const std::string& name) {
-    if (name == "golf_swing") {
-        return skill_icon_id::golf_swing;
-    }
-    if (name == "smoking") {
-        return skill_icon_id::smoking;
-    }
-    if (name == "fitness") {
-        return skill_icon_id::fitness;
-    }
-    return skill_icon_id::generic;
-}
-
 void draw_hud(overlay_batch& batch, const text_assets& text, const render_data& data, const glm::mat4& view_proj) {
     for (const vignette_look& look : data.vignettes) {
         draw_vignette(batch, look.colour, look.strength);
     }
-    draw_name_tags(batch, text, data.name_tags, view_proj);
+    draw_name_tags(batch, text, data.name_tags, view_proj,
+                   data.show_rangefinder ? std::optional<float>(data.rangefinder_eyepiece.magnification) : std::nullopt);
     if (data.show_scorecard) {
         draw_compact_scorecard(batch, text, data.scorecard);
-    }
-    if (data.show_skills_panel) {
-        draw_skills_panel(batch, text, data.skills);
     }
     if (data.show_rangefinder) {
         draw_rangefinder(batch, text, data, view_proj);
@@ -287,9 +146,11 @@ void draw_hud(overlay_batch& batch, const text_assets& text, const render_data& 
         draw_interact_prompt(batch, text);
     }
     draw_give_up_prompt(batch, text, data.give_up_label);
-    draw_stroke_ticks(batch, data.stroke_count);
     draw_notice(batch, text, data.notice_label, data.notice_severity);
     draw_effect_tooltip(batch, text, data.effect_squares, data.effect_cursor);
+    if (data.book) {
+        draw_book(batch, text, *data.book);
+    }
 }
 
 void draw_debug_text(overlay_batch& batch, const text_assets& text, const render_data& data) {

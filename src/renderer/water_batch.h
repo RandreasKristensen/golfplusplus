@@ -6,7 +6,8 @@
 // outline, as fairways and greens do, and where physics puts the water. Each point
 // keeps its fetch, the open water upwind of it, for each of the kept wind
 // directions (renderer/water_light.h), so the waves grow away from the
-// upwind shore whichever way the wind turns. Built when the play area changes.
+// upwind shore whichever way the wind turns, and its distance to its pond's
+// outline, where the reflection softens. Built when the play area changes.
 // The triangles are kept grouped by their exact level and, within a level, by
 // 32 m cell, so a level is one contiguous range and each cell cluster has its
 // own bounds: candidates, queries, uploads and mirror crops read these instead
@@ -25,6 +26,7 @@ struct render_water_vertex {
     // Metres of open water upwind when the wind blows towards each kept
     // direction, no more than water_fetch_cap_meters.
     float fetch[water_fetch_directions] = {};
+    float shore = 0.0f;  // metres to its pond's outline
 };
 
 // Triangles that share one cell of one level; the unit of bounds.

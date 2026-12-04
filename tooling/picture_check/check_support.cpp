@@ -6,9 +6,10 @@
 #include "renderer/sky_visibility.h"
 #include "renderer/terrain_render_mesh.h"
 
-#include <fstream>
 #include <chrono>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 
 
 check_course load_check_course(const game_content& content, const course_definition& course, const lighting_palette& palette) {
@@ -98,4 +99,54 @@ bool write_check_bmp(const std::filesystem::path& path, const int width, const i
         }
     }
     return static_cast<bool>(file);
+}
+
+std::vector<float> scene_floats(const std::vector<glm::vec4>& pixels) {
+    std::vector<float> values;
+    values.reserve(pixels.size() * 3);
+    for (const glm::vec4& pixel : pixels) {
+        values.insert(values.end(), {pixel.r, pixel.g, pixel.b});
+    }
+    return values;
+}
+
+bool write_float_file(const std::filesystem::path& path, const std::vector<float>& values) {
+    std::ofstream file(path, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(values.data()), static_cast<std::streamsize>(values.size() * sizeof(float)));
+    return static_cast<bool>(file);
+}
+
+std::vector<float> read_float_file(const std::filesystem::path& path) {
+    std::ifstream file(path, std::ios::binary);
+    std::vector<char> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    std::vector<float> values(bytes.size() / sizeof(float));
+    std::copy(bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(values.size() * sizeof(float)),
+              reinterpret_cast<char*>(values.data()));
+    return values;
+}
+
+bool write_scene_bmp(const std::filesystem::path& path, const std::vector<glm::vec4>& pixels, const int width, const int height) {
+    std::vector<std::array<std::uint8_t, 3>> rgb;
+    rgb.reserve(pixels.size());
+    const auto byte_of = [](const float value) {
+        return static_cast<std::uint8_t>(std::lround(255.0f * std::pow(std::clamp(value, 0.0f, 1.0f), 1.0f / 2.2f)));
+    };
+    for (const glm::vec4& pixel : pixels) { rgb.push_back({byte_of(pixel.r), byte_of(pixel.g), byte_of(pixel.b)}); }
+    return write_check_bmp(path, width, height, rgb);
+}
+
+bool compare_floats(const std::string& name, const std::vector<float>& now, const std::vector<float>& before) {
+    if (before.size() != now.size() || now.empty()) {
+        std::printf("    %-18s no matching picture to compare\n", name.c_str());
+        return false;
+    }
+    std::size_t differing = 0;
+    float largest = 0.0f;
+    for (std::size_t i = 0; i < now.size(); i += 3) {
+        const float apart = std::max({std::abs(now[i] - before[i]), std::abs(now[i + 1] - before[i + 1]), std::abs(now[i + 2] - before[i + 2])});
+        differing += apart > 0.0f ? 1U : 0U;
+        largest = std::max(largest, apart);
+    }
+    std::printf("    %-18s %zu of %zu pixels differ, largest %.6f\n", name.c_str(), differing, now.size() / 3, largest);
+    return true;
 }

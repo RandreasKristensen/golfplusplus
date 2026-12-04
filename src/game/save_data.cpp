@@ -73,6 +73,78 @@ std::optional<fallen_body> body_from_json(const json& entry) {
     return body;
 }
 
+// Counts are whole numbers, never negative; one that is not is dropped.
+golfer_statistics statistics_from_json(const json& root) {
+    golfer_statistics stats;
+    const json* entry = json_object(root, "statistics");
+    if (entry == nullptr) {
+        return stats;
+    }
+    if (const json* totals = json_object(*entry, "totals")) {
+        for (auto it = totals->begin(); it != totals->end(); ++it) {
+            const std::optional<std::int64_t> value = json_int64(it.value());
+            if (value && *value >= 0) {
+                stats.totals[it.key()] = *value;
+            }
+        }
+    }
+    if (const json* courses = json_object(*entry, "courses")) {
+        for (auto it = courses->begin(); it != courses->end(); ++it) {
+            course_record record;
+            record.holes_played = std::max(0, json_int(it.value(), "holes_played").value_or(0));
+            record.rounds_completed = std::max(0, json_int(it.value(), "rounds_completed").value_or(0));
+            record.best_round = json_int(it.value(), "best_round");
+            record.best_round_par = json_int(it.value(), "best_round_par").value_or(0);
+            record.round_holes = json_int(it.value(), "round_holes").value_or(0);
+            stats.courses[it.key()] = record;
+        }
+    }
+    return stats;
+}
+
+json statistics_to_json(const golfer_statistics& stats) {
+    json totals = json::object();
+    for (const auto& [id, value] : stats.totals) {
+        totals[id] = value;
+    }
+    json courses = json::object();
+    for (const auto& [id, record] : stats.courses) {
+        json value = json::object();
+        value["holes_played"] = record.holes_played;
+        value["rounds_completed"] = record.rounds_completed;
+        if (record.best_round) {
+            value["best_round"] = *record.best_round;
+            value["best_round_par"] = record.best_round_par;
+            value["round_holes"] = record.round_holes;
+        }
+        courses[id] = value;
+    }
+    json entry = json::object();
+    entry["totals"] = totals;
+    entry["courses"] = courses;
+    return entry;
+}
+
+// The rounds that read whole; one that does not is dropped.
+std::vector<played_round> rounds_from_json(const json& root) {
+    std::vector<played_round> rounds;
+    if (const json* entries = json_array(root, "rounds")) {
+        for (const json& entry : *entries) {
+            const std::optional<std::string> course = entry.is_object() ? json_string(entry, "course") : std::nullopt;
+            const json* strokes = entry.is_object() ? json_array(entry, "strokes") : nullptr;
+            if (!course || strokes == nullptr) {
+                continue;
+            }
+            played_round round{*course, {}};
+            for (const json& value : *strokes) {
+                round.strokes.push_back(std::max(0, json_int(value).value_or(0)));
+            }
+            rounds.push_back(std::move(round));
+        }
+    }
+    return rounds;
+}
+
 // The bodies that read whole; one that does not is dropped, not the save.
 std::vector<fallen_body> bodies_from_json(const json& root) {
     std::vector<fallen_body> bodies;
@@ -127,6 +199,10 @@ std::optional<save_data> parse_save_data(const std::string& text) {
         save.natural = natural_shape_from_name(*natural);
     }
     save.bodies = bodies_from_json(*root);
+    save.statistics = statistics_from_json(*root);
+    save.achievements = json_string_array(*root, "achievements");
+    save.title = json_string(*root, "title").value_or("");
+    save.rounds = rounds_from_json(*root);
     if (const json* equipped = json_object(*root, "loadout")) {
         save.equipped = parse_loadout_from_text(equipped->dump()).value_or(loadout{});
     }
@@ -183,6 +259,16 @@ std::string save_data_to_json(const save_data& save) {
         bodies.push_back(entry);
     }
     root["bodies"] = bodies;
+    root["statistics"] = statistics_to_json(save.statistics);
+    root["achievements"] = save.achievements;
+    if (!save.title.empty()) {
+        root["title"] = save.title;
+    }
+    json rounds = json::array();
+    for (const played_round& round : save.rounds) {
+        rounds.push_back(json{{"course", round.course_id}, {"strokes", round.strokes}});
+    }
+    root["rounds"] = rounds;
 
     return root.dump(2) + "\n";
 }

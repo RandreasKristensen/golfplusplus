@@ -99,7 +99,8 @@ enum class net_command_type {
     place_practice_ball,
     claim_collectible,
     use_item,
-    dap,
+    offer_dap,
+    accept_dap,
     pick_up_ball,
     play_ball,
     open_tee_book,
@@ -120,7 +121,8 @@ enum class net_command_type {
     set_golfer,
     ride_motion,
     take_wheel,
-    leave_wheel
+    leave_wheel,
+    open_round_history
 };
 
 // The server's reducers that net_commands call, by name: a refusal
@@ -130,7 +132,8 @@ inline constexpr const char* reducer_take_shot = "take_shot";
 inline constexpr const char* reducer_tee_up = "tee_up";
 inline constexpr const char* reducer_place_practice_ball = "place_practice_ball";
 inline constexpr const char* reducer_claim_collectible = "claim_collectible";
-inline constexpr const char* reducer_dap = "dap";
+inline constexpr const char* reducer_offer_dap = "offer_dap";
+inline constexpr const char* reducer_accept_dap = "accept_dap";
 inline constexpr const char* reducer_use_item = "use_item";
 inline constexpr const char* reducer_pick_up_ball = "pick_up_ball";
 inline constexpr const char* reducer_play_ball = "play_ball";
@@ -157,9 +160,10 @@ struct golfer_row {
     handedness hand = handedness::right;
     std::uint8_t natural = natural_shape_unset;
     std::uint8_t colour = 0;
+    std::string title;  // an earned achievement giving a title, empty for none
 };
 inline bool operator==(const golfer_row& a, const golfer_row& b) {
-    return a.hand == b.hand && a.natural == b.natural && a.colour == b.colour;
+    return a.hand == b.hand && a.natural == b.natural && a.colour == b.colour && a.title == b.title;
 }
 inline bool operator!=(const golfer_row& a, const golfer_row& b) {
     return !(a == b);
@@ -194,10 +198,12 @@ struct net_command {
     std::int64_t scheduled_at = 0; // UTC microseconds, book_tee
     std::uint64_t room_id = 0;     // booking/travel/leave: room where intent originated
     std::uint64_t reservation_id = 0; // expected current booking (0: none)
-    std::uint64_t target_account = 0; // dap
+    std::uint64_t target_account = 0; // offer_dap: whom; accept_dap: whose offer
     bool takes_cart = false;       // book_tee: my cart or my bag on my back for the round
     std::uint64_t cart_owner = 0;  // board_cart: whose cart's passenger seat; right_cart: whose cart
     std::uint64_t ball_id = 0;     // play_ball: the spare to play; pick_up_ball: the spare to lift, 0 the ball in play
+    std::uint64_t before_id = 0;   // open_round_history: the rounds before this row (0: the newest)
+    std::uint64_t request_id = 0;  // open_round_history: my number for the request
 };
 
 // Where the connection to the server is.
@@ -215,7 +221,7 @@ enum class net_status {
 // only on a server with the same, else asks for an update
 // (net_failure_outdated_game). Bump it with every change to the module's
 // tables, views or reducers; the server_protocol view itself never changes.
-inline constexpr std::uint32_t protocol_version = 38;
+inline constexpr std::uint32_t protocol_version = 41;
 inline constexpr const char* online_hub_course = "practice_ground";
 
 // The failure ids the bridge and the client give (src/net/stdb_bridge.h,
@@ -311,6 +317,7 @@ struct room_player {
     handedness hand = handedness::right;
     std::uint8_t natural_shape = natural_shape_unset;
     std::uint8_t favourite_colour = 0;
+    std::string title;  // an earned achievement giving a title, empty for none
     std::uint64_t group_id = 0;  // 0: none
     std::vector<int> round_strokes;    // per hole this round, 0: not played
     bool round_started = false;
@@ -429,8 +436,17 @@ struct room_dap {
     glm::vec3 second_position{0.0f};
 };
 
+// An open dap offer, keyed by its asker: one each, replaced by their next.
+struct room_dap_offer {
+    std::uint64_t asker = 0;
+    std::uint64_t target = 0;
+    std::uint64_t room = 0;
+    std::int64_t expires_at = 0; // server UTC microseconds
+};
+
 struct online_view {
     std::map<std::uint64_t, room_dap> daps;
+    std::map<std::uint64_t, room_dap_offer> dap_offers;
     net_status status = net_status::signed_out;
     std::uint64_t account_id = 0;  // 0 until my account arrives
     std::string display_name;      // empty until claimed
@@ -492,4 +508,11 @@ struct online_view {
     // Collectibles claimed but not answered yet, oldest first: not offered
     // again until the progress shows them claimed or the claim is refused.
     std::vector<std::string> pending_claims;
+    // My round history as far as the book has read it (my_round_history, a
+    // page at a time), by row id: newer rounds have larger ids. A page the
+    // view lets go of stays here until the session ends.
+    std::map<std::uint64_t, played_round> history;
+    std::uint64_t history_request = 0;   // my latest open_round_history's number, 0 none
+    std::uint64_t history_answered = 0;  // the request my_history_page answers
+    std::uint64_t history_before = 0;    // that page's before_id (0: the newest)
 };

@@ -13,4 +13,7 @@ void renderer::stage_frame_geometry(const render_data& data, frame_profile* prof
     const world_marker_scene markers = marker_scene_for(data, picture_.height);
     build_world_marker_batch(world_marker_batch_, markers, colors_);
     world_marker_renderer_.stage(world_marker_batch_, profile);
+
+    // Every standing pole casts its sun shadow whatever its distance from the eye.
+    shadow_map_pass_.set_flagsticks(standing_flagsticks(markers), data.flagstick_radius_meters, profile);
 }

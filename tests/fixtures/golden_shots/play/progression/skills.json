@@ -4,6 +4,7 @@
     { "id": "smoking", "icon": "smoking", "curve": "standard" },
     { "id": "fitness", "icon": "fitness", "curve": "standard" },
     { "id": "social", "icon": "generic", "curve": "standard" },
-    { "id": "cart_driving", "icon": "generic", "curve": "standard" }
+    { "id": "cart_driving", "icon": "generic", "curve": "standard" },
+    { "id": "strength", "icon": "generic", "curve": "standard" }
   ]
 }

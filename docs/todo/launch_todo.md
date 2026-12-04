@@ -87,8 +87,12 @@ release ships the built server (`server/hosting.md`), never its source.
 ### Course branding and layout rights
 - [ ] Apply the neutral-name and free-public-source policy in
   [the global course plan](global_course_pipeline.md), including existing
-  manifests and filenames. Keep real identities only in the local gitignored
-  lookup; preserve required source attribution/provenance.
+  manifests and filenames. Keep real identities (a point per course) only in
+  the local gitignored lookup, backed up outside the repo; ship anonymous
+  packages with required source attribution.
+- [ ] Before making the repo private, check it has no forks (a public fork of
+  a repo made private stays public). Earlier releases and history named the
+  courses; that cannot be recalled.
 - [ ] Resolve destination-market coverage using
   [the course-layout legal research](../course_layout_legal_research.md).
   Source licences and renamed courses do not establish worldwide layout rights;
@@ -100,9 +104,11 @@ release ships the built server (`server/hosting.md`), never its source.
 ### OpenStreetMap attribution (ODbL)
 - [x] "(C) OpenStreetMap contributors" shows on the main menu, and with the ODbL
   in `THIRD_PARTY.txt` next to the game. The font has no "©".
-- [ ] Check the ODbL share-alike terms for our changed course data and decide
-  how to publish it once the game's repo is private (e.g. a public repo with
-  only the course JSON).
+- [ ] Publish the anonymous course data (with canopy-derived trees) as a free
+  JSON download on the release site under ODbL, linked from the credits
+  screen, before the first release from the private repo. Decided 2026-12-02
+  (option A in [the legal research](../course_layout_legal_research.md#publishing-anonymous-course-data-under-the-odbl);
+  plan in [global course imports](global_course_pipeline.md) section 13).
 
 ### Elevation attribution
 - [ ] Every shipped course is Danish, so the elevation data is the Danish

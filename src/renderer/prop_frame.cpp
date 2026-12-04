@@ -51,7 +51,7 @@ void prop_frame::build(const render_data& data, const prop_catalog& props, const
     close(others_held);
     if (data.dap_hand) {
         append_dap_hand(batch_, *data.dap_hand, colors.figures.skin,
-                        remote_tint(colors.figures, data.my_figure ? data.my_figure->player_id : 0));
+                        remote_tint(colors.figures, data.my_figure ? data.my_figure->player_id : 0), true);
     }
     if (data.my_club) {
         if (const prop_model* club = find_prop(props, data.my_club->club_model)) {

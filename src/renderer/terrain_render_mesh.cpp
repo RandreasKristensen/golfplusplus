@@ -12,18 +12,8 @@
 #include <glm/common.hpp>
 
 namespace {
-// How far under a pond's surface its floor is all mud: on its straight bank
-// (physics/terrain.h) a hand's width down, a little way in from its outline.
-constexpr float pond_bed_fade_meters = 0.12f;
-
 bool baked(const height_grid& grid) {
     return grid.columns > 0 && grid.rows > 0;
-}
-
-// How much of the floor `depth` under its pond's surface is mud, 0..1.
-float pond_bed_share(const float depth) {
-    const float share = std::clamp(depth / pond_bed_fade_meters, 0.0f, 1.0f);
-    return share * share * (3.0f - 2.0f * share);
 }
 }
 
@@ -55,15 +45,16 @@ render_static_mesh make_terrain_render_mesh(const std::vector<const terrain_mesh
         const std::uint32_t offset = static_cast<std::uint32_t>(render.vertices.size());
         const float half_width = std::max(0.001f, mesh->width * 0.5f);
         for (const terrain_vertex& vertex : mesh->vertices) {
-            if (ponds != nullptr && vertex.material == terrain_material::water) {
-                // On the outline itself no pond is found: the water's edge, all grass.
-                const std::optional<float> level = water_level_at(*ponds, vertex.position);
-                const float mud = level ? pond_bed_share(*level - vertex.position.y) : 0.0f;
-                render.vertices.push_back(
-                    lit_ground_vertex(vertex.position, vertex.normal, glm::mix(colors.rough, colors.pond_bed, mud), 1.0f - mud, light));
-                // The bed keeps its grass colour at the bank, but no rough
-                // blades grow within the pond's exact outline.
+            if (vertex.material == terrain_material::water) {
+                // The bank's grass with no blades; a pond's bed in the zones'
+                // overlay, whose pieces lie wholly inside the outline (on it
+                // no pond is found: its level, so no depth).
+                render.vertices.push_back(lit_ground_vertex(vertex.position, vertex.normal, colors.rough, 1.0f, light));
                 render.vertices.back().set_blades(0.0f);
+                if (ponds != nullptr) {
+                    const std::optional<float> level = water_level_at(*ponds, vertex.position);
+                    render.vertices.back().set_pond_depth(level ? *level - vertex.position.y : 0.0f);
+                }
                 continue;
             }
             const bool heavy = vertex.material == terrain_material::heavy_rough;
@@ -95,7 +86,7 @@ render_static_mesh make_ground_render_mesh(const play_area& area, const std::uin
             vertex.material = on_hole ? on_hole->material : terrain_material::rough;
         }
     }
-    render_static_mesh mesh = make_terrain_render_mesh({&ground}, revision, colors, light, &area);
+    render_static_mesh mesh = make_terrain_render_mesh({&ground}, revision, colors, light, nullptr);
     build_render_mesh_lod(mesh, lod);
     return mesh;
 }

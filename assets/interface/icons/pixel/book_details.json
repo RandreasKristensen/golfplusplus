@@ -1,0 +1,16 @@
+{
+  "about": "The bookmark for the golfer and their skills.",
+  "ai_generated": true,
+  "rows": [
+    "..###..",
+    "..###..",
+    "...#...",
+    ".#####.",
+    "#######",
+    "#######",
+    "......."
+  ],
+  "colors": {
+    "#": [0.96, 0.93, 0.83]
+  }
+}

@@ -17,8 +17,7 @@ slower: pipelines must all be built at load, never during play.
 ## Decide first (owner)
 
 - [ ] Whether and when: now that macOS still runs OpenGL, this can wait until
-  Apple removes it or a macOS bug forces it. Do `picture_fixes.md` before it,
-  or after: never during (both rewrite the same shaders).
+  Apple removes it or a macOS bug forces it.
 - [ ] Shaders: one source language compiled to SPIR-V (Vulkan), MSL (Metal)
   and DXIL (Direct3D 12) at build time with SDL_shadercross, a new
   dependency to approve and licence; or hand-kept per backend (not
@@ -42,6 +41,10 @@ slower: pipelines must all be built at load, never during play.
   low-res scene targets are rendering rules, not GL details: they stay.
 - The rendered checks (`tooling/picture_check/`, `golfpp-preview-prop`) read
   pixels back through GL.
+- SDL_GPU has no line width. The flight line is already triangles
+  (`renderer/flight_ribbon.h`, built on the CPU) and must stay as thick as
+  today: port its draw as triangles, never as a line list. Its test checks
+  the width in pixels through the camera.
 
 ## Parts
 

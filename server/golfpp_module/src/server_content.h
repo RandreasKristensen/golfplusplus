@@ -5,6 +5,7 @@
 // C++ with no SpacetimeDB types, so the native tests check it against what
 // the game builds from the same files.
 
+#include "game/achievements.h"
 #include "game/club_definition.h"
 #include "game/hub_definition.h"
 #include "game/prop_loader.h"
@@ -38,6 +39,7 @@ struct server_content {
     std::vector<club_definition> clubs;
     reward_rules rewards;
     skill_catalog skills;
+    achievement_catalog achievements;
     item_catalog items;
     effect_catalog effects;  // the event effects (game/effect_catalog.h)
     loadout default_loadout;  // fits `items`

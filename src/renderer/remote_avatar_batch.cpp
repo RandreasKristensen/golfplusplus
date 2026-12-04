@@ -2,6 +2,7 @@
 
 #include "physics/vector_math.h"
 #include "renderer/camera_local.h"
+#include "renderer/figure_shape.h"
 #include "renderer/primitive_mesh.h"
 #include "renderer/swing_club.h"
 
@@ -14,8 +15,7 @@
 
 namespace {
 constexpr float no_glow = 0.0f;
-// The figure's height over the eye height, and its parts as fractions of it.
-constexpr float figure_height_scale = 1.08f;
+// The figure's parts as fractions of its height (figure_shape.h has its arms).
 constexpr float figure_head_height = 0.90f;
 constexpr float figure_head_radius = 0.085f;
 // The mouth, from the middle of the head: low on its front.
@@ -31,8 +31,6 @@ constexpr std::size_t figure_quad_count = 1;      // cap brim
 
 // Where the figure's limbs go, in its frame (x left, y up, z forward) as
 // fractions of its height: the left one, the right mirrored.
-const glm::vec3 shoulder(0.168f, 0.78f, 0.0f);
-const glm::vec3 hanging_hand(0.212f, 0.46f, 0.0f);
 const glm::vec3 hip(0.07f, 0.46f, 0.0f);
 const glm::vec3 foot(0.07f, 0.0f, 0.0f);
 const glm::vec3 shoe(0.07f, 0.05f, 0.03f);
@@ -48,7 +46,6 @@ const glm::vec3 lap_hand(0.12f, 0.48f, 0.18f);
 constexpr float crouch_drop = 0.2f;
 constexpr float crouch_knee_ahead = 0.16f;
 constexpr float leg_radius = 0.06f;
-constexpr float arm_radius = 0.045f;
 constexpr float shoe_radius = 0.05f;
 
 glm::vec3 mirrored(const glm::vec3& left) {
@@ -106,8 +103,8 @@ void append_upper_body(const figure_painter& figure, const glm::vec3& shirt, con
 }
 
 void append_arms(const figure_painter& figure, const glm::vec3& left_hand, const glm::vec3& right_hand, const glm::vec3& shirt) {
-    figure.limb(shoulder, left_hand, arm_radius, shirt);
-    figure.limb(mirrored(shoulder), right_hand, arm_radius, shirt);
+    figure.limb(figure_shoulder, left_hand, figure_arm_radius, shirt);
+    figure.limb(mirrored(figure_shoulder), right_hand, figure_arm_radius, shirt);
 }
 }
 
@@ -164,21 +161,42 @@ void append_remote_avatar(world_marker_batch& batch, const render_remote_avatar&
         }
         feet.sphere(side(shoe), shoe_radius, clothes.shoes);
     }
-    if (avatar.reach) {
+    if (avatar.dap) {
+        // The right hand out to the partner's, the arm bent at the elbow; the left hanging.
+        const glm::vec3 elbow = figure.local(avatar.dap->elbow);
+        figure.limb(figure_shoulder, figure_hanging_hand, figure_arm_radius, shirt);
+        figure.limb(figure.local(avatar.dap->shoulder), elbow, figure_arm_radius, shirt);
+        figure.limb(elbow, figure.local(avatar.dap->wrist), figure_arm_radius, shirt);
+        figure.sphere(elbow, figure_arm_radius, shirt);
+    } else if (avatar.reach) {
         // The golfer's hand out to it, the other hanging.
         const glm::vec3 hand = figure.local(*avatar.reach);
         if (avatar.left_handed) {
-            append_arms(figure, hand, mirrored(hanging_hand), shirt);
+            append_arms(figure, hand, mirrored(figure_hanging_hand), shirt);
         } else {
-            append_arms(figure, hanging_hand, hand, shirt);
+            append_arms(figure, figure_hanging_hand, hand, shirt);
         }
     } else if (avatar.swing) {
         // Both hands on the club's grip.
         const glm::vec3 grip = figure.local(swing_club_grip(*avatar.swing, ball_radius));
         append_arms(figure, grip, grip, shirt);
     } else {
-        append_arms(figure, hanging_hand, mirrored(hanging_hand), shirt);
+        append_arms(figure, figure_hanging_hand, mirrored(figure_hanging_hand), shirt);
     }
+}
+
+void pose_for_dap(render_remote_avatar& figure, const dap_hand_pose& pose, const glm::vec3& feet) {
+    figure.dap = pose;
+    figure.position = feet;
+    figure.yaw = pose.yaw;
+    figure.reach.reset();
+    figure.crouch = 0.0f;
+    figure.seated = false;
+    figure.at_wheel = false;
+    figure.smoking.reset();
+    figure.drinking.reset();
+    figure.swing.reset();
+    figure.carried_club_model.clear();
 }
 
 std::optional<prop_holder> remote_prop_holder(const render_remote_avatar& avatar, const float eye_height,

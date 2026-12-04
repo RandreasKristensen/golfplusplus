@@ -7,6 +7,7 @@
 #include "game/prop_loader.h"
 #include "renderer/mesh_instance.h"
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <vector>
@@ -27,6 +28,9 @@ struct prop_part_pose {
     glm::mat4 frame{1.0f};
 };
 
+// A box's six faces, each a unit quad placed by `box` (its centre and turn)
+// at `half` its size from the middle.
+std::array<glm::mat4, 6> box_face_models(const glm::mat4& box, const glm::vec3& half);
 // Every part of `model` in `frame` (the prop's own frame in the world).
 std::vector<prop_piece> prop_pieces(const prop_model& model, const glm::mat4& frame,
                                      const std::optional<prop_part_pose>& pose = std::nullopt);

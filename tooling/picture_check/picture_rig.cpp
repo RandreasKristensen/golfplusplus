@@ -9,7 +9,8 @@
 
 bool picture_rig::init(SDL_Window* window, const check_course& course, const game_content& content,
                        const lighting_palette& palette, const std::string& asset_root, const int window_height,
-                       const int target_lines, const std::optional<float> blade_min_pixels) {
+                       const int target_lines, const std::optional<float> blade_min_pixels,
+                       const std::optional<int> window_width) {
     shutdown();
     window_ = window;
     course_ = &course;
@@ -17,7 +18,7 @@ bool picture_rig::init(SDL_Window* window, const check_course& course, const gam
     palette_ = palette;
     if (blade_min_pixels) { palette_.grass.blade_min_pixels = *blade_min_pixels; }
     window_height_ = window_height;
-    window_width_ = window_height * 16 / 9;
+    window_width_ = window_width.value_or(window_height * 16 / 9);
     SDL_SetWindowSize(window, window_width_, window_height_);
     int drawable_width = 0;
     int drawable_height = 0;
@@ -49,6 +50,10 @@ void picture_rig::set_conditions(const float hour, const bool winter, const show
     sky_controls sky;
     sky.pinned_hour = hour;
     if (winter) { sky.pinned_date = days_from_civil(1989, 12, 21); }
+    set_sky(sky, weather);
+}
+
+void picture_rig::set_sky(const sky_controls& sky, const shown_weather& weather) {
     light_ = make_render_lighting(course_->game, palette_, sky, 0, weather);
     weather_.shown = weather;
 }
@@ -71,6 +76,8 @@ rig_capture picture_rig::capture(const rig_camera& camera) {
     data.lighting = light_;
     data.remote_avatars.insert(data.remote_avatars.end(), camera.figures.begin(), camera.figures.end());
     data.remote_balls.insert(data.remote_balls.end(), camera.balls.begin(), camera.balls.end());
+    data.name_tags.insert(data.name_tags.end(), camera.name_tags.begin(), camera.name_tags.end());
+    data.dap_hand = camera.dap_hand;
     if (camera.ball) {
         data.show_ball = true;
         data.ball_position = *camera.ball;
@@ -86,9 +93,11 @@ rig_capture picture_rig::capture(const rig_camera& camera) {
     data.show_rangefinder = camera.magnification > 0.0f;
     data.rangefinder_eyepiece = render_eyepiece{camera.magnification, game.tuning.rangefinder.surround_brightness,
                                                 game.tuning.rangefinder.surround_saturation};
-    data.world_props = nullptr;
-    data.floodlights = nullptr;
-    data.fences = nullptr;
+    if (!camera.world) {
+        data.world_props = nullptr;
+        data.floodlights = nullptr;
+        data.fences = nullptr;
+    }
     draw_.render(data, *text_);
     const framebuffer& scene = draw_.scene_target();
     result.scene_width = scene.width();

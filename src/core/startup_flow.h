@@ -136,6 +136,8 @@ struct startup_flow_state {
     // The player's settings: app loads them, applies them when a menu
     // reports settings_changed, and saves them. Kept across every screen.
     settings_values settings;
+    // Where the music folder is, as its settings tile's hint shows it.
+    std::string music_folder;
 
     // A string table key to show in the screen's message line (errors);
     // empty when none. Cleared when the screen changes.
@@ -200,6 +202,7 @@ struct startup_menu_result {
     std::vector<online_request> requests;
     std::vector<ui_sound> sounds;
     bool settings_changed = false;
+    std::string settings_action;  // an action tile chosen (setting_action_*), empty for none
 };
 
 struct confirm_menu_result {
@@ -209,6 +212,7 @@ struct confirm_menu_result {
     bool give_up_hole = false;  // the player gave up confirm_give_up_hole
     std::vector<ui_sound> sounds;
     bool settings_changed = false;
+    std::string settings_action;  // as startup_menu_result's
 };
 
 // Every course, with name entry's rules from the font and the server tuning, and the

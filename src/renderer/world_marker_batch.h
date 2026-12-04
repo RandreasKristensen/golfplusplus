@@ -2,6 +2,7 @@
 
 #include "game/lighting_loader.h"
 #include "game/tee_box.h"
+#include "renderer/flagstick_shadow.h"
 #include "renderer/mesh_instance.h"
 
 #include <array>
@@ -81,7 +82,8 @@ struct render_lying_body;
 // The parts build_world_marker_batch lays out one after the other, each in
 // runs of its own, so a view draws the parts it shows from the one upload:
 // the picture's main view and its zoomed one (my shoes at address), the
-// mirrored views (my figure) and the sun's shadow map (flagsticks and figures).
+// mirrored views (my figure) and the sun's shadow map (flags and figures; a pole's
+// shadow is worked out per receiver, flagstick_shadow.h, never drawn into the map).
 enum class marker_part : std::size_t {
     cups,
     poles,        // the standing flagsticks' poles, as wide as a pixel of the main view needs
@@ -284,6 +286,9 @@ void append_pin_pole(world_marker_batch& batch, const glm::vec3& position, float
                      const marker_colors& colors, const glow_floors& glow, float radius_meters);
 void append_pin_flag(world_marker_batch& batch, const glm::vec3& position, float pin_visual_height_meters,
                      const marker_colors& colors, const glow_floors& glow, const flag_pose& flag);
+// Every flagstick standing in `scene`: the hole's, then the course's, less those with the flag out, each
+// as tall as it is drawn.
+std::vector<shadow_flagstick> standing_flagsticks(const world_marker_scene& scene);
 // The radius a standing flagstick is drawn at in a view whose pixels are
 // `pixel_per_meter` wide a metre from the camera: its real one, or where that
 // is thinner than a pixel of that view, one just wide enough that its

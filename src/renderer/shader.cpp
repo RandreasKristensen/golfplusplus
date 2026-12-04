@@ -8,6 +8,7 @@
 
 #include "game/content_files.h"
 #include "renderer/gl_loader.h"
+#include "renderer/flagstick_shadow.h"
 #include "renderer/lighting_uniforms.h"
 #include "renderer/shader_source.h"
 
@@ -98,6 +99,10 @@ bool shader_program::load_from_files(const std::string& vertex_path, const std::
     const unsigned int lighting_block = glGetUniformBlockIndex(program_, frame_lighting_block_name);
     if (lighting_block != GL_INVALID_INDEX) {
         glUniformBlockBinding(program_, lighting_block, frame_lighting_binding);
+    }
+    const unsigned int flagstick_block = glGetUniformBlockIndex(program_, flagstick_shadow_block_name);
+    if (flagstick_block != GL_INVALID_INDEX) {
+        glUniformBlockBinding(program_, flagstick_block, flagstick_shadow_binding);
     }
     return true;
 }

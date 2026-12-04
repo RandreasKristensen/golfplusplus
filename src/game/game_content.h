@@ -3,6 +3,7 @@
 // All static content, loaded once at startup. Fails as a whole: the game does
 // not run with partial content.
 
+#include "game/achievements.h"
 #include "game/club_definition.h"
 #include "game/hub_definition.h"
 #include "game/prop_loader.h"
@@ -11,6 +12,7 @@
 #include "game/game_tuning.h"
 #include "game/item_catalog.h"
 #include "game/loadout.h"
+#include "game/pixel_icon.h"
 #include "game/reward_rules.h"
 #include "game/settings.h"
 #include "game/skill_catalog.h"
@@ -29,6 +31,8 @@ struct game_content {
     hub_definition hub;
     std::vector<course_definition> courses;  // sorted by file name
     skill_catalog skills;
+    pixel_icon_catalog icons;  // every skill's icon among them
+    achievement_catalog achievements;
     reward_rules rewards;
     item_catalog items;
     effect_catalog effects;  // the event effects (game/effect_catalog.h)

@@ -9,6 +9,17 @@
     "gain": 0.4,
     "glide_seconds": 0.2
   },
+  "radio": {
+    "reference_distance": 2.0,
+    "max_distance": 40.0,
+    "search": {
+      "hold_seconds": 0.35,
+      "fragment_seconds": 0.12,
+      "speed": 4.0,
+      "fast_speed": 12.0,
+      "fast_after_seconds": 2.0
+    }
+  },
   "categories": {
     "ui": 0.55,
     "gameplay": 0.85,
@@ -364,6 +375,27 @@
       "volume_multiplier": 1.0,
       "reference_distance": 2.0,
       "max_distance": 15.0
+    },
+    {
+      "id": "dap_slap",
+      "file": "effects/dap_slap.wav",
+      "type": "sfx",
+      "category": "gameplay",
+      "description": "Two open palms meeting in a dap: a short bright slap. Made by tooling/audio/make_dap_slap.py.",
+      "target_length_seconds": 0.2,
+      "volume_multiplier": 1.0,
+      "reference_distance": 2.0,
+      "max_distance": 20.0
+    },
+    {
+      "id": "book_page",
+      "file": "effects/book_page.wav",
+      "type": "sfx",
+      "category": "ui",
+      "description": "A page of the golfer's book turned: a short dry paper flick. Made by tooling/audio/make_book_page.py.",
+      "target_length_seconds": 0.16,
+      "volume_multiplier": 1.0,
+      "placed": false
     },
     {
       "id": "emote_smoke",

@@ -111,6 +111,7 @@ bool room_rows::apply(const stdb_event& event,
     case STDB_TABLE_GOLF_GROUP: room = row.golf_group.room_id; break;
     case STDB_TABLE_AVATAR_MOTION: room = row.avatar_motion.room_id; break;
     case STDB_TABLE_DAP: room = row.dap.room_id; break;
+    case STDB_TABLE_DAP_OFFER: room = row.dap_offer.room_id; break;
     case STDB_TABLE_BALL: room = row.ball.room_id; break;
     case STDB_TABLE_PRACTICE_BALL: room = row.practice_ball.room_id; break;
     case STDB_TABLE_BODY: room = row.body.room_id; break;
@@ -131,7 +132,7 @@ bool room_rows::apply(const stdb_event& event,
     case STDB_TABLE_PLAYER:
         apply_change(names_, row.player.account_id, change,
                      named{text_of(row.player.display_name), hand_of(row.player.hand), row.player.natural_shape,
-                           row.player.favourite_colour});
+                           row.player.favourite_colour, text_of(row.player.title)});
         break;
     case STDB_TABLE_ROOM_MEMBER: {
         const stdb_room_member& m = row.room_member;
@@ -242,6 +243,11 @@ bool room_rows::apply(const stdb_event& event,
             glm::vec3(d.first_x, d.first_y, d.first_z), glm::vec3(d.second_x, d.second_y, d.second_z)});
         break;
     }
+    case STDB_TABLE_DAP_OFFER: {
+        const auto& o = row.dap_offer;
+        apply_change(dap_offers_, o.asker, change, room_dap_offer{o.asker, o.target, o.room_id, o.expires_at});
+        break;
+    }
     case STDB_TABLE_ITEM_USE_EVENT: {
         // Mine played as I used it.
         const std::uint64_t account = row.item_use_event.account_id;
@@ -273,6 +279,7 @@ void room_rows::publish(game_state& state) {
             player.hand = name->second.hand;
             player.natural_shape = name->second.natural_shape;
             player.favourite_colour = name->second.favourite_colour;
+            player.title = name->second.title;
         }
         player.group_id = m.group_id;
         player.round_started = m.round_started;
@@ -296,6 +303,7 @@ void room_rows::publish(game_state& state) {
     item_uses_.clear();
     strikes_.clear();
     state.online.daps = daps_;
+    state.online.dap_offers = dap_offers_;
     state.online.balls = balls_;
     state.online.spare_balls = spares_;
     state.online.bodies = bodies_;
@@ -330,6 +338,7 @@ void room_rows::clear(game_state& state) {
     names_.clear();
     motions_.clear();
     daps_.clear(); state.online.daps.clear(); state.dap_pending.reset();
+    dap_offers_.clear(); state.online.dap_offers.clear();
     balls_.clear();
     spares_.clear();
     bodies_.clear();

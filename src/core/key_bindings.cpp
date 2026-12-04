@@ -60,7 +60,6 @@ game_input game_input_from_keys(const input_state& keys, const float mouse_look_
     input.rangefinder_held = keys.ctrl.is_down;
     input.course_map_held = keys.key_m.is_down;
     input.scorecard_held = keys.tab.is_down;
-    input.skills_panel_held = keys.key_k.is_down;
     input.toggle_pacing = keys.caps_lock.pressed;
     input.crouch_held = keys.key_c.is_down;
     return input;

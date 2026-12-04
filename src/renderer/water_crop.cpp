@@ -8,9 +8,10 @@
 #include <glm/gtc/matrix_access.hpp>
 
 namespace {
-// Mirrors water.frag: reflected_color, ripple_normal and fine_slope_at.
+// Mirrors water.frag: reflected_color, ripple_normal, roughness_at and fine_slope_at.
 constexpr float tilt_meters_per_meter = 0.08f;
 constexpr glm::vec2 smear_spread{0.003f, 0.04f};
+constexpr float streak_spread = 0.03f;           // down the picture, per unit of roughness
 constexpr float smear_tap_reach = 0.5f;           // taps lie within half the spread of the centre
 constexpr float wave_slope_total = 1.0f;          // the waves[] slope shares add up to one
 constexpr float fine_gradient_reach = 1.41421356f / (3.0f * 0.15f);  // value noise is in 0..1; e = 0.15
@@ -59,7 +60,7 @@ water_lookup_reach water_reflection_reach(const water_style& style, const float 
                         0.5f * rain_share * style.rain_ring_slope;
     water_lookup_reach reach;
     reach.tilt = tilt_meters_per_meter * slope / std::sqrt(1.0f + slope * slope);
-    reach.smear = smear_tap_reach * smear_spread * smear;
+    reach.smear = smear_tap_reach * (smear_spread * smear + glm::vec2(0.0f, streak_spread * rough));
     return reach;
 }
 

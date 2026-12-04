@@ -206,8 +206,22 @@ macro_rules! text_reducer {
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn stdb_dap_up(client: *mut StdbClient, expected_room: u64, target: u64) {
-    if let Some(c) = self::client(client) { c.call("dap", |conn, done| conn.reducers.dap_then(expected_room, target, done)); }
+pub unsafe extern "C" fn stdb_offer_dap(client: *mut StdbClient, expected_room: u64, target: u64) {
+    if let Some(c) = self::client(client) { c.call("offer_dap", |conn, done| conn.reducers.offer_dap_then(expected_room, target, done)); }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn stdb_accept_dap(client: *mut StdbClient, expected_room: u64, asker: u64) {
+    if let Some(c) = self::client(client) { c.call("accept_dap", |conn, done| conn.reducers.accept_dap_then(expected_room, asker, done)); }
+}
+
+/// # Safety
+/// See `client`.
+#[no_mangle]
+pub unsafe extern "C" fn stdb_open_round_history(client: *mut StdbClient, before_id: u64, request_id: u64) {
+    if let Some(c) = self::client(client) {
+        c.call("open_round_history", |conn, done| conn.reducers.open_round_history_then(before_id, request_id, done));
+    }
 }
 
 text_reducer!(stdb_claim_name, "claim_name", |conn, text, done| conn.reducers.claim_name_then(text, done));
@@ -389,11 +403,13 @@ pub unsafe extern "C" fn stdb_place_bag(client: *mut StdbClient, expected_room: 
 }
 
 /// # Safety
-/// See `client`.
+/// See `client`; `title` must point to `title_len` readable bytes.
 #[no_mangle]
-pub unsafe extern "C" fn stdb_set_golfer(client: *mut StdbClient, hand: u8, natural_shape: u8, favourite_colour: u8) {
+pub unsafe extern "C" fn stdb_set_golfer(client: *mut StdbClient, hand: u8, natural_shape: u8, favourite_colour: u8,
+                                         title: *const c_char, title_len: usize) {
+    let title = StdbString { data: title, len: title_len }.to_string();
     if let Some(c) = self::client(client) {
-        c.call("set_golfer", |conn, done| conn.reducers.set_golfer_then(hand, natural_shape, favourite_colour, done));
+        c.call("set_golfer", |conn, done| conn.reducers.set_golfer_then(hand, natural_shape, favourite_colour, title, done));
     }
 }
 

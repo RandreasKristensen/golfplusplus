@@ -220,7 +220,8 @@ void stdb_play_ball(stdb_client*, uint64_t, const uint64_t spare_id) {
 void stdb_take_wheel(stdb_client*, uint64_t) { record("stdb_take_wheel"); }
 void stdb_leave_wheel(stdb_client*, uint64_t) { record("stdb_leave_wheel"); }
 
-void stdb_dap_up(stdb_client*, uint64_t, const uint64_t target) { record("stdb_dap_up", {}, static_cast<std::int64_t>(target)); }
+void stdb_offer_dap(stdb_client*, uint64_t, const uint64_t target) { record("stdb_offer_dap", {}, static_cast<std::int64_t>(target)); }
+void stdb_accept_dap(stdb_client*, uint64_t, const uint64_t asker) { record("stdb_accept_dap", {}, static_cast<std::int64_t>(asker)); }
 
 void stdb_board_cart(stdb_client*, uint64_t, const uint64_t owner) {
     record("stdb_board_cart", {}, static_cast<std::int64_t>(owner));
@@ -266,9 +267,15 @@ void stdb_take_club(stdb_client*, uint64_t, const char* club_id, const size_t le
     record("stdb_take_club", text_of(club_id, len));
 }
 
-void stdb_set_golfer(stdb_client*, const uint8_t hand, const uint8_t natural_shape, const uint8_t favourite_colour) {
-    record("stdb_set_golfer", {}, hand * 256 + natural_shape);
+void stdb_set_golfer(stdb_client*, const uint8_t hand, const uint8_t natural_shape, const uint8_t favourite_colour,
+                     const char* title, const size_t title_len) {
+    record("stdb_set_golfer", text_of(title, title_len), hand * 256 + natural_shape);
     fake_bridge().calls.back().extra = favourite_colour;
+}
+
+void stdb_open_round_history(stdb_client*, const uint64_t before_id, const uint64_t request_id) {
+    record("stdb_open_round_history", {}, before_id);
+    fake_bridge().calls.back().extra = request_id;
 }
 
 void stdb_use_item(stdb_client*, uint64_t, const char* item_id, const size_t len) {

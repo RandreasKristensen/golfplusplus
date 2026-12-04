@@ -60,10 +60,13 @@ struct input_state {
     button_state key_1;
     button_state key_2;
     button_state key_k;
+    button_state key_q;  // the book: back a spread
+    button_state key_e;  // the book: on a spread
     button_state key_p;
     button_state key_t;  // also, with the profiler shown, scrubs the sky (core/sky_frame.h)
     button_state key_f1;  // developer: the god menu (core/god_menu.h)
     button_state key_f2;  // developer: the look tuning panel (core/look_tuning.h)
+    button_state key_f9;  // developer: capture the view (core/app_capture.cpp)
     button_state mouse_left;
     button_state mouse_right;
     button_state mouse_middle;

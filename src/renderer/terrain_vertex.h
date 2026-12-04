@@ -18,6 +18,7 @@
 //   colour   8 bits a channel in linear light, 0.002 at most
 //   rough, paved, ao   8 bits, 0.002 at most
 //   turf, blades       0..2 in steps of 1/127, so 0, 1 and 2 are exact
+//   pond depth         0..4 m in steps of 1.6 cm
 struct render_terrain_vertex {
     glm::vec3 position = glm::vec3(0.0f);
     // GL_INT_2_10_10_10_REV: x, y, z as 10-bit signed normalized.
@@ -34,6 +35,11 @@ struct render_terrain_vertex {
     std::array<std::uint8_t, 8> horizon{};
 
     static constexpr float level_steps = 127.0f;  // turf and blades, per 1.0
+    // A pond's bed (the zones' overlay inside a pond's outline) is marked in
+    // the normal's spare two bits, and its rough byte holds how deep under
+    // the pond's level it lies, up to this many metres: terrain.frag turns
+    // that to mud per pixel, exact across a triangle as the depth is linear.
+    static constexpr float pond_depth_range = 4.0f;
 
     glm::vec3 normal() const {
         const auto axis = [this](const unsigned shift) {
@@ -46,7 +52,7 @@ struct render_terrain_vertex {
         const auto axis = [](const float component) {
             return static_cast<std::uint32_t>(static_cast<std::int32_t>(std::lround(std::clamp(component, -1.0f, 1.0f) * 511.0f))) & 1023U;
         };
-        normal_bits = axis(value.x) | axis(value.y) << 10U | axis(value.z) << 20U;
+        normal_bits = (normal_bits & pond_bed_bits) | axis(value.x) | axis(value.y) << 10U | axis(value.z) << 20U;
     }
 
     glm::vec3 color() const { return glm::vec3(unit(color_rough[0]), unit(color_rough[1]), unit(color_rough[2])); }
@@ -66,8 +72,15 @@ struct render_terrain_vertex {
     void set_turf(const float value) { paved_ao_turf_blades[2] = step(value); }
     float blades() const { return level(paved_ao_turf_blades[3]); }
     void set_blades(const float value) { paved_ao_turf_blades[3] = step(value); }
+    bool pond_bed() const { return (normal_bits & pond_bed_bits) == pond_bed_bits; }
+    float pond_depth() const { return unit(color_rough[3]) * pond_depth_range; }
+    void set_pond_depth(const float meters) {
+        normal_bits |= pond_bed_bits;
+        color_rough[3] = byte(meters / pond_depth_range);
+    }
 
 private:
+    static constexpr std::uint32_t pond_bed_bits = 1U << 30U;  // w = 1
     static float unit(const std::uint8_t value) { return static_cast<float>(value) / 255.0f; }
     static std::uint8_t byte(const float value) {
         return static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0f, 1.0f) * 255.0f));

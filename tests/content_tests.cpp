@@ -12,7 +12,10 @@
 #include "game/loadout.h"
 #include "game/prop_loader.h"
 
+#include "core/book.h"
 #include "core/god_menu.h"
+#include "renderer/book_overlay.h"
+#include "book_fixture.h"
 #include "core/light_frame.h"
 #include "core/look_tuning.h"
 #include "core/weather_frame.h"
@@ -50,6 +53,7 @@
 #include "game/play_area.h"
 #include "renderer/bmp_image.h"
 #include "renderer/course_map_overlay.h"
+#include "renderer/flagstick_shadow.h"
 #include "renderer/hole_sign_face.h"
 #include "renderer/hud_overlay.h"
 #include "renderer/lighting_uniforms.h"
@@ -321,7 +325,7 @@ TEST_CASE("the ball stands out on the grass and the flag against the sky at ever
     }
 }
 
-TEST_CASE("a green's short turf is finer and calmer than a fairway's, and the lamps' light on it is capped below white") {
+TEST_CASE("a green's short turf is finer, calmer and no brighter than a fairway's, and the lamps' light on it is capped below white") {
     const std::optional<lighting_palette> palette = load_lighting(asset_root());
     REQUIRE(palette.has_value());
     const grass_style& grass = palette->grass;
@@ -330,6 +334,8 @@ TEST_CASE("a green's short turf is finer and calmer than a fairway's, and the la
     CHECK(grass.fibre_green_slope <= grass.fibre_fairway_slope);
     // The rough's blades are the loudest turf.
     CHECK(grass.fibre_fairway_shade < grass.patch_share);
+    // Close-mown turf is a little darker: under one light the green never outshines the fairway.
+    CHECK(luminance(palette->colors.ground.green) <= luminance(palette->colors.ground.fairway));
     // Past this the green's brightest channel, under the sky's light, reaches white and the camcorder clips it.
     const lighting_key night = lighting_at(*palette, -90.0f);
     const glm::vec3 green = palette->colors.ground.green;
@@ -382,6 +388,8 @@ TEST_CASE("at night the ball glows past white and the green's floodlights lift t
         }
         CHECK(green_lamps >= 1);
         const glm::vec3 green = colors.ground.green * (night.ambient_sky + on_green);
+        // The fairway under the same light at the pin is the brighter turf.
+        CHECK(luminance(green) <= luminance(colors.ground.fairway * (night.ambient_sky + on_green)));
         const glm::vec3 cup = colors.markers.cup * (glm::max(sky, glm::vec3(colors.glow.cup)) + on_cup);
         CHECK(luminance(green) > luminance(colors.ground.green * night.ambient_sky) * 2.0f);
         CHECK(luminance_contrast(green, cup) >= 2.0f * min_readable_contrast);
@@ -547,10 +555,37 @@ TEST_CASE("the favourite colour setting offers any, and one tile per bag and car
     }
 }
 
+TEST_CASE("the tracer colour setting offers one tile per flight path colour") {
+    const setting_definition* tracer = find_setting(shipped_content().settings, setting_tracer_colour);
+    REQUIRE(tracer != nullptr);
+    const std::vector<glm::vec3>& colors = shipped_content().tuning.flight_path.colors;
+    CHECK(tracer->min == 0);
+    CHECK(tracer->step == 1);
+    CHECK(static_cast<std::size_t>(tracer->max) + 1 == colors.size());
+    CHECK(tracer->value_keys.size() == colors.size());
+}
+
 TEST_CASE("every reward pays into a listed skill") {
     const game_content& content = shipped_content();
     CHECK(unpayable_skill(content.skills, content.rewards, content.items).empty());
     CHECK(!parse_rewards_from_text("{}").has_value());
+}
+
+TEST_CASE("every shot pays golf swing and strength, both listed skills") {
+    const game_content& content = shipped_content();
+    const std::optional<std::string> text = read_text_file(asset_root() + "/" + rewards_path);
+    REQUIRE(text.has_value());
+    const std::optional<reward_rules> parsed = parse_rewards_from_text(*text);
+    REQUIRE(parsed.has_value());
+    const std::vector<std::string> shot_skills{"golf_swing", "strength"};
+    CHECK(parsed->shot.skill_ids == shot_skills);
+    CHECK(content.rewards.shot.skill_ids == shot_skills);
+    CHECK(content.rewards.shot.xp > 0);
+    for (const std::string& skill_id : shot_skills) {
+        const skill_definition* skill = find_skill(content.skills, skill_id);
+        REQUIRE(skill != nullptr);
+        CHECK(!skill->retired);
+    }
 }
 
 // The last shipped curves (tests/fixtures/progression/shipped_curves.json):
@@ -1363,11 +1398,7 @@ render_data busy_hud(const text_assets& text, const club_definition& club) {
     data.bag_shown = bag_pictogram::ground;
     data.selected_club_label = club.label;
     data.selected_club_name = lookup_text(text, club.name.c_str());
-    data.show_skills_panel = true;
-    for (const skill_definition& skill : shipped_content().skills.skills) {
-        data.skills.push_back(render_skill_progress{lookup_text(text, skill_text_key(skill.id).c_str()), 99, 9999999, 9999999});
-    }
-    data.xp_drops.push_back(render_xp_drop{skill_icon_id::generic, 99999, 0.5f});
+    data.xp_drops.push_back(render_xp_drop{*find_pixel_icon(shipped_content().icons, "golf_swing"), 99999, 0.5f});
     const shot_number_tuning& numbers = shipped_content().tuning.shot_numbers;
     data.shot_number = render_shot_number{glm::vec3(0.0f), "999", true, numbers.long_half_height * numbers.crit_size * numbers.start_size, numbers.fall, 1.0f};
     data.show_rangefinder = true;
@@ -1388,7 +1419,7 @@ render_data busy_hud(const text_assets& text, const club_definition& club) {
     data.scorecard = played_scorecard(shipped_content().courses.front(), text, shipped_content().tuning.server.group_capacity);
     for (int i = 0; i < shipped_content().tuning.server.group_capacity; ++i) {
         const std::string name(longest_name, 'W');
-        data.name_tags.push_back(render_name_tag{glm::vec3(0.0f), name, relationships[static_cast<std::size_t>(i) % relationships.size()]});
+        data.name_tags.push_back(render_name_tag{glm::vec3(0.0f), name, relationships[static_cast<std::size_t>(i) % relationships.size()], {}});
     }
     return data;
 }
@@ -1770,6 +1801,16 @@ TEST_CASE("every shipped screen fits its text without cutting any off") {
             draw_startup_menu(settings_batch, text, make_confirm_menu_render_data(settings, text, catalog.settings),
                               test_scene_colors().ground);
             CHECK(settings_batch.truncated_text_count == 0U);
+        }
+
+        // Every page of the fullest book, at its widest.
+        const game_state full = busy_book_game();
+        const book_contents book = make_book(full, book_sources{text, shipped_content().skills, full.course_names});
+        for (int spread = 0; spread * 2 < static_cast<int>(book.pages.size()); ++spread) {
+            overlay_batch book_batch;
+            book_batch.grid = grid;
+            draw_book(book_batch, text, *book_render(book_view{true, spread, 1.0f}, book, std::nullopt));
+            CHECK(book_batch.truncated_text_count == 0U);
         }
 
         for (const club_definition& club : shipped_content().clubs) {
@@ -2275,6 +2316,53 @@ TEST_CASE("motion interest needs a positive finite cell width") {
 }
 
 
+namespace {
+// The shipped tuning with `edit` applied to its server section.
+game_tuning_parse_result parse_shipped_with_server(const std::function<void(json&)>& edit) {
+    std::vector<std::string> texts = json_texts_in_directory(std::filesystem::path(asset_root()) / tuning_path);
+    int edited = 0;
+    for (std::string& text : texts) {
+        std::optional<json> root = parse_json(text);
+        CHECK(root.has_value());
+        if (!root || json_object(*root, "server") == nullptr) {
+            continue;
+        }
+        edit((*root)["server"]);
+        text = root->dump();
+        ++edited;
+    }
+    CHECK(edited == 1);
+    return parse_game_tuning_from_texts(texts);
+}
+}
+
+TEST_CASE("the XP rollup needs positive keeps and batch, run at least once per shortest keep") {
+    const std::vector<std::function<void(json&)>> edits{
+        [](json& server) { server["xp_award_keep_hours"]["shot"] = 0.0; },
+        [](json& server) { server["xp_award_keep_hours"]["dap"] = -1.0; },
+        [](json& server) {  // shorter than the interval
+            server["xp_award_keep_hours"]["movement"] = server["xp_rollup_interval_hours"].get<double>() / 2.0;
+        },
+        [](json& server) { server["xp_rollup_interval_hours"] = 0.0; },
+        [](json& server) { server["xp_rollup_batch_awards"] = 0; },
+    };
+    for (const auto& edit : edits) {
+        const game_tuning_parse_result result = parse_shipped_with_server(edit);
+        CHECK(!result.tuning);
+        CHECK(result.error.find("server XP rollup") != std::string::npos);
+    }
+    const game_tuning_parse_result missing_keep =
+        parse_shipped_with_server([](json& server) { server["xp_award_keep_hours"].erase("item"); });
+    CHECK(!missing_keep.tuning);
+    CHECK(missing_keep.error.find("server.xp_award_keep_hours.item") != std::string::npos);
+    // An interval equal to the shortest keep is allowed.
+    CHECK(parse_shipped_with_server([](json& server) {
+              for (auto& keep : server["xp_award_keep_hours"]) {
+                  keep = server["xp_rollup_interval_hours"];
+              }
+          }).tuning);
+}
+
 TEST_CASE("slow walking factors are required finite fractions of walking speed") {
     const std::vector<std::string> shipped = json_texts_in_directory(std::filesystem::path(asset_root()) / tuning_path);
     for (const std::string section : {"pacing", "green_read"}) {
@@ -2543,4 +2631,35 @@ TEST_CASE("the shipped speed curve makes a short swing a short chip") {
     const setup_limits limits = setup_limits_for(*find_club(shipped_content().clubs, "sand_wedge"), tuning.setup);
     const float next = stepped_backswing(0.1f, 1, limits);
     CHECK(shipped_sand_wedge_total(next) - shipped_sand_wedge_total(0.1f) < 1.5f);
+}
+
+TEST_CASE("every shipped area's flagsticks fit the block their sun shadows are held in, with room to spare") {
+    std::size_t most = 0;
+    std::string most_where;
+    const auto count = [&](game_state& state, const std::string& where) {
+        refresh_static_anchor_cache(state);
+        const std::size_t pins = state.static_anchors.pins.size();
+        CHECK(pins <= static_cast<std::size_t>(max_shadow_flagsticks));
+        if (pins > static_cast<std::size_t>(max_shadow_flagsticks)) {
+            std::fprintf(stderr, "%s has %d flagsticks, the shadow block holds %d\n", where.c_str(), static_cast<int>(pins), max_shadow_flagsticks);
+        }
+        if (pins > most) {
+            most = pins;
+            most_where = where;
+        }
+    };
+    for (const course_definition& course : shipped_content().courses) {
+        game_state state = make_game_state(shipped_content(), save_data{});
+        REQUIRE(start_course(state, course));
+        count(state, course.id);
+    }
+    game_state hub = make_game_state(shipped_content(), save_data{});
+    REQUIRE(start_hub(hub, shipped_content().hub));
+    count(hub, "the practice ground");
+    CHECK(most > 0U);
+    // Growing an area by a few holes or targets must not need the block grown with it.
+    CHECK(most + 4U <= static_cast<std::size_t>(max_shadow_flagsticks));
+    if (most + 4U > static_cast<std::size_t>(max_shadow_flagsticks)) {
+        std::fprintf(stderr, "%s has %d flagsticks\n", most_where.c_str(), static_cast<int>(most));
+    }
 }

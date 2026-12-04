@@ -42,14 +42,19 @@ struct ball_on_lie {
     handedness hand = handedness::right;
 };
 
+// The part of a stance's slope the club takes: each angle clamped to
+// +-max_stance_degrees, then scaled by stance_tilt_share (the golfer absorbs
+// the rest).
+stance_slope stance_played(const stance_slope& stance, const lie_tuning& tuning);
+
 // `swing` played from `on`, swung back `backswing`. The stance tilts the
-// swing with the slope (uphill adds loft and lifts the attack), and a ball
-// above the feet turns the lofted face towards the golfer's lead side by
-// atan(tan(loft) sin(tilt)) (a right-hander's left), below them the other
-// way. Rough's grass grabs the hosel: a little speed lost and the face
-// closed, more with more loft and a longer swing. Off a tee
-// the golfer strikes the ball in the face's middle; off the ground a face
-// whose middle is higher than the ball's strikes it low.
+// swing with the slope the club takes (stance_played: uphill adds loft and
+// lifts the attack), and a ball above the feet turns the lofted face towards
+// the golfer's lead side by atan(tan(loft) sin(tilt)) of that slope (a
+// right-hander's left), below them the other way. Rough's grass grabs the
+// hosel: a little speed lost and the face closed, more with more loft and a
+// longer swing. Off a tee the golfer strikes the ball in the face's middle;
+// off the ground a face whose middle is higher than the ball's strikes it low.
 delivery lie_delivery(const delivery& swing, const club_definition& club, const ball_on_lie& on, float backswing,
                       float ball_radius, const lie_tuning& tuning);
 

@@ -7,6 +7,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -106,6 +108,11 @@ public:
     // The scene resolution setting: which of the picture's `scene_lines`; the
     // targets follow on the next frame.
     void set_scene_resolution(const int preset) { scene_preset_ = preset; }
+    // The scene's line count as the resolution setting picks it, and the camcorder's look.
+    int scene_lines() const {
+        return picture_style_.scene_lines[static_cast<std::size_t>(std::clamp(scene_preset_, 0, static_cast<int>(picture_style_.scene_lines.size()) - 1))];
+    }
+    const camcorder_style& camcorder_look() const { return picture_style_.camcorder; }
     // The scene target's size and its layout on the window, as of the last frame.
     const picture_size& picture() const { return picture_; }
     // The tape wear setting, 0 fresh .. 1 worn.
@@ -139,7 +146,8 @@ private:
     // their opaque pieces or their blended ones.
     void draw_scene_props(bool reflected, const glm::mat4& view_proj, bool blended, frame_profile* profile);
     void advance_bus_doors(const render_data& data, bool snap);
-    void render_flight_path(const glm::mat4& view, const glm::mat4& proj, const render_data& data, frame_profile* profile);
+    void render_flight_path(const glm::mat4& view, const glm::mat4& proj, const render_data& data,
+                            const draw_target& target, frame_profile* profile);
     void render_overlay(const glm::mat4& view_proj, const render_data& data, const text_assets& text, frame_profile* profile);
     void render_debug_overlay(const render_data& data, const text_assets& text, frame_profile* profile);
     void render_course_map(const render_data& data, const text_assets& text);

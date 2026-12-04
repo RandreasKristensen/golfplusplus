@@ -99,6 +99,10 @@ std::size_t free_parking_slot(const std::vector<glm::vec3>& carts, const glm::ve
 std::string check_item_use(const std::string& item_id, const loadout& equipped, std::int64_t last_used_ms,
                            std::int64_t now_ms, const server_content& content);
 
+// The dedupe key of the XP a use of `item_id` at the server's `now_ms` pays:
+// the server's clock, never the client's, so a later request is a new use.
+std::string item_award_key(std::uint64_t golfer_id, const std::string& item_id, std::int64_t now_ms);
+
 // --- Shots ---------------------------------------------------------------------
 
 // What a client asks for: its setup's dials and club (game/shot_setup.h),

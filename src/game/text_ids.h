@@ -85,6 +85,14 @@ inline constexpr const char* text_menu_settings_back_hint = "menu.settings.back.
 inline constexpr const char* text_menu_settings_search_hint = "menu.settings.search_hint";
 inline constexpr const char* text_menu_settings_search = "menu.settings.search";
 
+// The cart radio's display (core/cart_radio.h)
+inline constexpr const char* text_radio_playing = "radio.playing";
+inline constexpr const char* text_radio_playing_mix = "radio.playing_mix";
+inline constexpr const char* text_radio_stopped = "radio.stopped";
+inline constexpr const char* text_radio_stopped_mix = "radio.stopped_mix";
+inline constexpr const char* text_radio_no_songs = "radio.no_songs";
+inline constexpr const char* text_radio_search = "radio.search";
+
 // Online menus
 inline constexpr const char* text_menu_online_title = "menu.online.title";
 inline constexpr const char* text_menu_online_footer = "menu.online.footer";
@@ -317,11 +325,62 @@ inline constexpr const char* text_course_map_scale = "course_map.scale";
 inline constexpr const char* text_course_map_north = "course_map.north";
 
 // Skills panel
-inline constexpr const char* text_skills_title = "skills.title";
-inline constexpr const char* text_skills_header_name = "skills.header.name";
-inline constexpr const char* text_skills_header_level = "skills.header.level";
-inline constexpr const char* text_skills_header_xp = "skills.header.xp";
-inline constexpr const char* text_skills_header_next = "skills.header.next";
+// The book (core/book.h).
+inline constexpr const char* text_book_details = "book.details";
+inline constexpr const char* text_book_golfer = "book.golfer";
+inline constexpr const char* text_book_total_level = "book.total_level";
+inline constexpr const char* text_book_courses_played = "book.courses_played";
+inline constexpr const char* text_book_achievements_earned = "book.achievements_earned";
+inline constexpr const char* text_book_of = "book.of";
+inline constexpr const char* text_book_skill_xp = "book.skill_xp";
+inline constexpr const char* text_book_skill_next = "book.skill_next";
+inline constexpr const char* text_book_stamp_rounds = "book.stamp_rounds";
+inline constexpr const char* text_book_each_course = "book.each_course";
+inline constexpr const char* text_book_mark_achievements = "book.mark_achievements";
+inline constexpr const char* text_book_statistics = "book.statistics";
+inline constexpr const char* text_book_skills = "book.skills";
+inline constexpr const char* text_book_passport = "book.passport";
+inline constexpr const char* text_book_achievements = "book.achievements";
+inline constexpr const char* text_book_history = "book.history";
+inline constexpr const char* text_book_hours = "book.hours";
+inline constexpr const char* text_book_holes = "book.holes";
+inline constexpr const char* text_book_rounds = "book.rounds";
+inline constexpr const char* text_book_hole_length = "book.hole_length";
+inline constexpr const char* text_book_holes_in_one = "book.holes_in_one";
+inline constexpr const char* text_book_albatrosses = "book.albatrosses";
+inline constexpr const char* text_book_eagles = "book.eagles";
+inline constexpr const char* text_book_birdies = "book.birdies";
+inline constexpr const char* text_book_pars = "book.pars";
+inline constexpr const char* text_book_bogeys = "book.bogeys";
+inline constexpr const char* text_book_double_bogeys = "book.double_bogeys";
+inline constexpr const char* text_book_fairways = "book.fairways";
+inline constexpr const char* text_book_greens = "book.greens";
+inline constexpr const char* text_book_putts = "book.putts";
+inline constexpr const char* text_book_longest_drive = "book.longest_drive";
+inline constexpr const char* text_book_longest_putt = "book.longest_putt";
+inline constexpr const char* text_book_balls_lost = "book.balls_lost";
+inline constexpr const char* text_book_walked = "book.walked";
+inline constexpr const char* text_book_driven = "book.driven";
+inline constexpr const char* text_book_carts_tipped = "book.carts_tipped";
+inline constexpr const char* text_book_best_rounds = "book.best_rounds";
+inline constexpr const char* text_book_best_round = "book.best_round";
+inline constexpr const char* text_book_score = "book.score";
+inline constexpr const char* text_book_even = "book.even";
+inline constexpr const char* text_book_share = "book.share";
+inline constexpr const char* text_book_km = "book.km";
+inline constexpr const char* text_book_m = "book.m";
+inline constexpr const char* text_book_level = "book.level";
+inline constexpr const char* text_book_no_courses = "book.no_courses";
+inline constexpr const char* text_book_done = "book.done";
+inline constexpr const char* text_book_on_course = "book.on_course";
+inline constexpr const char* text_book_thru = "book.thru";
+inline constexpr const char* text_book_no_rounds = "book.no_rounds";
+inline constexpr const char* text_book_older_rounds = "book.older_rounds";
+// A title by a name (game/achievements.h): "title.<achievement id>" is its words.
+inline constexpr const char* text_title_before = "title.before";
+inline constexpr const char* text_title_after = "title.after";
+inline constexpr const char* text_title_joined = "title.joined";
+inline constexpr const char* text_menu_settings_title_none = "menu.settings.title_none";
 
 // Scorecard
 inline constexpr const char* text_scorecard_title = "scorecard.title";
@@ -384,9 +443,12 @@ inline constexpr const char* style_prop_board = "prop_board";
 inline constexpr const char* style_hole_sign_detail = "hole_sign_detail";
 inline constexpr const char* style_course_map_hole_number = "course_map_hole_number";
 inline constexpr const char* style_course_map_scale = "course_map_scale";
-inline constexpr const char* style_panel_title = "panel_title";
-inline constexpr const char* style_panel_header = "panel_header";
-inline constexpr const char* style_panel_value = "panel_value";
+inline constexpr const char* style_book_title = "book_title";
+inline constexpr const char* style_book_heading = "book_heading";
+inline constexpr const char* style_book_line = "book_line";
+inline constexpr const char* style_book_value = "book_value";
+inline constexpr const char* style_book_number = "book_number";
+inline constexpr const char* style_book_stamp = "book_stamp";
 inline constexpr const char* style_scorecard_title = "scorecard_title";
 inline constexpr const char* style_scorecard_subtitle = "scorecard_subtitle";
 inline constexpr const char* style_scorecard_header = "scorecard_header";
@@ -433,6 +495,7 @@ inline constexpr const char* text_hub_booking = "hub.booking";
 inline constexpr const char* text_hub_completed = "hub.completed";
 inline constexpr const char* text_hub_expired = "hub.expired";
 inline constexpr const char* text_dap_hint = "hud.dap";
+inline constexpr const char* text_dap_offer = "hud.dap_offer";
 inline constexpr const char* text_hub_pending = "hub.pending";
 inline constexpr const char* text_hub_slot_elapsed = "hub.slot_elapsed";
 inline constexpr const char* text_hub_slot_full = "hub.slot_full";

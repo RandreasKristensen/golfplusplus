@@ -63,10 +63,17 @@ struct setup_limits {
 
 setup_limits setup_limits_for(const club_definition& club, const setup_tuning& tuning);
 
-// The club's stock setup at `ball` along `aim`: face square (from sand,
-// opened its sand_face_open_degrees) and turned `face_lean` more (the
-// golfer's natural shape, shot_ability.h natural_face_bias), the ball at
-// its stock position, its stock backswing.
+// How far a stock setup's path (its aim_angle) turns from the player's aim:
+// from sand the body aims left (a left-hander's right) by the face's share
+// of the opening, so the opened face starts the ball at the aim. Zero from
+// anywhere else; `face_lean` (the golfer's natural shape) keeps its own offset.
+float stock_path_offset(const club_definition& club, ball_lie lie, handedness hand, float face_lean,
+                        const setup_tuning& tuning);
+
+// The club's stock setup at `ball` for the player's `aim`: the path turned by
+// stock_path_offset, face square (from sand, opened its sand_face_open_degrees)
+// and turned `face_lean` more (the golfer's natural shape, shot_ability.h
+// natural_face_bias), the ball at its stock position, its stock backswing.
 shot_setup stock_setup(const club_definition& club, ball_lie lie, const glm::vec3& ball, float aim, handedness hand,
                        float face_lean, const setup_tuning& tuning);
 

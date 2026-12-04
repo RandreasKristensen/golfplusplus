@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 bool contains(const std::vector<std::string>& values, const std::string& value) {
@@ -14,6 +15,13 @@ void add_xp(progress_update& update, const std::string& skill_id, const int xp, 
     if (result.applied_xp > 0) {
         update.awarded.push_back(awarded_xp{skill_id, result.applied_xp});
     }
+}
+
+save_data with_statistics(const save_data& progress, golfer_statistics stats, const achievement_catalog& achievements) {
+    save_data next = progress;
+    next.achievements = earn_achievements(next.achievements, stats, {}, achievements);
+    next.statistics = std::move(stats);
+    return next;
 }
 
 bool requirement_met(const save_data& progress, const course_world_collectible_requirement& requirement,
@@ -32,6 +40,14 @@ bool requirement_met(const save_data& progress, const course_world_collectible_r
 progress_update award_xp(const save_data& progress, const xp_reward& reward, const xp_effects& boosts) {
     progress_update update{progress, {}};
     add_xp(update, reward.skill_id, reward.xp, boosts);
+    return update;
+}
+
+progress_update award_shot_xp(const save_data& progress, const shot_xp_reward& reward, const xp_effects& boosts) {
+    progress_update update{progress, {}};
+    for (const std::string& skill_id : reward.skill_ids) {
+        add_xp(update, skill_id, reward.xp, boosts);
+    }
     return update;
 }
 
@@ -107,5 +123,26 @@ save_data apply_course_completed(const save_data& progress, const std::string& c
     if (!course_id.empty() && !contains(next.completed_course_ids, course_id)) {
         next.completed_course_ids.push_back(course_id);
     }
+    return next;
+}
+
+save_data apply_hole_statistics(const save_data& progress, const finished_hole& hole, const achievement_catalog& achievements) {
+    return with_statistics(progress, count_hole(progress.statistics, hole), achievements);
+}
+
+save_data apply_round_statistics(const save_data& progress, const std::string& course_id, const round_state& round,
+                                 const std::vector<int>& pars, const achievement_catalog& achievements) {
+    return with_statistics(progress, count_round(progress.statistics, course_id, round, pars), achievements);
+}
+
+save_data apply_statistic(const save_data& progress, const std::string& id, const std::int64_t amount,
+                          const achievement_catalog& achievements) {
+    return with_statistics(progress, add_statistic(progress.statistics, id, amount), achievements);
+}
+
+save_data apply_achievements(const save_data& progress, const skill_catalog& skills, const achievement_catalog& achievements) {
+    save_data next = progress;
+    next.achievements =
+        earn_achievements(next.achievements, next.statistics, skill_levels(skills, next.skills), achievements);
     return next;
 }

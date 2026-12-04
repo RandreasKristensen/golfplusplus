@@ -249,6 +249,7 @@ impl StdbClient {
         watch_keyed!(practice_ball, PracticeBall);
         watch!(body, Body);
         watch_keyed!(dap_pair, Dap);
+        watch_keyed!(dap_offer, DapOffer);
         watch!(my_golf_carts, GolfCart);
         watch_keyed!(player_loadout, PlayerLoadout);
         watch_keyed!(running_effect, RunningEffect);
@@ -265,6 +266,11 @@ impl StdbClient {
         watch!(my_completed_courses, MyCompletedCourses);
         watch!(my_collected, MyCollected);
         watch!(my_world_flags, MyWorldFlags);
+        watch!(my_statistics, MyStatistics);
+        watch!(my_course_records, MyCourseRecords);
+        watch!(my_achievements, MyAchievements);
+        watch!(my_round_history, MyRoundHistory);
+        watch!(my_history_page, MyHistoryPage);
         watch!(my_link_code, MyLinkCode);
         watch!(my_link_status, MyLinkStatus);
         watch!(my_knockout_notice, MyKnockoutNotice);

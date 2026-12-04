@@ -550,6 +550,14 @@ brightness is unchanged (0.167 to 0.164); the approach view's p99 falls from 0.9
 pictures: `build/test/turf_review/{before,after}_*` (Marienlyst hole 1; five final-TV pictures and
 every scene), `--turf=<label>` in `tooling/picture_check/README.md`.
 
+The cap only stopped the clipping; the green was still too bright because its albedo
+(`ground.green` luminance 0.55) was 1.5 times the fairway's (0.36) under any one light, and the
+floodlights beside each green lift it most. `ground.green` is now [0.13, 0.425, 0.20], luminance
+0.95 of the fairway's, still bluer and more saturated. Night putting mean luma 0.60 to 0.38, p99
+0.62 to 0.39; noon putting 0.50 to 0.32; fairway views unchanged. `content_tests.cpp` holds
+the green at or below the fairway's luminance, in the palette and under the floodlights at the pin.
+The least-lit fixture green's cup contrast (3.24 against the 3.2 minimum) bounds how dark it can go.
+
 Motion at 360 lines (Marienlyst, no wind; scene change over the 2x-line reference, ratio below 1
 means no extra shimmer): fairway turn 0.50, walk toward 0.71, across 0.63; green turn 0.47, toward
 0.62, across 0.60. Alias (rms against the box-filtered reference) 0.017-0.022 before and
@@ -1430,8 +1438,9 @@ The rules are in `AGENTS.md` ("Offline and online part in one place"); in short:
   Others carry each player on between updates (`extrapolate_motion`).
 - A shot is one event (its inputs and where it rests); every client simulates
   the flight itself (`src/game/remote_players.h`), so no flight is streamed.
-- `hole_score` keeps every hole an account ever scored and is not subscribed:
-  nothing in the game shows it yet.
+- `round_history` keeps every round, one row and one byte a hole, and is
+  never subscribed whole: the book reads it a page at a time
+  (`my_round_history`, `server.history_page_rounds` rounds).
 
 Raising the motion rate, adding a subscribed table or a column that changes
 often, or subscribing to history all show up on the dashboard: measure a

@@ -12,7 +12,17 @@ bool check_social(live_check& run) {
         !run.walk(1, a.player.position + glm::vec3(1, 0, 0))) { return false; }
     const auto xp_a = skill_xp(a.online.progress.skills, "social"), xp_b = skill_xp(b.online.progress.skills, "social");
     const auto xp = a.rewards.dap.xp;
-    request_dap(a, second);
+    // Offered with F, answered with F: `asker` offers, `target` sees the prompt and accepts.
+    const auto dap_through_prompt = [&](const std::size_t asker, const std::size_t target) {
+        request_dap(run.state(asker), run.state(target).online.account_id);
+        if (!run.require("target sees the offer, and nobody is held by it", run.until([&] {
+            return dap_offer_to_me(run.state(target), run.state(asker).online.account_id) &&
+                !dap_holds_movement(run.state(asker)) && !dap_holds_movement(run.state(target));
+        }))) { return false; }
+        request_dap(run.state(target), run.state(asker).online.account_id);
+        return true;
+    };
+    if (!dap_through_prompt(0, 1)) { return false; }
     if (!run.require("participants and observer see same accepted dap row/time", run.until([&] {
         if (a.online.daps.empty()) { return false; }
         const auto& [id, row] = *a.online.daps.begin();
@@ -23,12 +33,19 @@ bool check_social(live_check& run) {
         }
         return skill_xp(a.online.progress.skills, "social") == xp_a + xp && skill_xp(b.online.progress.skills, "social") == xp_b + xp;
     }))) { return false; }
-    net_command dap; dap.type = net_command_type::dap; dap.target_account = second; run.send(0, dap);
-    if (!run.refusal(0, "dap", error_not_available)) { return false; }
+    net_command offer; offer.type = net_command_type::offer_dap; offer.target_account = second; run.send(0, offer);
+    if (!run.refusal(0, "offer_dap", error_not_available)) { return false; }
     run.wait(a.tuning.dap.seconds + 0.2f);
     if (!run.require("animation/refused repeat pays no extra Social XP", skill_xp(a.online.progress.skills, "social") == xp_a + xp && skill_xp(b.online.progress.skills, "social") == xp_b + xp)) { return false; }
-    const auto original = a.online.daps.begin()->first;
+    // Unanswered, an offer lapses and pays nothing; a late answer is refused.
     request_dap(a, second);
+    if (!run.require("lapsing offer reaches its target", run.until([&] { return dap_offer_to_me(b, first) != nullptr; }))) { return false; }
+    run.wait(a.tuning.dap.offer_seconds + 0.2f);
+    net_command late; late.type = net_command_type::accept_dap; late.target_account = first; run.send(1, late);
+    if (!run.refusal(1, "accept_dap", error_dap_offer_gone)) { return false; }
+    if (!run.require("lapsed offer pays no Social XP", skill_xp(a.online.progress.skills, "social") == xp_a + xp && skill_xp(b.online.progress.skills, "social") == xp_b + xp)) { return false; }
+    const auto original = a.online.daps.begin()->first;
+    if (!dap_through_prompt(0, 1)) { return false; }
     if (!run.require("next dap accepted and each recipient paid exactly once", run.until([&] {
         return !a.online.daps.empty() && a.online.daps.begin()->first != original &&
             skill_xp(a.online.progress.skills, "social") == xp_a + 2 * xp && skill_xp(b.online.progress.skills, "social") == xp_b + 2 * xp;
@@ -36,7 +53,7 @@ bool check_social(live_check& run) {
     const auto sixth = run.state(5).online.account_id;
     const auto later = run.state(5).online.reservation->scheduled_at;
     if (!run.walk(5, run.state(2).player.position + glm::vec3(-1, 0, 0))) { return false; }
-    request_dap(run.state(2), sixth);
+    if (!dap_through_prompt(2, 5)) { return false; }
     std::uint64_t departing_pair = 0;
     if (!run.require("disconnect scenario has a live accepted pair", run.until([&] {
         for (const auto& [id, row] : run.state(2).online.daps) {

@@ -13,6 +13,7 @@
 
 struct shadow_map_fit {
     glm::mat4 view_proj{1.0f};  // world to the map's clip space
+    glm::mat4 world_from_map{1.0f};  // the map's coordinates (0..1, and depth 0..1) back to the world
     float depth_range = 0.0f;   // metres along the sun its depth spans
     // Which map it is, apart from the sun: the snapped corner in light space, and where its depth is centred along
     // the sun. A map drawn for another eye is as good while these match and the depth has moved less than an extent.

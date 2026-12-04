@@ -364,6 +364,46 @@ TEST_CASE("right-click aims the path at the spot under the view and keeps the sh
     CHECK(state.address.setup.face_open == shape);
 }
 
+TEST_CASE("right-click with the stock sand wedge starts the shot at the spot under the view, in a bunker and out of one") {
+    const game_tuning& tuning = shipped_content().tuning;
+    for (const bool in_bunker : {true, false}) {
+        game_state state = started_hole();
+        hole_data hole = straight_hole(glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 300.0f), 60.0f);
+        const glm::vec3 centre(0.0f, 0.0f, 60.0f);
+        if (in_bunker) {
+            hole.material_zones = {circle_zone(material_zone_type::bunker, centre, 12.0f)};
+        }
+        play_hole(state, hole);
+        state.ball->position = resting_on_terrain(state, centre);
+        state.ball->place = ball_place::at_rest;
+        state.player.position = anchor_on_terrain(state.area, centre + glm::vec3(1.5f, 0.0f, 0.0f));
+        state.selected_club = static_cast<std::size_t>(
+            std::find_if(state.clubs.begin(), state.clubs.end(), [](const club_definition& club) { return club.label == "SW"; }) -
+            state.clubs.begin());
+        enter_addressing(state);
+        REQUIRE(state.mode == game_mode::addressing);
+        REQUIRE(lie_at(state.area, state.address.setup.ball_start) == (in_bunker ? ball_lie::bunker : ball_lie::fairway));
+        state.address.look = clamped_look(address_look{glm::radians(60.0f), glm::radians(-8.0f)}, state.tuning.camera);
+        const eye_view eye = my_address_eye(state);
+        const std::optional<glm::vec3> spot = ground_hit(state.area, eye.position, eye.direction, state.tuning.rangefinder,
+                                                         state.tuning.scale);
+        REQUIRE(spot.has_value());
+        const float looked_at = yaw_towards(state.address.setup.ball_start, *spot);
+        game_input aim;
+        aim.aim_at_view = true;
+        update_game(state, aim, 0.016f);
+        const shot_setup& setup = state.address.setup;
+        const ball_on_lie on = ball_on_lie_at(state.area, setup.ball_start, setup.aim_angle, setup.hand, 0.0f, tuning);
+        const float started = club_strike(state.clubs[state.selected_club], setup, on, tuning).launch.direction;
+        if (in_bunker) {
+            CHECK(std::abs(wrap_angle(setup.aim_angle - looked_at)) > glm::radians(1.0f));
+            CHECK(std::abs(wrap_angle(started - looked_at)) < glm::radians(2.0f));
+        } else {
+            CHECK(near(wrap_angle(setup.aim_angle - looked_at), 0.0f, 1e-6f));
+        }
+    }
+}
+
 TEST_CASE("R turns my head between looking up and down over the snap time, with no frame where the view jumps") {
     game_state state = started_hole();
     enter_addressing(state);

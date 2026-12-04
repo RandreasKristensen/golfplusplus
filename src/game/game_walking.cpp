@@ -8,6 +8,7 @@
 #include "game/hub_session.h"
 #include "game/interactables.h"
 #include "game/mode_dispatch.h"
+#include "game/statistics.h"
 #include "game/motion_sync.h"
 #include "game/pacing.h"
 #include "game/rangefinder.h"
@@ -154,6 +155,7 @@ void update_walking(game_state& state, const game_input& input, const float dt, 
 
     const float meters = horizontal_distance(state.player.position, before) * state.tuning.scale.meters_per_world_unit;
     record_movement(state, state.rewards.walking, state.walk_meters_pending, meters);
+    record_distance(state, stat_walked_m, meters);
 
     if (!picking && !state.handling && !answer_give_up_prompt(state, input)) {
         if (input.interact) {

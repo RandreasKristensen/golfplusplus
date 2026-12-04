@@ -13,6 +13,7 @@
 #include "physics/terrain.h"
 #include "game/tree_season.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -333,24 +334,28 @@ struct camera_tuning {
 };
 
 // What shows where a shot will go at address (game/address_play.h
-// preview_shot): a full shot's flight, a point every step_seconds of it;
-// for a putt only a line on the green this long from the ball along where
-// it starts, no break (reading the green is the player's), its points this
-// far apart so it lies on the slope.
+// preview_shot): a full shot's flight for `start_line_share` of its carry
+// (at least `start_line_min_meters`, so a chip shows a line), a point every
+// step_seconds of it; the line's length tells the player about how far the
+// shot goes (owner decision). For a putt only a line on the green this long
+// from the ball along where it starts, no break (reading the green is the
+// player's), its points this far apart so it lies on the slope.
 struct shot_preview_tuning {
     float step_seconds = 0.0f;
-    float start_line_meters = 0.0f;  // a full shot's line, from the ball
+    float start_line_share = 0.0f;
+    float start_line_min_meters = 0.0f;
     float putt_line_meters = 0.0f;
     float putt_line_step_meters = 0.0f;
 };
 
 // The trail drawn behind a ball in flight.
 struct flight_path_tuning {
-    glm::vec3 color{0.0f};
+    // Mine is the tracer_colour setting's (game/settings.h); others' the first.
+    std::vector<glm::vec3> colors;
     float alpha = 0.0f;
     float min_point_spacing = 0.0f;
     int max_points = 0;
-    float line_width = 0.0f;
+    float width_share = 0.0f;  // of the picture's height
     float fade_seconds = 0.0f;  // once the ball rests
 };
 
@@ -481,6 +486,18 @@ struct net_tuning {
     float ride_correction_seconds = 0.0f;
 };
 
+// How long each source's XP awards are kept, hours: past a source's keep its
+// dedupe keys can no longer come again (progress_rollup.h).
+struct xp_award_keeps {
+    float shot = 0.0f;
+    float movement = 0.0f;
+    float item = 0.0f;
+    float collectible = 0.0f;
+    float dap = 0.0f;
+
+    float shortest() const { return std::min({shot, movement, item, collectible, dap}); }
+};
+
 // What the online server allows (server/golfpp_module). Slack covers a
 // client's honest rounding and lag, not cheating.
 struct server_tuning {
@@ -521,6 +538,10 @@ struct server_tuning {
     // at the wheel on a road: a little over steady play, so no one farms it.
     float walk_xp_meters_per_hour = 0.0f;
     float cart_xp_meters_per_hour = 0.0f;
+    // Metres walked and driven are written to the statistics once this many
+    // whole metres wait, and when leaving a room.
+    float distance_count_meters = 0.0f;
+    int history_page_rounds = 0;  // rounds of history a page of my_round_history holds
     float interact_slack = 0.0f;      // world units past an interaction radius
     // How far from the server's clock a shot's time (shot_setup::shot_at)
     // may be, and still pick its weather.
@@ -532,10 +553,13 @@ struct server_tuning {
     // with a mover settles this long after it, and a batch whose steps all
     // end earlier than this counts as standing (step_timeline.h, contact_settle.h).
     float contact_rewind_seconds = 0.0f;
-    // XP awards keep their per-award detail this many days, then are summed
-    // per golfer, skill and month by a job run this often (progress_rollup.h).
-    int xp_award_keep_days = 0;
+    // XP awards keep their per-award detail their source's keep, then are summed
+    // per golfer, skill and month by a job run every xp_rollup_interval_hours
+    // (at most the shortest keep), at most xp_rollup_batch_awards per run
+    // (progress_rollup.h).
+    xp_award_keeps xp_award_keep_hours;
     float xp_rollup_interval_hours = 0.0f;
+    int xp_rollup_batch_awards = 0;
 };
 
 // The sign at every hole's tee (game/hole_sign.h), in world units. It stands
@@ -805,6 +829,16 @@ struct lie_tuning {
     // Metres from the ball to the middle of the stance, and between the feet.
     float stance_ball_distance_meters = 0.0f;
     float stance_width_meters = 0.0f;
+    // A shoe's footprint, whose four corners average the ground under a foot.
+    float foot_length_meters = 0.0f;
+    float foot_width_meters = 0.0f;
+    // How far a golfer digs the feet into bunker sand.
+    float bunker_feet_dig_meters = 0.0f;
+    // Owner departure from real golf: the golfer absorbs part of the slope
+    // (posture, grip, stance), so the club takes `stance_tilt_share` of it,
+    // and no one stands on a bank steeper than `max_stance_degrees`.
+    float stance_tilt_share = 0.0f;
+    float max_stance_degrees = 0.0f;
 };
 
 // How widely a golfer's swing strays and how setups are told apart
@@ -848,15 +882,36 @@ struct golfer_tuning {
 struct dap_tuning {
     float reach_meters = 0.0f;
     float seconds = 0.0f;
+    float offer_seconds = 0.0f;  // how long an unanswered offer stands
+    // The timeline, as shares of `seconds`: the hand raised and drawn back
+    // by windup_share, swung in faster and faster to slap the other's at
+    // contact_share, curled round it by clasp_share, held until
+    // release_share, then let go and fallen.
+    float windup_share = 0.0f;
     float contact_share = 0.0f;
+    float clasp_share = 0.0f;
     float release_share = 0.0f;
-    float hand_height_meters = 0.0f;
-    float rest_height_meters = 0.0f;
-    float hand_side_meters = 0.0f;
-    float hand_forward_meters = 0.0f;
-    float fist_radius_meters = 0.0f;
-    float arm_radius_meters = 0.0f;
-    float thumb_share = 0.0f;
+    float hand_height_meters = 0.0f;  // the palms meet this high, midway between the two
+    // The wrist drawn back from the shoulder: out to its side, back and down.
+    float windup_out_meters = 0.0f;
+    float windup_back_meters = 0.0f;
+    float windup_drop_meters = 0.0f;
+    float elbow_bend_share = 0.0f;  // the raised elbow out of the shoulder-to-wrist line, of its length
+    // The hand, larger than life like the figure's arm: the palm, the four
+    // fingers as one band per joint, and the thumb.
+    float palm_width_meters = 0.0f;
+    float palm_length_meters = 0.0f;
+    float palm_thickness_meters = 0.0f;
+    float finger_width_meters = 0.0f;
+    float finger_thickness_meters = 0.0f;
+    float finger_base_meters = 0.0f;
+    float finger_middle_meters = 0.0f;
+    float finger_tip_meters = 0.0f;
+    float thumb_thickness_meters = 0.0f;
+    float thumb_base_meters = 0.0f;
+    float thumb_middle_meters = 0.0f;
+    float thumb_tip_meters = 0.0f;
+    float grip_curl_degrees = 0.0f;  // each finger joint's bend round the other's hand
 };
 
 // What a ball that hits a person does to them (game/ball_hit_rules.h). The

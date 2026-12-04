@@ -8,7 +8,8 @@
 // (cart_on_ground); going over it turns about its wheels on that side onto
 // its side, its lowest point always on the ground (cart_rolled). Its body
 // wears its owner's paint (game/gear_paint.h). Its wheels and steering
-// wheel turn, at its model's points. GL-free.
+// wheel turn, at its model's points. My radio's face lights its display's
+// dots on the cart it plays from. GL-free.
 
 #include "game/gear_paint.h"
 #include "game/lighting_loader.h"
@@ -19,7 +20,9 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <cstdint>
 #include <string>
+#include <vector>
 
 #include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
@@ -28,6 +31,14 @@
 struct render_strapped_bag {
     std::string model;
     gear_paint paint;
+};
+
+// The cart radio's display as lit (core/cart_radio.h): `rows` x `columns`
+// dots, row by row from the top, each row from the seat's left.
+struct render_radio_face {
+    int columns = 0;
+    int rows = 0;
+    std::vector<std::uint8_t> lit;
 };
 
 // A cart drawn whole: under the middle of its seat at the bottom of its
@@ -43,6 +54,8 @@ struct render_cart {
     std::string model;    // its cart item's model
     gear_paint paint;  // its owner's
     std::map<std::string, render_strapped_bag> bags;  // a mount of its model -> the bag strapped there (bag_batch.h)
+    std::uint64_t owner = 0;  // whose cart (0: mine)
+    std::optional<render_radio_face> radio;  // my radio's face, on the cart it plays from
 };
 
 // The cart's frame in the world: x towards its left, y towards its roof,
@@ -63,7 +76,11 @@ render_cart cart_on_ground(const glm::vec3& position, float yaw, const prop_mode
 render_cart cart_rolled(const glm::vec3& position, float yaw, bool on_left_side, float angle, const prop_model& model,
                         const std::function<float(const glm::vec3&)>& ground_height);
 
-// In `colors`' cart paint for its owner.
+// How many dot columns `model`'s radio display holds at `rows` dots tall,
+// with a dot's margin all round.
+int radio_face_columns(const prop_model& model, int rows);
+
+// In `colors`' cart paint for its owner, with its radio's face when it has one.
 void append_cart_model(prop_batch& batch, const render_cart& cart, const prop_model& model, const scene_colors& colors);
 // A golfer's bag and cart paint colours.
 glm::vec3 bag_paint_color(const figure_colors& colors, const gear_paint& paint);

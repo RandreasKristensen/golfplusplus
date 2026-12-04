@@ -48,8 +48,9 @@ preserving the sixth's prior reservation, early-bus refusal, never-refused hub
 practice drops (replacing, out-of-reach requests at the feet), malformed motion
 claims (an idle step's far start height, unseated ride, address out of reach or
 without a ball) leaving the server's body, address placed at the server's own
-stance, participant/observer dap row/time and exactly-once Social XP, repeat
-refusal/acceptance, guest cleanup, fresh hub reconnect, an earlier group's boarded
+stance, daps offered and accepted through the F prompt (the offer holding nobody),
+participant/observer dap row/time and exactly-once Social XP, repeat
+refusal/acceptance, a lapsed offer refused and unpaid, guest cleanup, fresh hub reconnect, an earlier group's boarded
 golfer blocking an early first-tee call (`tee_too_early`) then leaving its group,
 accepted bus travel, unscored putter-only warmup whose golfer then prepares, clear
 early first-tee preparation of five lane balls, deliberately early first strikes

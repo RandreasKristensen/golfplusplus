@@ -17,6 +17,7 @@
 
 in vec3 v_world;
 in float v_fetch;
+in float v_shore;  // metres to the pond's outline
 
 out vec4 frag_color;
 
@@ -33,6 +34,7 @@ uniform vec3 u_scatter_color;
 uniform vec2 u_water;             // x: longest path; y: refraction pixels
 uniform vec4 u_ripples;           // x: slope; y: wavelength; z: speed; w: fade distance
 uniform vec2 u_glint;             // x: strength; y: sharpness
+uniform float u_shore_soft;       // metres from the shore over which the reflection gives way to the water's own light
 uniform vec2 u_wind;              // m/s at its reference height, x and z
 uniform float u_rain;             // 0 dry .. 1 heaviest
 uniform vec4 u_wind_rough;        // x: the wind's roughness of open water; y: calm share; z: full fetch; w: fine slope
@@ -141,20 +143,25 @@ float water_masked_share(float up, float slope) {
     return 1.0 - smoothstep(-reach, reach, up);
 }
 
+// How far down the picture rough water stretches a reflection, as real
+// ripples do: a share of the picture at full roughness.
+const float streak_spread = 0.03;
+
 // Project the surface into its own mirror. Tilting the lookup displaces the
-// reflected image; unresolved slopes broaden it without changing the scene.
+// reflected image; unresolved slopes broaden it without changing the scene,
+// and the roughness streaks it along the picture's vertical.
 // The mirror holds only the part of the picture the water covers, widened by
 // how far the lookup can move (water_reflection_reach, renderer/water_crop.h
-// mirrors the 0.08, the spread and the slopes here). A point on the surface
+// mirrors the 0.08, the spreads and the slopes here). A point on the surface
 // is at its own picture position in its mirror, and the picture's offsets are
 // the texture's, because the texture is as many texels as the whole picture.
-vec3 reflected_color(vec3 world, vec3 normal, float smear, vec3 air, float clear) {
+vec3 reflected_color(vec3 world, vec3 normal, float smear, float rough, vec3 air, float clear) {
     vec4 clip = u_reflection_view_proj * vec4(world, 1.0);
     vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
     vec4 tilted = u_reflection_view_proj * vec4(world + vec3(normal.x,0,normal.z) *
                                                (0.08 * distance(haze_eye.xyz,world)),1);
     vec2 distortion = (tilted.xy / max(tilted.w,0.01) - clip.xy / clip.w) * 0.5;
-    vec2 spread = vec2(0.003, 0.04) * smear;
+    vec2 spread = vec2(0.003, 0.04) * smear + vec2(0.0, streak_spread * rough);
     vec3 color = vec3(0);
     for (int i = 0; i < SMEAR_SAMPLES; ++i) {
         vec2 offset = spread * (float(i) / float(SMEAR_SAMPLES - 1) - 0.5);
@@ -170,7 +177,8 @@ void main() {
     vec3 view = to_eye / max(eye_meters, 0.001);
     bool below = haze_eye.y < v_world.y;
     float smear;
-    vec3 normal = ripple_normal(v_world, eye_meters, roughness_at(v_world), smear);
+    float rough = roughness_at(v_world);
+    vec3 normal = ripple_normal(v_world, eye_meters, rough, smear);
     vec3 light = flat_light(0.0);
 
     ivec2 size = textureSize(u_beneath_color, 0);
@@ -225,7 +233,11 @@ void main() {
     vec3 glint = sun_color.rgb * u_glint.x * smoothstep(0.0, 0.1, sun_direction.y) *
         ((glint_power + 1.0) / (u_glint.y + 1.0)) *
         pow(max(dot(reflect(-sun_direction.xyz, normal), view), 0.0), glint_power);
-    vec3 reflected = masked < 1.0 ? reflected_color(v_world, normal, smear, air, clear) : scatter;
-    vec3 surface = mix(scatter, mix(reflected, scatter, masked), fresnel) + glint;
+    // Shallow water and the wet bank show the water's own light, so the
+    // mirrored bank fades out before it meets the real one at the waterline.
+    float shore = 1.0 - smoothstep(0.0, u_shore_soft, v_shore);
+    float own = max(masked, shore);
+    vec3 reflected = own < 1.0 ? reflected_color(v_world, normal, smear, rough, air, clear) : scatter;
+    vec3 surface = mix(scatter, mix(reflected, scatter, own), fresnel) + glint;
     frag_color = vec4(surface * clear + air + (1.0 - fresnel) * through, 1.0);
 }

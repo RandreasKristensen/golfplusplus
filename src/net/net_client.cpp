@@ -25,7 +25,7 @@ stdb_string view(const std::string& text) {
 // The reducers net_commands call: the game answers their refusals.
 bool gameplay_reducer(const std::string& reducer) {
     for (const char* name : {reducer_update_motion, reducer_take_shot, reducer_tee_up, reducer_claim_collectible,
-                             reducer_dap, reducer_use_item, reducer_place_practice_ball, reducer_pick_up_ball, reducer_play_ball, reducer_give_up_hole, "start_booked_round",
+                             reducer_offer_dap, reducer_accept_dap, reducer_use_item, reducer_place_practice_ball, reducer_pick_up_ball, reducer_play_ball, reducer_give_up_hole, "start_booked_round",
                              reducer_leave_group, reducer_take_wheel, reducer_leave_wheel, reducer_board_cart,
                              reducer_leave_cart, reducer_right_cart, reducer_set_flag, reducer_god_strike,
                              reducer_place_bag, reducer_take_club, reducer_set_golfer}) {
@@ -68,7 +68,7 @@ std::vector<std::size_t> stdb_header_layout() {
     describe(sizeof(stdb_player), {offsetof(stdb_player, account_id), offsetof(stdb_player, display_name),
                                    offsetof(stdb_player, online), offsetof(stdb_player, hand),
                                    offsetof(stdb_player, natural_shape),
-                                   offsetof(stdb_player, favourite_colour)});
+                                   offsetof(stdb_player, favourite_colour), offsetof(stdb_player, title)});
     describe(sizeof(stdb_golfer_skill), {offsetof(stdb_golfer_skill, id), offsetof(stdb_golfer_skill, golfer_id),
                                          offsetof(stdb_golfer_skill, skill_id), offsetof(stdb_golfer_skill, xp)});
     describe(sizeof(stdb_golfer_progress),
@@ -82,6 +82,20 @@ std::vector<std::size_t> stdb_header_layout() {
               offsetof(stdb_collected, claimed_at_holes_completed)});
     describe(sizeof(stdb_world_flag),
              {offsetof(stdb_world_flag, id), offsetof(stdb_world_flag, golfer_id), offsetof(stdb_world_flag, flag)});
+    describe(sizeof(stdb_golfer_statistic),
+             {offsetof(stdb_golfer_statistic, id), offsetof(stdb_golfer_statistic, golfer_id),
+              offsetof(stdb_golfer_statistic, statistic_id), offsetof(stdb_golfer_statistic, value)});
+    describe(sizeof(stdb_golfer_course),
+             {offsetof(stdb_golfer_course, id), offsetof(stdb_golfer_course, golfer_id), offsetof(stdb_golfer_course, course_id),
+              offsetof(stdb_golfer_course, holes_played), offsetof(stdb_golfer_course, rounds_completed),
+              offsetof(stdb_golfer_course, best_round), offsetof(stdb_golfer_course, best_round_par),
+              offsetof(stdb_golfer_course, round_holes)});
+    describe(sizeof(stdb_achievement),
+             {offsetof(stdb_achievement, id), offsetof(stdb_achievement, account_id), offsetof(stdb_achievement, achievement_id)});
+    describe(sizeof(stdb_round_history),
+             {offsetof(stdb_round_history, id), offsetof(stdb_round_history, golfer_id), offsetof(stdb_round_history, course_id),
+              offsetof(stdb_round_history, strokes), offsetof(stdb_round_history, strokes_count)});
+    describe(sizeof(stdb_history_page), {offsetof(stdb_history_page, before_id), offsetof(stdb_history_page, request_id)});
     describe(sizeof(stdb_room), {offsetof(stdb_room, room_id), offsetof(stdb_room, course_id), offsetof(stdb_room, player_count), offsetof(stdb_room, world_id), offsetof(stdb_room, kind)});
     describe(sizeof(stdb_room_member),
              {offsetof(stdb_room_member, account_id), offsetof(stdb_room_member, room_id), offsetof(stdb_room_member, group_id),
@@ -151,6 +165,7 @@ std::vector<std::size_t> stdb_header_layout() {
              {offsetof(stdb_lightning_strike, room_id), offsetof(stdb_lightning_strike, account_id),
               offsetof(stdb_lightning_strike, x), offsetof(stdb_lightning_strike, y), offsetof(stdb_lightning_strike, z)});
     describe(sizeof(stdb_dap), {offsetof(stdb_dap, id), offsetof(stdb_dap, room_id), offsetof(stdb_dap, first), offsetof(stdb_dap, second), offsetof(stdb_dap, started_at), offsetof(stdb_dap, first_x), offsetof(stdb_dap, first_y), offsetof(stdb_dap, first_z), offsetof(stdb_dap, second_x), offsetof(stdb_dap, second_y), offsetof(stdb_dap, second_z)});
+    describe(sizeof(stdb_dap_offer), {offsetof(stdb_dap_offer, asker), offsetof(stdb_dap_offer, room_id), offsetof(stdb_dap_offer, target), offsetof(stdb_dap_offer, expires_at)});
     describe(sizeof(stdb_item_use_event), {offsetof(stdb_item_use_event, room_id), offsetof(stdb_item_use_event, account_id),
                                            offsetof(stdb_item_use_event, item_id)});
     describe(sizeof(stdb_loadout_mount), {offsetof(stdb_loadout_mount, mount), offsetof(stdb_loadout_mount, item_id)});
@@ -451,7 +466,7 @@ void net_client::send_commands(game_state& state) {
             break;
         case net_command_type::set_golfer:
             stdb_set_golfer(client, static_cast<std::uint8_t>(command.golfer.hand), command.golfer.natural,
-                            command.golfer.colour);
+                            command.golfer.colour, command.golfer.title.data(), command.golfer.title.size());
             break;
         case net_command_type::place_practice_ball:
             stdb_place_practice_ball(client, command.room_id, command.placed.x, command.placed.y, command.placed.z);
@@ -462,8 +477,10 @@ void net_client::send_commands(game_state& state) {
         case net_command_type::claim_collectible:
             stdb_claim_collectible(client, room_id_, command.collectible_id.data(), command.collectible_id.size());
             break;
-        case net_command_type::dap:
-            stdb_dap_up(client, command.room_id, command.target_account); break;
+        case net_command_type::offer_dap:
+            stdb_offer_dap(client, command.room_id, command.target_account); break;
+        case net_command_type::accept_dap:
+            stdb_accept_dap(client, command.room_id, command.target_account); break;
         case net_command_type::use_item:
             stdb_use_item(client, room_id_, command.item_id.data(), command.item_id.size());
             break;
@@ -472,6 +489,9 @@ void net_client::send_commands(game_state& state) {
             break;
         case net_command_type::play_ball:
             stdb_play_ball(client, room_id_, command.ball_id);
+            break;
+        case net_command_type::open_round_history:
+            stdb_open_round_history(client, command.before_id, command.request_id);
             break;
         case net_command_type::open_tee_book:
             ++book_request_;
@@ -665,7 +685,8 @@ void net_client::handle_row(const stdb_event& event, game_state& state) {
         // My own row comes once, from my own subscription: the room's holds
         // it again without a second insert, so it is read here, not there.
         if (row.player.account_id == account_id_ && account_id_ != 0 && change != STDB_ROW_DELETE) {
-            state.online.golfer = golfer_row{hand_of(row.player.hand), row.player.natural_shape, row.player.favourite_colour};
+            state.online.golfer = golfer_row{hand_of(row.player.hand), row.player.natural_shape, row.player.favourite_colour,
+                                             text_of(row.player.title)};
         }
         room_.apply(event, account_id_, local_now(), clock_, state);
         break;
@@ -750,6 +771,43 @@ void net_client::handle_row(const stdb_event& event, game_state& state) {
         apply_view_change(completed_courses_, row.completed_course.id, change, text_of(row.completed_course.course_id));
         progress_changed_ = true;
         break;
+    case STDB_TABLE_MY_STATISTICS:
+        apply_view_change(statistics_, row.golfer_statistic.id, change,
+                          {text_of(row.golfer_statistic.statistic_id), row.golfer_statistic.value});
+        progress_changed_ = true;
+        break;
+    case STDB_TABLE_MY_COURSE_RECORDS: {
+        const stdb_golfer_course& c = row.golfer_course;
+        course_record record;
+        record.holes_played = c.holes_played;
+        record.rounds_completed = c.rounds_completed;
+        if (c.best_round > 0) {
+            record.best_round = c.best_round;
+            record.best_round_par = c.best_round_par;
+            record.round_holes = c.round_holes;
+        }
+        apply_view_change(course_records_, c.id, change, {text_of(c.course_id), record});
+        progress_changed_ = true;
+        break;
+    }
+    // History: a page the view drops stays read (online_view::history).
+    case STDB_TABLE_MY_ROUND_HISTORY:
+        if (change != STDB_ROW_DELETE) {
+            const stdb_round_history& r = row.round_history;
+            state.online.history[r.id] =
+                played_round{text_of(r.course_id), std::vector<int>(r.strokes, r.strokes + r.strokes_count)};
+        }
+        break;
+    case STDB_TABLE_MY_HISTORY_PAGE:
+        if (change != STDB_ROW_DELETE && row.history_page.request_id == state.online.history_request) {
+            state.online.history_answered = row.history_page.request_id;
+            state.online.history_before = row.history_page.before_id;
+        }
+        break;
+    case STDB_TABLE_MY_ACHIEVEMENTS:
+        apply_view_change(achievements_, row.achievement.id, change, text_of(row.achievement.achievement_id));
+        progress_changed_ = true;
+        break;
     case STDB_TABLE_MY_COLLECTED: {
         const stdb_collected& c = row.collected;
         apply_view_change(collected_, c.id, change,
@@ -828,6 +886,11 @@ void net_client::subscribe_self() {
                                                       "SELECT * FROM my_completed_courses",
                                                       "SELECT * FROM my_collected",
                                                       "SELECT * FROM my_world_flags",
+                                                      "SELECT * FROM my_statistics",
+                                                      "SELECT * FROM my_course_records",
+                                                      "SELECT * FROM my_achievements",
+                                                      "SELECT * FROM my_round_history",
+                                                      "SELECT * FROM my_history_page",
                                                       "SELECT * FROM running_effect WHERE account_id = " + id,
                                                       "SELECT * FROM room_member WHERE account_id = " + id,
                                                   });
@@ -861,6 +924,7 @@ void net_client::subscribe_room(const std::uint64_t room_id) {
             "SELECT * FROM lightning_strike_event WHERE room_id = " + id,
             "SELECT * FROM item_use_event WHERE room_id = " + id,
             "SELECT * FROM dap_pair WHERE room_id = " + id,
+            "SELECT * FROM dap_offer WHERE room_id = " + id,
             // Mine alone: the cart I ride in as its driver sends it.
             "SELECT * FROM ride_motion WHERE rider = " + std::to_string(account_id_),
             // Room members' names and what they have equipped.
@@ -906,6 +970,9 @@ void net_client::forget_progress(game_state& state) {
     completed_courses_.clear();
     collected_.clear();
     world_flags_.clear();
+    statistics_.clear();
+    course_records_.clear();
+    achievements_.clear();
     effects_.clear();
     reservation_.reset();
     tee_slots_.clear();
@@ -953,6 +1020,15 @@ save_data net_client::progress() const {
     }
     for (const auto& [id, flag] : world_flags_) {
         progress.world_flags.push_back(flag);
+    }
+    for (const auto& [id, statistic] : statistics_) {
+        progress.statistics.totals[statistic.first] = statistic.second;
+    }
+    for (const auto& [id, course] : course_records_) {
+        progress.statistics.courses[course.first] = course.second;
+    }
+    for (const auto& [id, earned] : achievements_) {
+        progress.achievements.push_back(earned);
     }
     return progress;
 }

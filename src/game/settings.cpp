@@ -14,6 +14,33 @@ std::optional<setting_definition> setting_from_json(const json& value) {
     const std::optional<std::string> id = json_string(value, "id");
     const std::optional<std::string> label = json_string(value, "label");
     const std::optional<std::string> value_text = json_string(value, "value");
+    if (const std::optional<std::string> action = json_string(value, "action")) {
+        if (!id || id->empty() || !label || label->empty() || !value_text || value_text->empty() ||
+            *action != setting_action_open_music_folder) {
+            return std::nullopt;
+        }
+        setting_definition definition;
+        definition.id = *id;
+        definition.label_key = *label;
+        definition.value_key = *value_text;
+        definition.max = 1;
+        definition.step = 1;
+        definition.action = *action;
+        definition.hint_key = json_string(value, "hint").value_or("");
+        return definition;
+    }
+    if (json_bool(value, "titles").value_or(false)) {
+        if (!id || id->empty() || !label || label->empty()) {
+            return std::nullopt;
+        }
+        setting_definition definition;
+        definition.id = *id;
+        definition.label_key = *label;
+        definition.step = 1;
+        definition.golfer = true;
+        definition.runtime_values = true;
+        return definition;
+    }
     const json* value_texts = json_array(value, "values");
     const std::optional<int> min = json_int(value, "min");
     const std::optional<int> max = json_int(value, "max");
@@ -26,7 +53,8 @@ std::optional<setting_definition> setting_from_json(const json& value) {
     }
     setting_definition definition{*id,  *label,         value_text.value_or(""),
                                   {},   *min,           *max,
-                                  *step, *default_value, json_bool(value, "golfer").value_or(false)};
+                                  *step, *default_value, json_bool(value, "golfer").value_or(false),
+                                  {},   {}};
     if (value_texts != nullptr) {
         const int range = *max - *min;
         if (range % *step != 0 || value_texts->size() != static_cast<std::size_t>(range / *step + 1)) {
@@ -69,6 +97,7 @@ const setting_definition* find_setting(const std::vector<setting_definition>& de
 bool has_applied_settings(const std::vector<setting_definition>& definitions) {
     return find_setting(definitions, setting_master_volume) != nullptr &&
         find_setting(definitions, setting_music_volume) != nullptr &&
+        find_setting(definitions, setting_radio_volume) != nullptr &&
         find_setting(definitions, setting_field_of_view) != nullptr &&
         find_setting(definitions, setting_mouse_sensitivity) != nullptr &&
         find_setting(definitions, setting_fullscreen) != nullptr &&
@@ -78,7 +107,8 @@ bool has_applied_settings(const std::vector<setting_definition>& definitions) {
         find_setting(definitions, setting_interact_prompt) != nullptr &&
         find_setting(definitions, setting_handedness) != nullptr &&
         find_setting(definitions, setting_favourite_colour) != nullptr &&
-        find_setting(definitions, setting_natural_shape) != nullptr;
+        find_setting(definitions, setting_tracer_colour) != nullptr &&
+        find_setting(definitions, setting_natural_shape) != nullptr && find_setting(definitions, setting_title) != nullptr;
 }
 
 int setting_value(const settings_values& values, const setting_definition& definition) {
@@ -119,7 +149,7 @@ std::optional<settings_values> parse_settings_from_text(const std::string& text,
     }
     settings_values values;
     for (const setting_definition& definition : definitions) {
-        if (definition.golfer) {
+        if (definition.golfer || !definition.action.empty()) {
             continue;
         }
         if (const std::optional<int> value = json_int(*stored, definition.id.c_str())) {
@@ -135,7 +165,7 @@ std::string settings_to_text(const settings_values& values, const std::vector<se
     json stored = json::object();
     for (const auto& [id, value] : values) {
         const setting_definition* definition = find_setting(definitions, id);
-        if (definition == nullptr || !definition->golfer) {
+        if (definition == nullptr || (!definition->golfer && definition->action.empty())) {
             stored[id] = value;
         }
     }

@@ -207,7 +207,35 @@ TEST_CASE("each game mode has its camera rig") {
     CHECK(near(live_camera_view(state, test_fov_degrees).position, follow.position));
 }
 
-TEST_CASE("the preview is only the start of the simulated shot in still air: from the ball, start_line_meters out") {
+namespace {
+// What a preview line shows of `setup`, against the same shot simulated in still air, in world units.
+struct previewed_start {
+    float line = 0.0f;     // from the ball to the line's last point
+    float step = 0.0f;     // the last step's travel: where the line stops is one step past the cut
+    float carry = 0.0f;    // from the ball to where the shot first comes down
+    float minimum = 0.0f;  // the shortest line a shot's start shows
+};
+
+previewed_start previewed_start_of(const game_state& state, const shot_setup& setup) {
+    const shot_preview preview = preview_shot(state, setup);
+    shot_course course = current_shot_course(state);
+    course.weather = course_weather_at(state, shot_unix_ms(state));
+    course.weather.wind = glm::vec3(0.0f);
+    const shot_result shot = simulate_shot(setup, course, state.tuning, state.clubs);
+    const auto landing = std::find_if(shot.events.begin(), shot.events.end(),
+                                      [](const shot_event& event) { return event.kind == shot_event_kind::land; });
+    CHECK(landing != shot.events.end());
+    CHECK(preview.line.size() > 2U);
+    const glm::vec3 last = preview.line.back();
+    const glm::vec3 before_last = preview.line.size() > 1U ? preview.line[preview.line.size() - 2] : last;
+    const float lands = landing != shot.events.end() ? landing->time : shot.duration;
+    return previewed_start{horizontal_distance(last, setup.ball_start), horizontal_distance(last, before_last),
+                           horizontal_distance(shot_position_at(shot, lands), setup.ball_start),
+                           state.tuning.shot_preview.start_line_min_meters / state.tuning.scale.meters_per_world_unit};
+}
+}
+
+TEST_CASE("the preview is only the start of the simulated shot in still air: from the ball, start_line_share of its carry out") {
     game_state state = started_hole();
     enter_addressing(state);
     REQUIRE(state.mode == game_mode::addressing);
@@ -224,11 +252,14 @@ TEST_CASE("the preview is only the start of the simulated shot in still air: fro
     for (std::size_t i = 0; i < data.osd_line.size(); ++i) {
         CHECK(near(data.osd_line[i], shot_position_at(shot, static_cast<float>(i) * step), 0.001f));
     }
-    // It ends just past start_line_meters, nowhere near where the shot lands.
-    const float start_line = state.tuning.shot_preview.start_line_meters / state.tuning.scale.meters_per_world_unit;
-    CHECK(horizontal_distance(data.osd_line.back(), ball) >= start_line);
-    CHECK(horizontal_distance(data.osd_line[data.osd_line.size() - 2], ball) < start_line);
-    CHECK(horizontal_distance(shot.rest_position, ball) > 5.0f * start_line);
+    // Points are one step apart, so the line ends at the first point past the share: no more than one step's
+    // travel beyond it, nowhere near where the shot comes down.
+    const previewed_start start = previewed_start_of(state, state.address.setup);
+    const float share_of_carry = state.tuning.shot_preview.start_line_share * start.carry;
+    REQUIRE(share_of_carry > start.minimum);
+    CHECK(start.line >= share_of_carry);
+    CHECK(start.line - share_of_carry <= start.step);
+    CHECK(start.carry > 2.0f * start.line);
 
     // Only a changed setup is simulated again.
     const std::vector<glm::vec3> before = state.address.preview->line;
@@ -238,6 +269,56 @@ TEST_CASE("the preview is only the start of the simulated shot in still air: fro
     longer.backswing_steps = -10;
     update_game(state, longer, 0.016f);
     CHECK(state.address.preview->line != before);
+}
+
+TEST_CASE("a driver's preview line is longer than a wedge's, each the share of its own carry") {
+    game_state state = started_hole();
+    enter_addressing(state);
+    REQUIRE(state.mode == game_mode::addressing);
+    shot_setup driver = state.address.setup;
+    driver.club_id = "driver";
+    driver.backswing = 1.0f;
+    shot_setup wedge = driver;
+    wedge.club_id = "lob_wedge";
+    const previewed_start long_shot = previewed_start_of(state, driver);
+    const previewed_start short_shot = previewed_start_of(state, wedge);
+    CHECK(long_shot.carry > short_shot.carry);
+    CHECK(long_shot.line > short_shot.line);
+    // The line stops at the first point one step apart past the share, so it is within a step of it.
+    for (const previewed_start& start : {long_shot, short_shot}) {
+        const float share_of_carry = state.tuning.shot_preview.start_line_share * start.carry;
+        REQUIRE(share_of_carry > start.minimum);
+        CHECK(start.line >= share_of_carry);
+        CHECK(start.line - share_of_carry <= start.step);
+    }
+}
+
+TEST_CASE("a short shot's preview shows at least the minimum line, or runs to where it first comes down") {
+    game_state state = started_hole();
+    enter_addressing(state);
+    REQUIRE(state.mode == game_mode::addressing);
+    bool reaches_minimum = false;
+    bool comes_down_first = false;
+    for (const float backswing : {0.05f, 0.08f, 0.12f, 0.16f, 0.2f, 0.25f, 0.3f}) {
+        shot_setup chip = state.address.setup;
+        chip.club_id = "lob_wedge";
+        chip.backswing = backswing;
+        const previewed_start start = previewed_start_of(state, chip);
+        if (state.tuning.shot_preview.start_line_share * start.carry >= start.minimum) {
+            continue;
+        }
+        if (start.carry < start.minimum) {
+            // It never reaches the minimum: the line ends where the shot first comes down.
+            CHECK(near(start.line, start.carry, 0.001f));
+            comes_down_first = true;
+        } else {
+            CHECK(start.line >= start.minimum);
+            CHECK(start.line - start.minimum <= start.step);
+            reaches_minimum = true;
+        }
+    }
+    CHECK(reaches_minimum);
+    CHECK(comes_down_first);
 }
 
 TEST_CASE("a chip's preview runs to where it first comes down and ends there, fading out over its flight") {
@@ -259,8 +340,8 @@ TEST_CASE("a chip's preview runs to where it first comes down and ends there, fa
                                       [](const shot_event& event) { return event.kind == shot_event_kind::land; });
     REQUIRE(landing != shot.events.end());
     const glm::vec3 lands = shot_position_at(shot, landing->time);
-    const float start_line = state.tuning.shot_preview.start_line_meters / state.tuning.scale.meters_per_world_unit;
-    REQUIRE(horizontal_distance(lands, ball) < start_line);
+    const float minimum = state.tuning.shot_preview.start_line_min_meters / state.tuning.scale.meters_per_world_unit;
+    REQUIRE(horizontal_distance(lands, ball) < minimum);
     // It comes down where the shot does, and shows nothing of the roll after.
     CHECK(near(preview.line.back(), lands, 0.001f));
     CHECK(preview.line[preview.line.size() / 2].y > ball.y);
@@ -339,7 +420,7 @@ TEST_CASE("my figure casts the sun's shadow where I stand, at my ball while I ad
     CHECK(!frame_for(state).my_figure.has_value());
 }
 
-TEST_CASE("the flagstick casts its own fixed geometry into the sun shadow map") {
+TEST_CASE("the flag casts its own fixed geometry into the sun shadow map, the pole its exact shadow outside it") {
     game_state state = started_hole();
     render_data data = frame_for(state);
     REQUIRE(data.show_hole);
@@ -353,30 +434,51 @@ TEST_CASE("the flagstick casts its own fixed geometry into the sun shadow map") 
     REQUIRE(!casters.vertices().empty());
     world_marker_batch visible;
     const flag_pose flag{data.weather.flag_wind,data.weather.flag_lift,data.weather.flag_phase,data.weather.flag_flap};
-    // The shadow map draws the pole as wide as the main view does.
-    const world_marker_scene scene=marker_scene_for(data,shadow_picture_height);
-    const float pole_radius=flagstick_draw_radius(scene,data.pin_position,data.pin_visual_height_meters,scene.pixel_per_meter);
-    append_pin_flagstick(visible,data.pin_position,data.pin_visual_height_meters,test_scene_colors().markers,
-                         test_scene_colors().glow,flag,pole_radius);
+    // The map holds the flag alone: a pole thinner than a texel is shaded exactly by the receivers.
+    append_pin_flag(visible,data.pin_position,data.pin_visual_height_meters,test_scene_colors().markers,
+                    test_scene_colors().glow,flag);
     REQUIRE(casters.vertices().size()==visible.vertices().size());
     for(std::size_t i=0;i<visible.vertices().size();++i) {
         CHECK(near(casters.vertices()[i].position,visible.vertices()[i].position));
     }
-    const std::size_t pole_vertices=primitive_cylinder_segments*12;
-    for(std::size_t i=0;i<pole_vertices;++i) {
-        const auto offset=casters.vertices()[i].position-data.pin_position;
-        CHECK(glm::length(horizontal(offset))<=pole_radius+0.0001f);
-        CHECK(offset.y>=-0.0001f);
-        CHECK(offset.y<=data.pin_visual_height_meters+0.0001f);
-    }
+    // Its pole is among those the receivers shade by, standing where the picture draws it.
+    const std::vector<shadow_flagstick> standing=standing_flagsticks(marker_scene_for(data,shadow_picture_height));
+    REQUIRE(standing.size()==1U);
+    CHECK(standing[0].foot==data.pin_position);
+    CHECK(standing[0].height==data.pin_visual_height_meters);
 
     // Taken out, it lies there and still casts; standing, nothing does.
     data.flags_out.push_back(data.pin_position);
+    CHECK(standing_flagsticks(marker_scene_for(data,shadow_picture_height)).empty());
     build_shadow_casters(casters, data, test_scene_colors());
     CHECK(casters.vertices().empty());
     data.lying_flags.emplace_back(data.pin_position + glm::vec3(0.5f, 0.0f, 0.0f), data.pin_position + glm::vec3(2.5f, 0.0f, 0.0f));
     build_shadow_casters(casters, data, test_scene_colors());
     CHECK(!casters.vertices().empty());
+}
+
+TEST_CASE("my flight line wears the tracer colour setting's, another player's the first colour") {
+    game_state state = started_game(fixture_hub_course());
+    REQUIRE(state.tuning.flight_path.colors.size() >= 2U);
+    state.tracer_colour = 1;
+    state.my_flight_line.points = {glm::vec3(0.0f), glm::vec3(1.0f)};
+    state.play = play_mode::online;
+    state.online.account_id = 1;
+    state.online.status = net_status::connected;
+    remote_shot shot;
+    shot.trail.points = {glm::vec3(2.0f), glm::vec3(3.0f)};
+    state.remote_shots[2] = shot;
+
+    const render_data data = frame_for(state);
+    REQUIRE(data.flight_lines.size() == 2U);
+    const auto mine = std::find_if(data.flight_lines.begin(), data.flight_lines.end(),
+                                   [](const render_flight_line& line) { return line.points[0] == glm::vec3(0.0f); });
+    const auto theirs = std::find_if(data.flight_lines.begin(), data.flight_lines.end(),
+                                     [](const render_flight_line& line) { return line.points[0] == glm::vec3(2.0f); });
+    REQUIRE(mine != data.flight_lines.end());
+    REQUIRE(theirs != data.flight_lines.end());
+    CHECK(mine->color == state.tuning.flight_path.colors[1]);
+    CHECK(theirs->color == state.tuning.flight_path.colors[0]);
 }
 
 TEST_CASE("online frames show other players, their tags, balls and trails; offline ones none") {

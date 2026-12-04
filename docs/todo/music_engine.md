@@ -37,7 +37,7 @@ built, record the outcomes in the docs named below and delete this file.
   stretches with silence between songs (and how long)? Quieter or off while
   anyone in my group addresses or swings?
 - [ ] **With the ambience and the radio.** Does the ambience stay under the
-  music? When the cart radio (`cart_radio.md`) plays, does the score fade out
+  music? When the cart radio (`src/audio/radio_stream.h`) plays, does the score fade out
   and come back after?
 - [ ] **Where it is heard.** In my head (unplaced, like the ambience today),
   or does the hub's music come from the terrace's speakers? Muffled under
@@ -103,9 +103,8 @@ are (`src/game/world_sounds.h`), never read from keys.
 
 ## Running in parallel with other todos
 
-Shared with `cart_radio.md`
-(`src/audio/`, the music and radio volumes, the radio fading the score) and
-`figure_cart_covers.md` (`settings.json`). No protocol or save changes unless online
+Shared with `figure_cart_covers.md` (`settings.json`); the cart radio
+(`src/audio/radio_stream.h`) already has its own track, group and volume. No protocol or save changes unless online
 music is decided.
 
 ## Checks

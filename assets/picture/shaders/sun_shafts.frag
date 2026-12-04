@@ -96,7 +96,7 @@ void main() {
         float sample_meters = clamp((float(k) + 0.5 - phase) * step_meters, start, end);
         vec3 point = haze_eye.xyz + ray.xyz * sample_meters;
         vec3 coords = (u_shadow_view_proj * vec4(point, 1.0)).xyz * 0.5 + 0.5;
-        shaded += (after - before) * (1.0 - shadow_map_light(coords));
+        shaded += (after - before) * (1.0 - shadow_map_taps(coords));
         before = after;
     }
     taken += haze_sun_glow(ray.xyz) * shaded;

@@ -126,6 +126,14 @@ server_content_load_result parse_server_content(const content_files& files) {
         return result;
     }
     content.skills = std::move(*skills);
+    const std::optional<std::string> achievements_text = file_text(files, achievements_path);
+    std::optional<achievement_catalog> achievements =
+        achievements_text ? parse_achievement_catalog_from_text(*achievements_text) : std::nullopt;
+    if (!achievements) {
+        result.error = std::string("cannot load ") + achievements_path;
+        return result;
+    }
+    content.achievements = std::move(*achievements);
     if (const std::string unlisted = unpayable_skill(content.skills, content.rewards, content.items); !unlisted.empty()) {
         result.error = "XP paid into " + unlisted + ", which " + skills_path + " does not list as earned";
         return result;

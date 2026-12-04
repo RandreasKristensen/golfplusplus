@@ -1,5 +1,6 @@
 #include "doctest.h"
 
+#include "renderer/flagstick_shadow.h"
 #include "renderer/lighting_uniforms.h"
 #include "renderer/primitive_mesh.h"
 #include "renderer/render_mesh.h"
@@ -18,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <optional>
@@ -456,4 +458,39 @@ TEST_CASE("uniform location cache holds a backdrop's 35 names and lamp array ele
     CHECK(calls == static_cast<int>(names.size()));
     CHECK(cache.size() == names.size());
     CHECK(uniform_location_cache::capacity >= 64U);
+}
+
+TEST_CASE("the shadow map's receivers read the flagsticks' pole block the shadow pass uploads") {
+    const std::filesystem::path shaders = std::filesystem::path(asset_root()) / "picture" / "shaders";
+    const std::optional<std::string> light = read_text_file(shaders / "shadow_map_light.glsl");
+    REQUIRE(light.has_value());
+    // The block's name and size are the CPU's (renderer/flagstick_shadow.h).
+    CHECK(light->find(std::string("uniform ") + flagstick_shadow_block_name + " {") != std::string::npos);
+    CHECK(light->find("layout(std140) uniform") != std::string::npos);
+    const std::string declared = "const int max_flagsticks = ";
+    const std::size_t at = light->find(declared);
+    REQUIRE(at != std::string::npos);
+    CHECK(std::atoi(light->c_str() + at + declared.size()) == max_shadow_flagsticks);
+    CHECK(light->find("vec4 flagstick_pole[max_flagsticks]") != std::string::npos);
+    // The sun shafts read the map's taps alone; every surface reads the one function with the poles in it.
+    const std::optional<std::string> shafts = read_text_file(shaders / "sun_shafts.frag");
+    REQUIRE(shafts.has_value());
+    CHECK(shafts->find("shadow_map_taps(") != std::string::npos);
+    CHECK(shafts->find("shadow_map_light(") == std::string::npos);
+    for (const char* name : {"terrain.frag", "tee_box.frag", "prop.frag", "tree.frag", "tree_image.frag", "grass_blade.frag", "falling_leaf.frag"}) {
+        const std::optional<std::string> source = read_text_file(shaders / name);
+        REQUIRE(source.has_value());
+        CHECK(source->find("shadow_map_light(") != std::string::npos);
+        CHECK(source->find("shadow_map_taps(") == std::string::npos);
+    }
+}
+
+TEST_CASE("a far tree's image never normalizes a stored normal that rounded to nothing") {
+    // An 8-bit normal premultiplied by a sliver of coverage can decode to exactly zero, and
+    // normalize(0) is NaN: one such pixel smears a white line down the picture (the white blip).
+    const std::optional<std::string> source =
+        read_text_file(std::filesystem::path(asset_root()) / "picture" / "shaders" / "tree_image.frag");
+    REQUIRE(source.has_value());
+    CHECK(source->find("normalize(stored.rgb") == std::string::npos);
+    CHECK(source->find("dot(stored_normal, stored_normal) > 1.0e-6 ? normalize(stored_normal) : toward") != std::string::npos);
 }

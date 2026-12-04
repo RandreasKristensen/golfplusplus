@@ -6,11 +6,18 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 inline constexpr const char* rewards_path = "play/progression/rewards.json";
 
 struct xp_reward {
     std::string skill_id;
+    int xp = 0;
+};
+
+// One number paid in full to each listed skill, so the amounts are equal.
+struct shot_xp_reward {
+    std::vector<std::string> skill_ids;
     int xp = 0;
 };
 
@@ -21,7 +28,7 @@ struct movement_xp_rate {
 
 struct reward_rules {
     xp_reward dap; // each participant, once per accepted paired greeting
-    xp_reward shot;  // per stroke taken
+    shot_xp_reward shot; // per stroke taken
     movement_xp_rate walking;
     movement_xp_rate cart_on_road;
 };

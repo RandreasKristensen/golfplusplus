@@ -78,7 +78,7 @@ SPACETIMEDB_REDUCER(book_tee, ReducerContext ctx, std::uint64_t room_id, std::ui
     std::uint32_t lane = 0;
     while (lanes.count(lane) != 0) { ++lane; }
     const auto booking = ctx.db[tee_reservation].insert(tee_reservation_row{0, me.member->account_id, slot.slot_id,
-        0, 1, lane, true, false, takes_cart, std::vector<std::int32_t>(course->holes.size(), 0)});
+        0, 1, lane, true, false, takes_cart, std::vector<std::int32_t>(course->holes.size(), 0), 0});
     slot.booked_count += 1;
     ctx.db[tee_slot_slot_id].update(slot);
     // Checked when the bus leaves (tee_missed) and when the first strike is due.

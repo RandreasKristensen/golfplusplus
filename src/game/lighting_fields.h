@@ -167,6 +167,7 @@ inline constexpr bounded_field<water_style> water_fields[] = {
     {"caustic_strength", &water_style::caustic_strength, 0.0f, 16.0f},
     {"caustic_cell_meters", &water_style::caustic_cell_meters, 0.1f, 10.0f},
     {"wobble_height_share", &water_style::wobble_height_share, 0.0f, 0.05f},
+    {"shore_soft_meters", &water_style::shore_soft_meters, 0.01f, 10.0f},
 };
 
 inline constexpr bounded_field<terrain_lod_style> terrain_lod_fields[] = {
@@ -294,7 +295,8 @@ inline constexpr bounded_field<rain_style> rain_fields[] = {
     {"streak_seconds", &rain_style::streak_seconds, 0.0f, 1.0f},
     {"light_alpha", &rain_style::light_alpha, 0.0f, 1.0f},
     {"heavy_alpha", &rain_style::heavy_alpha, 0.0f, 1.0f},
-    {"near_fade", &rain_style::near_fade, 0.0f, max_volume_size},
+    // Never 0: the streaks' smoothstep(0, near_fade, d) is undefined then.
+    {"near_fade", &rain_style::near_fade, 0.01f, max_volume_size},
 };
 
 inline constexpr float max_wind_speed = 60.0f;
@@ -311,6 +313,7 @@ inline constexpr bounded_field<wind_style> wind_fields[] = {
     {"speck_calm_share", &wind_style::speck_calm_share, 0.0f, 1.0f},
     {"speck_seconds", &wind_style::speck_seconds, 0.0f, 1.0f},
     {"speck_tumble", &wind_style::speck_tumble, 0.0f, max_caster_metres},
+    {"speck_near_fade", &wind_style::speck_near_fade, 0.01f, max_volume_size},
 };
 
 inline constexpr bounded_field<night_light> light_fields[] = {
@@ -326,6 +329,7 @@ inline constexpr share_field<glow_floors> glow_fields[] = {
     {"ember", &glow_floors::ember},
     {"flight_path", &glow_floors::flight_path},
     {"window", &glow_floors::window},
+    {"display", &glow_floors::display},
 };
 
 inline constexpr color_field<ground_colors> ground_fields[] = {

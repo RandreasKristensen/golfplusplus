@@ -1,5 +1,6 @@
 #include "grass_check.h"
 #include "grass_ground_check.h"
+#include "grass_pond_check.h"
 
 #include "core/sky_frame.h"
 #include "renderer/gl_loader.h"
@@ -140,6 +141,10 @@ grass_check_result check_grass(const check_course& course, const lighting_palett
     result.ran = result.ran && ground_views.ran && ground_views.pictures > 0;
     result.pictures+=ground_views.pictures;
     result.wrong_pixels+=ground_views.wrong_pixels;
+    const grass_check_result pond_views = check_grass_pond_views(course, palette, asset_root, out);
+    result.ran = result.ran && pond_views.ran;
+    result.pictures += pond_views.pictures;
+    result.wrong_pixels += pond_views.wrong_pixels;
     long long worst = 0;
     int shot = 0;
     for (std::size_t i = 0; i < places.size(); ++i) {

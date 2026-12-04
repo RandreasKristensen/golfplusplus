@@ -20,6 +20,7 @@
 #include "game/json_util.h"
 #include "game/movement_step.h"
 #include "game/play_area.h"
+#include "game/settings.h"
 #include "game/shot_simulation.h"
 #include "game/step_timeline.h"
 #include "physics/cart_dynamics.h"
@@ -270,12 +271,15 @@ int main(int argc, char** argv) {
     const std::string fixtures = repo + "/tests/fixtures";
 
     // The golden shots' frozen tuning, items (the clubs among them) and
-    // rewards, the shipped font, and the fixture courses and hub, as the golden test
-    // uses them.
+    // rewards, the shipped font and settings, and the fixture courses and hub,
+    // as the golden test uses them.
     std::map<std::string, std::string> texts;
     add_folder(texts, golden, "play");
     add_folder(texts, golden, "world/props");
     add_folder(texts, repo + "/assets", "interface/fonts");
+    if (const std::optional<std::string> settings = read_text_file(repo + "/assets/" + setting_definitions_path)) {
+        texts[setting_definitions_path] = *settings;
+    }
     add_folder(texts, fixtures, courses_path);
     add_folder(texts, fixtures, "world/hub");
     content_files files;

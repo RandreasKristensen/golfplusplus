@@ -6,6 +6,7 @@
 #include "game/mode_dispatch.h"
 #include "game/motion_sync.h"
 #include "game/net_types.h"
+#include "game/progress_rules.h"
 #include "game/progression.h"
 #include "game/round_state.h"
 #include "game/save_data.h"
@@ -100,7 +101,9 @@ net_tuning test_net_tuning() {
 TEST_CASE("a shot gives swing xp offline and sends take_shot online") {
     const mode_pair pair = run_both(started_hole(), [](game_state& state) { hit_selected_club(state); });
 
-    CHECK(skill_xp(pair.offline.save.skills, pair.offline.rewards.shot.skill_id) >= pair.offline.rewards.shot.xp);
+    for (const std::string& skill_id : pair.offline.rewards.shot.skill_ids) {
+        CHECK(skill_xp(pair.offline.save.skills, skill_id) >= pair.offline.rewards.shot.xp);
+    }
     const std::vector<net_command> sent = gameplay_commands(pair.online);
     REQUIRE(sent.size() == 1U);
     CHECK(sent[0].type == net_command_type::take_shot);
@@ -108,6 +111,23 @@ TEST_CASE("a shot gives swing xp offline and sends take_shot online") {
     CHECK(sent[0].shot.club_id == pair.online.clubs[pair.online.selected_club].id);
     CHECK(pair.online.shot.has_value());
     CHECK(pair.online.ball->strokes == 1);
+}
+
+TEST_CASE("the offline shot xp is what the server stores: one award per skill, equal to the save's gain") {
+    game_state state = started_hole();
+    const save_data before = state.save;
+    // The server pays exactly this update's awards, one xp_award per skill.
+    const progress_update paid = award_shot_xp(before, state.rewards.shot, current_xp_effects(state));
+    record_shot(state, shot_setup{});
+
+    REQUIRE(paid.awarded.size() == state.rewards.shot.skill_ids.size());
+    for (std::size_t i = 0; i < paid.awarded.size(); ++i) {
+        const std::string& skill_id = state.rewards.shot.skill_ids[i];
+        CHECK(paid.awarded[i].skill_id == skill_id);
+        CHECK(paid.awarded[i].xp == state.rewards.shot.xp);
+        CHECK(skill_xp(state.save.skills, skill_id) - skill_xp(before.skills, skill_id) == paid.awarded[i].xp);
+    }
+    CHECK(json_of(state.save) == json_of(paid.progress));
 }
 
 TEST_CASE("using items gives their xp offline and asks the server online; drinking earns none") {

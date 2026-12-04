@@ -72,3 +72,14 @@ std::vector<glm::vec4> read_colors(const framebuffer& target, int width, int hei
 // cannot be written.
 bool write_check_bmp(const std::filesystem::path& path, int width, int height,
                      const std::vector<std::array<std::uint8_t, 3>>& pixels);
+
+// A captured picture's linear RGB as raw floats, to keep beside its BMP and
+// compare with a later run's.
+std::vector<float> scene_floats(const std::vector<glm::vec4>& pixels);
+bool write_float_file(const std::filesystem::path& path, const std::vector<float>& values);
+std::vector<float> read_float_file(const std::filesystem::path& path);
+// `pixels` (linear, row by row from the bottom) shown with a display gamma.
+bool write_scene_bmp(const std::filesystem::path& path, const std::vector<glm::vec4>& pixels, int width, int height);
+// Prints how many pixels of `now` differ from `before` and by how much at
+// most; false when there is no matching picture.
+bool compare_floats(const std::string& name, const std::vector<float>& now, const std::vector<float>& before);

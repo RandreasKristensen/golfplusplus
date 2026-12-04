@@ -26,6 +26,7 @@ void renderer::render_scene(const glm::mat4& view, const glm::mat4& proj, const 
     terrain_shader_.set_vec2("u_patch_look", glm::vec2(grass_style_.patch_share, grass_style_.patch_meters));
     terrain_shader_.set_vec3("u_fibre_fairway", glm::vec3(grass_style_.fibre_fairway_meters, grass_style_.fibre_fairway_shade, grass_style_.fibre_fairway_slope));
     terrain_shader_.set_float("u_lamp_cap", grass_style_.lamp_light_cap);
+    terrain_shader_.set_vec3("u_pond_bed", colors_.ground.pond_bed);
     terrain_shader_.set_vec3("u_fibre_green", glm::vec3(grass_style_.fibre_green_meters, grass_style_.fibre_green_shade, grass_style_.fibre_green_slope));
     grass_texture_.bind(1);
     path_texture_.bind(6);
@@ -111,7 +112,7 @@ void renderer::render_scene(const glm::mat4& view, const glm::mat4& proj, const 
 
     // After the sky and the grass: smoke and beer blend over them.
     draw_scene_props(reflected, view_proj, true, profile);
-    render_flight_path(view, proj, data, profile);
+    render_flight_path(view, proj, data, target, profile);
     std::vector<water_candidate> candidates;
     if (!reflected && data.water && !data.water->triangles.empty()) {
         gpu_timers_.begin(gpu_profile_stage::reflection);

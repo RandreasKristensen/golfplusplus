@@ -4,12 +4,13 @@
 // on the default playback device, sounds as MIX_Audio, those in the world
 // from where they happen (audio/sound_placement.h) on tracks shared out by
 // audio/voice_pool.h. Tracks sit in groups by what they are (the world's
-// effects and loops, the ambience), so a later bus can be faded or filtered
+// effects and loops, the ambience, the radio), so a later bus can be faded or filtered
 // alone; the underwater filter runs on the whole mix. Missing files and
 // failed loads are logged once and then ignored, so the game runs without
 // audio.
 
 #include "audio/audio_manifest.h"
+#include "audio/radio_stream.h"
 #include "audio/sound_placement.h"
 #include "audio/underwater_filter.h"
 #include "audio/voice_pool.h"
@@ -65,6 +66,10 @@ public:
     // Whether the listener is under water: everything heard is muffled,
     // glided in and out (audio/underwater_filter.h).
     void set_underwater(bool underwater);
+    // The cart radio: its songs, controls and place in the world
+    // (audio/radio_stream.h); its level follows set_levels and its distances
+    // the manifest.
+    radio_stream& radio() { return radio_; }
     void shutdown();
 
 private:
@@ -114,6 +119,8 @@ private:
     std::unique_ptr<MIX_Mixer, mix_deleter> mixer_;
     std::unique_ptr<MIX_Group, mix_deleter> world_group_;
     std::unique_ptr<MIX_Group, mix_deleter> ambience_group_;
+    std::unique_ptr<MIX_Group, mix_deleter> radio_group_;
+    radio_stream radio_;
     std::unique_ptr<MIX_Track, mix_deleter> ambience_track_;
     std::vector<voice_track> voice_tracks_;
     std::unordered_map<std::string, loaded_sound> effects_;

@@ -235,8 +235,10 @@ move_outcome play_move(const mover_state& mover, const std::optional<room_cart>&
                                                     driving_world);
             body = moved.after;
             note(out.cart_poses, number, body.pose.position, body.pose.yaw);
+            const float meters = horizontal_distance(from, body.pose.position) * tuning.scale.meters_per_world_unit;
+            out.driven_meters += meters;
             if (on_road) {
-                out.road_meters += horizontal_distance(from, body.pose.position) * tuning.scale.meters_per_world_unit;
+                out.road_meters += meters;
             }
             if (body.motion.condition != cart_condition::upright) {
                 // Over under me: out of it beside its driver's door, and its rider out too.

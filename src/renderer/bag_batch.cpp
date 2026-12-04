@@ -170,7 +170,7 @@ glm::mat4 handled_prop_frame(const render_handled_prop& prop) {
 void append_figure_gear(prop_batch& batch, const render_remote_avatar& figure, const float eye_height, const prop_catalog& props,
                         const scene_colors& colors) {
     const glow_floors& glow = colors.glow;
-    if (figure.dap) { append_dap_hand(batch, *figure.dap, colors.figures.skin, remote_tint(colors.figures, figure.player_id)); }
+    if (figure.dap) { append_dap_hand(batch, *figure.dap, colors.figures.skin, remote_tint(colors.figures, figure.player_id), false); }
     if (const prop_model* bag = find_model(props, figure.bag_model)) {
         append_prop_model(batch, *bag, back_bag_frame(figure, eye_height, *bag), glow, std::nullopt, bag_paint_color(colors.figures, figure.bag_paint));
     }

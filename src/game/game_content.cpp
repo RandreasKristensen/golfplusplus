@@ -43,6 +43,27 @@ game_content_load_result load_game_content(const std::string& asset_root) {
         return fail(std::string("cannot load ") + skills_path + " with " + curves_path);
     }
     content.skills = std::move(*skills);
+    for (const std::filesystem::path& file : json_files_in_directory(root / pixel_icons_path)) {
+        const std::optional<std::string> text = read_text_file(file);
+        std::optional<pixel_icon> icon = text ? parse_pixel_icon_from_text(*text) : std::nullopt;
+        if (!icon) {
+            return fail("cannot load icon " + file.string());
+        }
+        content.icons.emplace(file.stem().string(), std::move(*icon));
+    }
+    for (const skill_definition& skill : content.skills.skills) {
+        if (find_pixel_icon(content.icons, skill.icon) == nullptr) {
+            return fail(skill.id + "'s icon " + skill.icon + " is not in " + pixel_icons_path);
+        }
+    }
+
+    const std::optional<std::string> achievements_text = read_text_file(root / achievements_path);
+    std::optional<achievement_catalog> achievements =
+        achievements_text ? parse_achievement_catalog_from_text(*achievements_text) : std::nullopt;
+    if (!achievements) {
+        return fail(std::string("cannot load ") + achievements_path);
+    }
+    content.achievements = std::move(*achievements);
 
     const std::optional<std::string> rewards_text = read_text_file(root / rewards_path);
     const std::optional<reward_rules> rewards = rewards_text ? parse_rewards_from_text(*rewards_text) : std::nullopt;

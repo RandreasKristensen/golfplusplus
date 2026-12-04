@@ -43,3 +43,8 @@ ui_rect rect_row(const ui_rect& rect, const int index, const int count) {
     const float rows = static_cast<float>(std::max(1, count));
     return slice_y(rect, static_cast<float>(index) / rows, static_cast<float>(index + 1) / rows);
 }
+
+bool rect_contains(const ui_rect& rect, const glm::vec2 point) {
+    return point.x >= rect_left(rect) && point.x <= rect_right(rect) && point.y >= rect_bottom(rect) &&
+        point.y <= rect_top(rect);
+}

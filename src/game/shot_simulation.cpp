@@ -54,6 +54,27 @@ ball_lie lie_at(const play_area& area, const glm::vec3& position) {
     return ball_lie::rough;
 }
 
+namespace {
+// The ground a foot stands on: the mean over its four corners, so one point of
+// a lip does not decide it. The foot lies across the target line with its toes
+// to the ball, as in a square stance. Sand gives way under the foot: a golfer
+// digs in, lowering the feet against the ball.
+float foot_height(const play_area& area, const glm::vec3& centre, const glm::vec3& forward, const glm::vec3& towards_ball,
+                  const game_tuning& tuning) {
+    const lie_tuning& lies = tuning.lies;
+    const float unit = tuning.scale.meters_per_world_unit;
+    const glm::vec3 half_length = towards_ball * (0.5f * lies.foot_length_meters / unit);
+    const glm::vec3 half_width = forward * (0.5f * lies.foot_width_meters / unit);
+    float sum = 0.0f;
+    for (const glm::vec3& corner : {centre - half_length - half_width, centre - half_length + half_width,
+                                    centre + half_length - half_width, centre + half_length + half_width}) {
+        sum += sample_area(area, corner).point.y;
+    }
+    const float dig = sample_area(area, centre).material == terrain_material::bunker ? lies.bunker_feet_dig_meters / unit : 0.0f;
+    return 0.25f * sum - dig;
+}
+}
+
 stance_slope stance_at(const play_area& area, const glm::vec3& ball, const float aim, const handedness hand,
                        const game_tuning& tuning) {
     const lie_tuning& lies = tuning.lies;
@@ -61,9 +82,10 @@ stance_slope stance_at(const play_area& area, const glm::vec3& ball, const float
     const float out = lies.stance_ball_distance_meters / unit;
     const float width = lies.stance_width_meters / unit;
     const glm::vec3 forward = yaw_direction(aim);
-    const glm::vec3 middle = ball + yaw_left(forward) * (out * hand_sign(hand));
-    const float lead = sample_area(area, middle + forward * (0.5f * width)).point.y;
-    const float trail = sample_area(area, middle - forward * (0.5f * width)).point.y;
+    const glm::vec3 towards_ball = yaw_left(forward) * -hand_sign(hand);
+    const glm::vec3 middle = ball - towards_ball * out;
+    const float lead = foot_height(area, middle + forward * (0.5f * width), forward, towards_ball, tuning);
+    const float trail = foot_height(area, middle - forward * (0.5f * width), forward, towards_ball, tuning);
     const float under_ball = sample_area(area, ball).point.y;
     stance_slope slope;
     slope.ball_above_feet = det_atan2(under_ball - 0.5f * (lead + trail), out);

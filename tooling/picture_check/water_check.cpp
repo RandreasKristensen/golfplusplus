@@ -102,6 +102,7 @@ water_check_result check_water(const check_course& course, const lighting_palett
         render_water_vertex vertex;
         vertex.position = glm::vec3(corner.x, 0.0f, corner.y) * pond_half_side;
         std::fill(std::begin(vertex.fetch), std::end(vertex.fetch), water_fetch_cap_meters);
+        vertex.shore = pond_half_side;  // open water: no bank in sight
         pond.triangles.push_back(vertex);
     }
     index_render_water(pond);

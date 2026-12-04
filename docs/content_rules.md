@@ -39,9 +39,12 @@ interaction system. Every place manifest (`course.json`, `hub.json`) carries
 - No trademarked course names in player-facing text, store material or file
   names.
 - Course identity lookup belongs in the gitignored
-  `tooling/osm_import/.local/course_identity.json`, never in releases or module
-  data. Preserve mandatory source attribution and ODbL provenance; removing
-  branding is not a claim that a real course cannot be identified.
+  `tooling/osm_import/.local/course_identity.json`, never in commits, releases or
+  module data. Shipped courses are anonymous: no real name, coordinates finer
+  than whole degrees or OSM IDs (owner decision 2026-12-02; the
+  [global course plan](todo/global_course_pipeline.md) moves current imports
+  there). Keep mandatory source attribution; anonymity is not a claim that a
+  real course cannot be identified.
 - Importer and OSM-assistant inputs must be publicly available at no charge
   under existing published permissions. Ordinary free registration/tokens and
   attribution are acceptable; paid access, negotiated permissions, expiring
@@ -53,13 +56,20 @@ interaction system. Every place manifest (`course.json`, `hub.json`) carries
   `tooling/osm_import/dataforsyning_token.txt`.
 - All art is drawn by code: no image files from elsewhere, no AI image tools.
   Sounds in `assets/sound/` are placeholders (silent `.wav` from
-  `tooling/audio/make_placeholders.py`, described as `Placeholder ...`). Record the
+  `tooling/audio/make_placeholders.py`, described as `Placeholder ...`), except
+  those synthesized by their own script there (the dap's slap,
+  `make_dap_slap.py`; the book's page, `make_book_page.py`). Record the
   source and licence of any asset not made by code; commercial use only.
+- The game ships no music for the cart radio: it plays only the player's own
+  MP3, OGG and WAV files from the `music` folder beside their settings file
+  (subfolders included; no FLAC, owner decision 2026-12-03).
 - Every shipped or compiled-in library has its licence in `THIRD_PARTY.txt`
   (`tooling/release/third_party.py`; native libraries in its
   `NATIVE_PACKAGES` and `third_party_header.txt`).
 - Flag AI-generated art, audio, text or trailer content to the owner (Steam
   requires disclosure). AI-written code, and what it draws, needs none.
+  Pixel icons (`assets/interface/icons/pixel/`) are art kept as data: each
+  says whether AI drew it (`ai_generated`; the 2026-12-04 set did).
 
 Every place has a `world.bus_stop` {position, heading}: the importer chooses each
 course's (`tooling/osm_import/osm_bus_stop.py`: a car park, else a service road,
@@ -79,8 +89,10 @@ define placement, collision and where the renderer writes board text (the bus's
 destination, TEE BOOK) with the sign text path; no letters are geometry. These
 models are simulation content because their bounds enter `play_area::solids`.
 
-Dap reach, duration, timeline and hand geometry are the required `dap` section
-of `play/tuning/player.json`; `dap_xp` in progression rewards pays `social`.
+Dap reach, duration, offer time, timeline (wind-up, contact, clasp, release),
+contact height, wind-up, elbow bend, the hand's block sizes and grip curl are
+the required `dap` section of `play/tuning/player.json` (the hand about 1.15
+times life size, like the chunky figure); `dap_xp` in progression rewards pays `social`.
 It uses the standard level curve and existing generic icon. Both files are
 already simulation fingerprint inputs and embedded in the server.
 

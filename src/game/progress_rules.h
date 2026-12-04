@@ -4,6 +4,7 @@
 // Offline play applies them to the local save; the server applies the same
 // functions to its own copy.
 
+#include "game/achievements.h"
 #include "game/course_world_definition.h"
 #include "game/effects.h"
 #include "game/reward_rules.h"
@@ -33,6 +34,10 @@ struct xp_effects {
 
 progress_update award_xp(const save_data& progress, const xp_reward& reward, const xp_effects& boosts);
 
+// One struck shot: every skill the reward lists earns its XP, each through
+// the effects, in one update.
+progress_update award_shot_xp(const save_data& progress, const shot_xp_reward& reward, const xp_effects& boosts);
+
 // Movement XP is earned per `rate.meters_per_xp` meters; the leftover meters
 // carry over in `remainder_meters`.
 struct movement_xp_update {
@@ -60,3 +65,14 @@ claim_update claim_collectible(const save_data& progress, const course_world_col
 // Advances the hole counter that collectible cooldowns use.
 save_data apply_hole_completed(const save_data& progress);
 save_data apply_course_completed(const save_data& progress, const std::string& course_id);
+
+// Statistics (game/statistics.h) and what they earn (game/achievements.h):
+// a scored hole holed, the round its card finished, or `amount` more of
+// statistic `id`. Achievements are earned from the statistics after each.
+save_data apply_hole_statistics(const save_data& progress, const finished_hole& hole, const achievement_catalog& achievements);
+save_data apply_round_statistics(const save_data& progress, const std::string& course_id, const round_state& round,
+                                 const std::vector<int>& pars, const achievement_catalog& achievements);
+save_data apply_statistic(const save_data& progress, const std::string& id, std::int64_t amount,
+                          const achievement_catalog& achievements);
+// Every achievement `progress` now meets, its skills' levels included: after XP.
+save_data apply_achievements(const save_data& progress, const skill_catalog& skills, const achievement_catalog& achievements);

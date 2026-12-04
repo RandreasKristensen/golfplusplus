@@ -59,13 +59,29 @@ float stepped_backswing(float backswing, const int steps, const setup_limits& li
     return backswing;
 }
 
+namespace {
+float stock_face_open(const club_definition& club, const ball_lie lie, const float face_lean, const setup_tuning& tuning) {
+    const setup_limits limits = setup_limits_for(club, tuning);
+    const float sand_open = lie == ball_lie::bunker ? glm::radians(club.spec.sand_face_open_degrees) : 0.0f;
+    return std::clamp(sand_open + face_lean, limits.face_open_min, limits.face_open_max);
+}
+}
+
+float stock_path_offset(const club_definition& club, const ball_lie lie, const handedness hand, const float face_lean,
+                        const setup_tuning& tuning) {
+    if (lie != ball_lie::bunker) {
+        return 0.0f;
+    }
+    return hand_sign(hand) * club.spec.face_share * (stock_face_open(club, lie, face_lean, tuning) - face_lean);
+}
+
 shot_setup stock_setup(const club_definition& club, const ball_lie lie, const glm::vec3& ball, const float aim,
                        const handedness hand, const float face_lean, const setup_tuning& tuning) {
     shot_setup setup;
     setup.ball_start = ball;
     setup.club_id = club.id;
-    setup.aim_angle = wrap_angle(aim);
-    setup.face_open = (lie == ball_lie::bunker ? glm::radians(club.spec.sand_face_open_degrees) : 0.0f) + face_lean;
+    setup.aim_angle = wrap_angle(aim + stock_path_offset(club, lie, hand, face_lean, tuning));
+    setup.face_open = stock_face_open(club, lie, face_lean, tuning);
     setup.ball_position = club.spec.stock_ball_position;
     setup.backswing = club.spec.stock_backswing;
     setup.hand = hand;

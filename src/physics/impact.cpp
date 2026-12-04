@@ -7,6 +7,7 @@
 #include <cmath>
 
 #include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
 #include <glm/trigonometric.hpp>
 #include <glm/vec3.hpp>
 
@@ -18,7 +19,12 @@ strike_outcome impact(const club_spec& club, const delivery& swing, const lie_co
     // and side to side (face to path); together the spin loft.
     const float vertical = swing.dynamic_loft - swing.attack;
     const float sideways = swing.face - swing.path;
-    const float spin_loft = std::sqrt(vertical * vertical + sideways * sideways);
+    // Past 90 degrees of spin loft the face would be driving the ball back
+    // into the head; a glancing blow instead passes on next to nothing, so the
+    // angle stops just short (cos of it is the normal speed share).
+    constexpr float glancing_margin = 1.0e-3f;  // radians short of 90 degrees: keeps the normal speed positive
+    const float spin_loft =
+        std::min(std::sqrt(vertical * vertical + sideways * sideways), glm::half_pi<float>() - glancing_margin);
 
     // Off the middle the face gives less: by the square of the miss, less so
     // for a forgiving club.
@@ -51,7 +57,9 @@ strike_outcome impact(const club_spec& club, const delivery& swing, const lie_co
         : face_normal;
 
     out.launch.ball_speed = speed;
-    out.launch.launch_angle = det_atan2(leaves.y, std::sqrt(leaves.x * leaves.x + leaves.z * leaves.z));
+    // The ball sits on the ground (or tee): a face dragging it down the slope
+    // of a steep descent cannot launch it into the ground.
+    out.launch.launch_angle = std::max(0.0f, det_atan2(leaves.y, std::sqrt(leaves.x * leaves.x + leaves.z * leaves.z)));
     out.launch.direction = swing.path + club.face_share * sideways;
     // A wood struck low spins more, high less (gear effect).
     const float gear_spin = std::max(0.0f, 1.0f - club.gear_effect * swing.strike_high);

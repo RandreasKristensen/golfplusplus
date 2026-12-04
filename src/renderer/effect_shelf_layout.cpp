@@ -15,11 +15,6 @@ constexpr int seconds_height_pixels = 8;
 // The two rows together span the club label's height: row 1's square top is
 // level with its top, row 2's seconds bottom with its bottom.
 constexpr std::size_t shelf_rows = 2;
-
-bool contains(const ui_rect& rect, const glm::vec2 point) {
-    return point.x >= rect_left(rect) && point.x <= rect_right(rect) && point.y >= rect_bottom(rect) &&
-        point.y <= rect_top(rect);
-}
 }
 
 glm::vec2 effect_pixels(const overlay_grid& grid, const float size_px) {
@@ -71,7 +66,7 @@ effect_shelf_layout layout_effect_shelf(const std::size_t source_count, const ov
 
 std::optional<std::size_t> effect_square_at(const effect_shelf_layout& layout, const glm::vec2 point) {
     for (std::size_t i = 0; i < layout.shown && i < layout.squares.size(); ++i) {
-        if (contains(layout.squares[i], point)) {
+        if (rect_contains(layout.squares[i], point)) {
             return i;
         }
     }

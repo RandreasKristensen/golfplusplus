@@ -10,6 +10,7 @@ pub struct SessionRow {
     pub account_id: u64,
     pub identity: __sdk::Identity,
     pub connection_id: __sdk::ConnectionId,
+    pub signed_in_at: __sdk::Timestamp,
 }
 
 impl __sdk::InModule for SessionRow {
@@ -23,6 +24,7 @@ pub struct SessionRowCols {
     pub account_id: __sdk::__query_builder::Col<SessionRow, u64>,
     pub identity: __sdk::__query_builder::Col<SessionRow, __sdk::Identity>,
     pub connection_id: __sdk::__query_builder::Col<SessionRow, __sdk::ConnectionId>,
+    pub signed_in_at: __sdk::__query_builder::Col<SessionRow, __sdk::Timestamp>,
 }
 
 impl __sdk::__query_builder::HasCols for SessionRow {
@@ -32,6 +34,7 @@ impl __sdk::__query_builder::HasCols for SessionRow {
             account_id: __sdk::__query_builder::Col::new(table_name, "account_id"),
             identity: __sdk::__query_builder::Col::new(table_name, "identity"),
             connection_id: __sdk::__query_builder::Col::new(table_name, "connection_id"),
+            signed_in_at: __sdk::__query_builder::Col::new(table_name, "signed_in_at"),
         }
     }
 }

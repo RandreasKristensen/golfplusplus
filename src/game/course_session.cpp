@@ -77,6 +77,7 @@ bool start_course(game_state& state, const course_definition& course) {
     state.flags_in.assign(state.course_holes.size(), true);
     mark_terrain_render_dirty(state);
     state.round = start_round(state.course_holes.size());
+    state.history_round.reset();
     state.round_seed = round_shot_seed(static_cast<std::uint64_t>(state.local_unix_ms), 0);
     state.shots_hit = 0;
     state.picker.reset();
@@ -190,6 +191,7 @@ void start_next_round(game_state& state) {
         return;
     }
     state.round = start_round(state.course_holes.size());
+    state.history_round.reset();
 }
 
 bool cup_ball_in_reach(const game_state& state) {

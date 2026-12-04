@@ -28,10 +28,10 @@ of its own either: the surface is the ground or a walkable solid's top
 `step_up`, fall off what is higher and land.
 
 **A shot is decided by its setup, the golfer's skills and dice.** No timing,
-no meter, no aim arc: the player never sees how far a full shot goes, only the
-preview's start line (the shot as set up, in still air, its first
-`start_line_meters`, a chip's only as far as it first comes down, fading out
-on the way); distances are learnt by playing. The backswing dial steps finer
+no meter, no aim arc: the player sees only the preview's start line (the shot
+as set up, in still air, its first `start_line_share` of the shot's carry, at
+least `start_line_min_meters`, a chip's only as far as it first comes down,
+fading out on the way); distances are learnt by playing. The backswing dial steps finer
 the shorter the swing (`stepped_backswing`, the tuning's
 `backswing_step_short` and `backswing_step_full`). Every random thing about a shot
 comes from its seed (`src/game/shot_dice.h`); the spreads are the golfer's
@@ -152,6 +152,24 @@ are real golf's: heavy rough takes more speed and spin off a strike and
 shuts the face more (`lies.heavy_rough_*`), and lets a ball roll less; a
 bush's tangle catches a ball (`solids.bush_density`).
 
+**Stances are read from footprints, and the golfer absorbs part of the slope.**
+Each foot's height is the mean of the ground under four corners of its
+footprint (`lies.foot_*`); in sand the feet dig in 3 cm (about an inch, the
+usual instruction, `lies.bunker_feet_dig_meters`). The club takes
+`lies.stance_tilt_share` of a slope capped at `lies.max_stance_degrees`, on
+both axes (`stance_played`, also the sand's ground slope). That is an owner
+departure from real golf: a real golfer adjusts posture, and nobody stands on
+a 40° bank. The share is set so a 10° ball-above-feet slope turns the shipped
+pitching wedge's face about 5° left, as coaching data from TrackMan sessions
+reports; no comparable measured uphill figure was found, so the one share
+serves both axes. The stock bunker setup aims the path left by the face's
+share of its opening (`stock_path_offset`), so the stock explosion starts at
+the aim, while sidehill lies keep their push. `impact` treats a spin loft
+near 90° as a glancing blow: speed collapses, and the ball is never launched
+down or backwards. The preview's start line, which includes the lie, runs a
+share of the shot's carry (`shot_preview.start_line_share`), so its length
+hints at how far the shot goes (owner decision).
+
 **Time of day is visual only, but for the air's temperature.** It never
 changes scoring or rewards, and physics only through the air's temperature,
 which follows the day (`temperature_at` in `src/game/weather.h`, by
@@ -190,13 +208,19 @@ unrestricted scored round: a completed reservation/card remains until the bus ba
 A course warmup ball by a green does not occupy that hole's tee. Practice-ground
 station balls still reserve their station until struck (`tee_in_use`).
 
-**Social daps (owner design).** F uses the same nearest interaction list for
-another online golfer in reach. Both participants earn the data reward once
-per accepted pair, including hub and course warmup. Only the animation's
-server-clock duration limits repeats; no daily cap, XP quota or extra cooldown.
-Offline solo has no synthetic partners or Social awards. Idle/walking, grounded
-golfers are eligible; seats, address/swing, shots in flight and item uses are busy.
-The pair briefly holds walking, never the camera, ball, strokes or effects.
+**Social daps (owner design).** A dap is asked, never forced. F on another
+online golfer in reach (the same nearest interaction list) offers one; the
+target sees "<name> WANTS TO DAP: F" over the asker and accepts with F while the
+offer stands (`dap.offer_seconds`, 5 s). Ignoring it or walking out of reach
+declines: nothing is left behind and no cooldown follows. An offer to a busy
+golfer is refused at once, never queued. Idle/walking, grounded golfers are
+eligible; seats, address/swing, shots in flight and item uses are busy. An
+offer holds nobody; only an accepted pair briefly holds walking, never the
+camera, ball, strokes or effects, and accepting checks both golfers again
+(reach, busy, room). Both participants earn the data reward once per accepted
+pair, including hub and course warmup. Only the animation's server-clock
+duration limits repeats; no daily cap, XP quota or extra cooldown. Offline solo
+has no synthetic partners or Social awards.
 
 **Places.** The hub and scored courses share a world loader, one ground,
 `play_area::solids` and `sample_area`. The hub manifest (`world/hub/hub.json`)
@@ -209,6 +233,13 @@ required): `scored` (strokes, holes, a round), `drops` (G), `shot_xp` and
 `stations` (mats that tee a fresh ball) and `balls_out` (how many balls a player may
 have out, the ball in play included: 10 in the hub, 1 on a course). Code asks the
 rule, not the place kind.
+
+**Shot XP.** A scored shot where `shot_xp` holds pays every skill listed in
+`rewards.json`'s `shot_xp` the same XP (today Golf Swing and Strength, 25 each),
+through `award_shot_xp` offline and on the server alike. Online each skill is its
+own `xp_award` keyed by the shot and the skill, so a replay pays nothing. Strength
+is a deliberately simple first version (owner, 2026-11-30); its full plan is
+section 13 of `docs/todo/skills.md`.
 
 Every place has a parked bus (`world.bus_stop`). In the hub F in reach of its door
 boards it, with no menu, for the booked course (without a booking a notice says so),
@@ -252,3 +283,8 @@ clears one by one. Space swings at address and jumps
 otherwise, never addressing. Neither drop, swap nor pickup
 moves the golfer, bag, items, effects or meshes, or changes progress. Online
 drop, swap and pickup wait for the complete authoritative rows; refusals restore them.
+
+**A touchpad can do everything the right button does (owner).** Two fingers
+moving are the right button held and dragged, 1:1: every right-button action
+has the two-finger equivalent, and a new one gets it in the same change
+(`src/core/key_bindings.cpp`).

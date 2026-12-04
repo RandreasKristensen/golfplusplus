@@ -85,12 +85,15 @@ bool audio_engine::init() {
 
     world_group_.reset(MIX_CreateGroup(mixer_.get()));
     ambience_group_.reset(MIX_CreateGroup(mixer_.get()));
+    radio_group_.reset(MIX_CreateGroup(mixer_.get()));
     ambience_track_.reset(MIX_CreateTrack(mixer_.get()));
     if (!ambience_track_) {
         warn_once("mix_ambience_track", std::string("SDL3_mixer ambience track failed: ") + SDL_GetError());
     } else if (ambience_group_) {
         MIX_SetTrackGroup(ambience_track_.get(), ambience_group_.get());
     }
+    radio_.init(mixer_.get(), radio_group_.get(),
+                [this](const std::string& key, const std::string& message) { warn_once(key, message); });
     return true;
 }
 
@@ -103,6 +106,7 @@ bool audio_engine::load_manifest(const std::filesystem::path& manifest_path) {
         return false;
     }
 
+    radio_.configure(result.manifest->radio, result.manifest->search);
     if (mixer_) {
         for (int channel = 0; channel < result.manifest->voices.channels; ++channel) {
             voice_track voice;
@@ -156,6 +160,7 @@ bool audio_engine::load_manifest(const std::filesystem::path& manifest_path) {
 void audio_engine::set_listener(const sound_listener& listener, const float meters_per_world_unit) {
     listener_ = listener;
     meters_per_world_unit_ = meters_per_world_unit;
+    radio_.set_listener(listener, meters_per_world_unit);
 }
 
 sound_mix audio_engine::heard(const loaded_sound& sound, const std::optional<glm::vec3>& position) const {
@@ -278,6 +283,7 @@ void audio_engine::start_ambience(const std::string& id) {
 // Each track's gain follows the levels at once, loops included.
 void audio_engine::set_levels(const audio_levels& levels) {
     levels_ = levels;
+    radio_.set_level(played_radio_gain(levels));
     if (!mixer_) {
         return;
     }
@@ -297,8 +303,10 @@ void audio_engine::set_underwater(const bool underwater) {
 }
 
 void audio_engine::shutdown() {
+    radio_.shutdown();
     unload_manifest();
     ambience_track_.reset();
+    radio_group_.reset();
     ambience_group_.reset();
     world_group_.reset();
     if (mixer_) {

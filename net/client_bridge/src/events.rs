@@ -13,6 +13,11 @@ pub enum Row {
     MyCompletedCourses(CompletedCourseRow),
     MyCollected(CollectedRow),
     MyWorldFlags(WorldFlagRow),
+    MyStatistics(GolferStatisticRow),
+    MyCourseRecords(GolferCourseRow),
+    MyAchievements(AchievementRow),
+    MyRoundHistory(RoundHistoryRow),
+    MyHistoryPage(HistoryPageRow),
     TeeSlot(TeeSlotRow),
     DepartureBoard(DepartureView),
     MyTeeReservation(TeeReservationView),
@@ -30,6 +35,7 @@ pub enum Row {
     LightningStrikeEvent(LightningStrikeEventRow),
     ItemUseEvent(ItemUseEventRow),
     Dap(DapRow),
+    DapOffer(DapOfferRow),
     PlayerLoadout(PlayerLoadoutRow),
     RunningEffect(RunningEffectRow),
     PlayerBag(PlayerBagRow),
@@ -152,6 +158,7 @@ fn player(arena: &mut Arena, row: &PlayerRow) -> StdbPlayer {
         hand: row.hand,
         natural_shape: row.natural_shape,
         favourite_colour: row.favourite_colour,
+        title: arena.text(&row.title),
     }
 }
 
@@ -190,6 +197,58 @@ fn row_to_c(arena: &mut Arena, row: &Row) -> (StdbTable, StdbRow) {
                     claimed_at_holes_completed: r.claimed_at_holes_completed,
                 },
             },
+        ),
+        Row::MyStatistics(r) => (
+            StdbTable::MyStatistics,
+            StdbRow {
+                golfer_statistic: StdbGolferStatistic {
+                    id: r.id,
+                    golfer_id: r.golfer_id,
+                    statistic_id: arena.text(&r.statistic_id),
+                    value: r.value,
+                },
+            },
+        ),
+        Row::MyCourseRecords(r) => (
+            StdbTable::MyCourseRecords,
+            StdbRow {
+                golfer_course: StdbGolferCourse {
+                    id: r.id,
+                    golfer_id: r.golfer_id,
+                    course_id: arena.text(&r.course_id),
+                    holes_played: r.holes_played,
+                    rounds_completed: r.rounds_completed,
+                    best_round: r.best_round,
+                    best_round_par: r.best_round_par,
+                    round_holes: r.round_holes,
+                },
+            },
+        ),
+        Row::MyAchievements(r) => (
+            StdbTable::MyAchievements,
+            StdbRow {
+                achievement: StdbAchievement { id: r.id, account_id: r.account_id, achievement_id: arena.text(&r.achievement_id) },
+            },
+        ),
+        Row::MyRoundHistory(r) => {
+            let wide: Vec<i32> = r.strokes.iter().map(|&s| i32::from(s)).collect();
+            let (strokes, strokes_count) = arena.ints(&wide);
+            (
+                StdbTable::MyRoundHistory,
+                StdbRow {
+                    round_history: StdbRoundHistory {
+                        id: r.id,
+                        golfer_id: r.golfer_id,
+                        course_id: arena.text(&r.course_id),
+                        strokes,
+                        strokes_count,
+                    },
+                },
+            )
+        }
+        Row::MyHistoryPage(r) => (
+            StdbTable::MyHistoryPage,
+            StdbRow { history_page: StdbHistoryPage { before_id: r.before_id, request_id: r.request_id } },
         ),
         Row::MyWorldFlags(r) => (
             StdbTable::MyWorldFlags,
@@ -357,6 +416,7 @@ fn row_to_c(arena: &mut Arena, row: &Row) -> (StdbTable, StdbRow) {
             )
         }
         Row::Dap(r) => (StdbTable::Dap, StdbRow { dap: StdbDap { id: r.id, room_id: r.room_id, first: r.first, second: r.second, started_at: r.started_at, first_x: r.first_x, first_y: r.first_y, first_z: r.first_z, second_x: r.second_x, second_y: r.second_y, second_z: r.second_z } }),
+        Row::DapOffer(r) => (StdbTable::DapOffer, StdbRow { dap_offer: StdbDapOffer { asker: r.asker, room_id: r.room_id, target: r.target, expires_at: r.expires_at } }),
         Row::BallContactEvent(r) => (
             StdbTable::BallContactEvent,
             StdbRow {

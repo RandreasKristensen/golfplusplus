@@ -4,9 +4,11 @@ The owner finds the golfer figure and the cart the worst-looking models in the
 game, and the bag's headcovers ugly (`docs/ideas.md`, 2026-11-30). Wanted: all
 three redesigned in one design language that keeps their crude, toy-like charm
 but sits in the same world as the code-grown courses, trees and reflections.
-Each covered club gets its own choice of headcover, and the bag gets three
-attachment slots (a stroke counter, a birdie squeaky bird, a towel), all seen by
-everyone online. Read [rendering rules](../rendering_rules.md),
+The figure also gets a rig, with its motions stored as animation assets the
+way props are, so a new motion is data and a few tests rather than new pose
+maths (owner, 2026-12-04). Each covered club gets its own choice of headcover,
+and the bag gets three attachment slots (a stroke counter, a birdie squeaky
+bird, a towel), all seen by everyone online. Read [rendering rules](../rendering_rules.md),
 [content rules](../content_rules.md) and [networking rules](../networking_rules.md)
 first; [gameplay rules](../gameplay_rules.md) too if a seat, door or solid moves.
 
@@ -32,8 +34,8 @@ owner creates and merges it; the orchestrator does not commit, branch or merge.
   `model_kinds.*`.
 - Shared: `assets/world/props/golf_cart.json` and `src/renderer/cart_batch.*`
   with `cart_fixes.md` (build the cart after its model changes land);
-  `dap_pose.*` with `dap_prompt.md` (the dap's overlapping arm pipes are the
-  figure's limbs: fix them here once, then the dap uses them); `protocol_version`
+  `dap_pose.*` (the dap already draws the 7-block hand and an arm bent at a
+  ball elbow; part 3 makes them the figure's own and ports the dap to a clip); `protocol_version`
   and the bindings (bump last, after bringing the tree up to date with `main`),
   `current_save_version`, `assets/interface/settings.json`, `src/game/loadout.*`,
   `src/game/item_catalog.*`, the club items, the server's `player_loadout` row.
@@ -123,18 +125,73 @@ hub car for scale; at noon, dusk and night; at 5, 20 and 60 m through the whole
 scene → camcorder → tape → TV pipeline; and once in a water reflection. It is
 the before/after for this todo and the standing check for any later model.
 
-## 3. The figure
+## 3. The figure: rig, hands and animations as assets
 
-**Today:** C++ constants in `remote_avatar_batch.cpp` (proportions, cap,
-limbs), posed there, in `lying_body.cpp` and `dap_pose.cpp`. Move its
-proportions, segments and colours into a prop file (a posed `kind`, its parts
-in segment frames as data; see "Built ready for cosmetics") so the art
-iterates in data and the preview photographs it; the poses stay code and
-produce the segment frames.
+**Today:**
+- **Props are data**: `assets/world/props/*.json` list boxes, cylinders,
+  spheres and panels (`game/prop_loader.cpp`, drawn by
+  `renderer/prop_pieces.cpp`). Nothing in a prop moves except tagged parts.
+- **The figure is code**: constants in `remote_avatar_batch.cpp` and
+  `figure_shape.h`. It has no joints (an arm is one cylinder from shoulder
+  to hand) and **no hands**: arms end in a cylinder's flat end. The only hand
+  is the dap's, drawn for the 1.4 s of a dap on the right arm only.
+- **Each motion is its own code**, a special field on `render_remote_avatar`:
+  `reach` (a hand out to the bag or a club), `crouch`, `seated` /
+  `at_wheel`, `smoking` / `drinking` (`held_props.h`), `swing` (hands on the
+  grip, `swing_club.cpp`), `dap` (its own timeline in `dap_pose.cpp`, shares
+  in `player.json` `dap`), and the lying body (`lying_body.cpp`). Nothing is
+  shared: no skeleton, pose, keyframes or blending.
+- **First person** draws its own arm and hand (`prop_frame.cpp`), matched
+  to the figure by shared constants rather than one rig.
+
+**Wanted:**
+1. **A rigged figure in data**: joints (pelvis, spine, neck, shoulders,
+   elbows, wrists, hips, knees, the hand's joints) with the body's parts in
+   each joint's frame, in a prop file of a posed `kind` (see "Built ready for
+   cosmetics"), so the art iterates in data and the preview photographs it.
+   The figure code becomes one generic "draw posed parts".
+2. **Hands on every figure, in every pose**, both arms: the dap's 7-block
+   hand (palm; the four fingers as one band per joint, base, middle and tip
+   at about 45 : 30 : 25; the thumb's base, middle and tip, out at 45 degrees
+   from the palm's heel), about 1.15 times life size. Relaxed when hanging,
+   on the grip at address, on the wheel, round the can or cigarette. Real
+   proportions: hand length about 11% of height, breadth 5%, the palm a little
+   over half the hand's length.
+3. **Animation clips as assets**, for example `assets/world/animations/dap.json`:
+   joint angles keyed at shares of the clip's length, an easing per key, and
+   named events (`"contact"`) that sounds hang off.
+4. **A small GL-free runtime** on glm (no new dependency): sample a clip at a
+   time into a pose; blend layers (walking legs under a waving arm); a
+   two-bone arm solver so a hand reaches a target the game gives (the
+   partner's hand, a club grip, the wheel) with the elbow bent the right way.
+5. **Game-driven targets stay code.** The game still decides where the dap's
+   hands meet and how far the club is raised; a clip gives the motion's style
+   and the solver lands it exactly. Renderer time never drives gameplay.
+6. **Port every motion**: reach, crouch, seated, at the wheel, smoking and
+   drinking, hands on the club, the dap, lying. First person draws the same
+   rig's arm and hand. Its forearm today is the figure's 16 cm pipe seen from
+   about 30 cm, covering the dap's clasp: decide its first-person look here.
+7. **Tooling**: a picture_check review flag per clip (as `--dap` renders
+   first person, partner and observer sheets at chosen moments) and the lineup
+   (part 2).
 
 Ask the owner: cap kept (it carries the group colour, a readability reason to
-keep it)? Visor, hair, belt, gloves, hands as blobs? Body variety between
-players, or one body? Outfit era?
+keep it)? Visor, hair, belt, gloves? Body variety between players, or one
+body? Outfit era? And for the rig:
+- **Joint angles or targets**: keyframe every joint's angle, keyframe hand and
+  foot targets and solve the limbs, or both (angles for the body, targets for
+  hands that must land on something)?
+- **How clips are written**: by hand in JSON, or from a small pose editor in
+  the preview tool?
+- **Blending**: which motions play together (walk and wave, sit and drink),
+  and how quickly one hands over to the next.
+- **Proportions**: keep the chunky larger-than-life figure, or move closer to
+  real now that limbs bend?
+
+Research before building: how small low-poly games keep rigs and clips in
+data (formats, keying by angle or by target, easing); choosing a two-bone
+solver's elbow direction so arms never bend backwards; whether shadows and the
+instanced figure batch take a variable part count or the rig keeps a fixed one.
 
 Keep: the shirt tint per player, the group cap colours, every pose (standing,
 crouch, seated, swing, held props, dap, lying), the "one animation" tests, and
@@ -142,8 +199,10 @@ the crowd's cost: count the instances per figure today and stay within it or
 state the new total for forty players.
 
 **Tests:** a projected placement test per pose (head up, feet on the ground,
-hands on the grip and wheel, a wrong sign fails); no limb's end outside its
-joint spheres; the lying figure inside its body box as now.
+hands on the grip and wheel, thumbs and fingers the right way, a wrong sign
+fails); no limb's end outside its joint spheres; the lying figure inside its
+body box as now; a clip loader that fails loudly on a missing or malformed
+clip; the dap's existing placement tests kept through its port.
 
 ## 4. The cart
 

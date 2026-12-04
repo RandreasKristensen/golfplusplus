@@ -7,6 +7,7 @@
 in vec3 v_normal;
 in vec3 v_color;
 in float v_rough;
+in float v_pond_depth;
 in float v_paved;
 // Short turf: 1 on a fairway, 2 on a green, 0 elsewhere, between where they meet.
 in float v_turf;
@@ -38,11 +39,16 @@ uniform vec3 u_fibre_fairway;
 uniform vec3 u_fibre_green;
 // The most light the night lights give the ground, rolled off towards it (grass_style).
 uniform float u_lamp_cap;
+// The mud a pond's floor turns to under its bank's grass.
+uniform vec3 u_pond_bed;
 
 // Metres of ground one copy of the grass texture covers.
 const float grass_tile_meters = 2.0;
 // Metres of path one copy of the asphalt texture covers (tooling/art/make_art.py).
 const float path_tile_meters = 1.5;
+// How far under a pond's level its floor is all mud: on its straight bank
+// (physics/terrain.h) a hand's width down, a little way in from its outline.
+const float pond_bed_fade_meters = 0.12;
 // How much of mown grass's wet shine the rough has.
 const float rough_gloss_share = 0.4;
 
@@ -112,7 +118,9 @@ void main() {
         return;
     }
 
-    float rough = clamp(v_rough, 0.0, 1.0);
+    // Per pixel, so the mud follows the outline, not the ground's cells.
+    float mud = v_pond_depth > 0.0 ? smoothstep(0.0, pond_bed_fade_meters, v_pond_depth) : 0.0;
+    float rough = clamp(v_rough, 0.0, 1.0) * (1.0 - mud);
     float paved = clamp(v_paved, 0.0, 1.0);
     // Short turf, finer and calmer on a green than on a fairway.
     float short_turf = clamp(v_turf, 0.0, 1.0) * (1.0 - paved);
@@ -126,7 +134,7 @@ void main() {
     }
     float turf = 1.0 + rough * (1.0 - paved) * u_patch_look.x * (2.0 * patch_noise - 1.0) +
                  short_turf * fibre_look.y * fibre.x;
-    vec3 base_color = v_color * turf * mix(vec3(1.0), grass, rough) * mix(vec3(1.0), asphalt, paved) * wet.x;
+    vec3 base_color = mix(v_color, u_pond_bed, mud) * turf * mix(vec3(1.0), grass, rough) * mix(vec3(1.0), asphalt, paved) * wet.x;
     vec3 normal = tilted(normalize(v_normal), short_turf * fibre.yz);
     float sun = sun_shadow(v_horizon_a, v_horizon_b) * shadow_map_light(v_shadow);
     vec3 light = surface_light(normal, v_ao, sun) + capped_lamp_light(local_light(v_world, normal), u_lamp_cap);

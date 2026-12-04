@@ -5,6 +5,7 @@
 #include "renderer/fence_batch.h"
 #include "renderer/hole_sign_batch.h"
 #include "renderer/prop_batch.h"
+#include "renderer/primitive_mesh.h"
 #include "renderer/prop_glow.h"
 #include "renderer/remote_avatar_batch.h"
 #include "renderer/world_marker_batch.h"
@@ -214,6 +215,8 @@ TEST_CASE("one marker upload serves each view: shoes in the main one, my figure 
     for (const world_marker_run& run : casters_only.runs()) {
         if (run.stencil == marker_stencil::none) { expected += run.count; }
     }
+    // The poles are shaded exactly (flagstick_shadow.h), never drawn into the map.
+    expected -= 2U * primitive_cylinder_segments * 12U;
     // The figures, mine and the other's, all cast; the balls and the shoes are not in this batch.
     expected += casters_only.instanced_vertices().size();
     CHECK(vertices_in(all, marker_view::sun_shadow) == expected);

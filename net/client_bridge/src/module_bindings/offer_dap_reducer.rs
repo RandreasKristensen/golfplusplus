@@ -6,46 +6,46 @@ use spacetimedb_sdk::__codegen::{self as __sdk, __lib, __sats, __ws};
 
 #[derive(__lib::ser::Serialize, __lib::de::Deserialize, Clone, PartialEq, Debug)]
 #[sats(crate = __lib)]
-pub(super) struct DapArgs {
+pub(super) struct OfferDapArgs {
     pub expected_room: u64,
     pub target: u64,
 }
 
-impl From<DapArgs> for super::Reducer {
-    fn from(args: DapArgs) -> Self {
-        Self::Dap {
+impl From<OfferDapArgs> for super::Reducer {
+    fn from(args: OfferDapArgs) -> Self {
+        Self::OfferDap {
             expected_room: args.expected_room,
             target: args.target,
         }
     }
 }
 
-impl __sdk::InModule for DapArgs {
+impl __sdk::InModule for OfferDapArgs {
     type Module = super::RemoteModule;
 }
 
 #[allow(non_camel_case_types)]
-/// Extension trait for access to the reducer `dap`.
+/// Extension trait for access to the reducer `offer_dap`.
 ///
 /// Implemented for [`super::RemoteReducers`].
-pub trait dap {
-    /// Request that the remote module invoke the reducer `dap` to run as soon as possible.
+pub trait offer_dap {
+    /// Request that the remote module invoke the reducer `offer_dap` to run as soon as possible.
     ///
     /// This method returns immediately, and errors only if we are unable to send the request.
     /// The reducer will run asynchronously in the future,
     ///  and this method provides no way to listen for its completion status.
-    /// /// Use [`dap:dap_then`] to run a callback after the reducer completes.
-    fn dap(&self, expected_room: u64, target: u64) -> __sdk::Result<()> {
-        self.dap_then(expected_room, target, |_, _| {})
+    /// /// Use [`offer_dap:offer_dap_then`] to run a callback after the reducer completes.
+    fn offer_dap(&self, expected_room: u64, target: u64) -> __sdk::Result<()> {
+        self.offer_dap_then(expected_room, target, |_, _| {})
     }
 
-    /// Request that the remote module invoke the reducer `dap` to run as soon as possible,
+    /// Request that the remote module invoke the reducer `offer_dap` to run as soon as possible,
     /// registering `callback` to run when we are notified that the reducer completed.
     ///
     /// This method returns immediately, and errors only if we are unable to send the request.
     /// The reducer will run asynchronously in the future,
     ///  and its status can be observed with the `callback`.
-    fn dap_then(
+    fn offer_dap_then(
         &self,
         expected_room: u64,
         target: u64,
@@ -56,8 +56,8 @@ pub trait dap {
     ) -> __sdk::Result<()>;
 }
 
-impl dap for super::RemoteReducers {
-    fn dap_then(
+impl offer_dap for super::RemoteReducers {
+    fn offer_dap_then(
         &self,
         expected_room: u64,
         target: u64,
@@ -67,7 +67,7 @@ impl dap for super::RemoteReducers {
             + 'static,
     ) -> __sdk::Result<()> {
         self.imp.invoke_reducer_with_callback(
-            DapArgs {
+            OfferDapArgs {
                 expected_room,
                 target,
             },

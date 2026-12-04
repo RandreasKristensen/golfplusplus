@@ -1,5 +1,7 @@
 #include "renderer/water_batch.h"
 
+#include "physics/surface_index.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -192,14 +194,16 @@ render_water build_render_water(const play_area& area, const std::uint64_t revis
             continue;
         }
         // The piece lies inside its pond's outline, so its middle finds the pond.
+        const std::optional<zone_hit> pond = winning_zone_at(area.zones, area.surface, (corners[0] + corners[1] + corners[2]) / 3.0f);
         const std::optional<float> level = water_level_at(area, (corners[0] + corners[1] + corners[2]) / 3.0f);
-        if (!level) {
+        if (!pond || !level) {
             continue;
         }
         for (glm::vec3 point : corners) {
             point.y = *level;
             render_water_vertex vertex;
             vertex.position = point;
+            vertex.shore = zone_edge_distance(area.zones[pond->index], point);
             water.triangles.push_back(vertex);
         }
     }

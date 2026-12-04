@@ -146,19 +146,53 @@ never stored. A curve never asks more XP for a level than the last shipped
 one (`tests/fixtures/progression/shipped_curves.json`) unless the owner
 decides it. Every XP the server gives goes through `store_progress` as an
 `xp_award` row with a `dedupe_key` naming its event, so one event pays once;
-a correction is another award, never an edit. Awards keep their detail for
-`server.xp_award_keep_days` (90); a scheduled `roll_up_xp`, every
-`server.xp_rollup_interval_hours`, then sums them into `xp_rollup` rows per
-golfer, skill and UTC month (`progress_rollup.h`), so a skill's XP is its
+a correction is another award, never an edit. An award keeps its detail for
+its source's `server.xp_award_keep_hours`, the shortest that holds its key
+until its event can no longer come again:
+- shot, 1 h: `shot_at` is the client's, but accepted only within
+  `shot_time_slack_seconds` of the server's clock and paid at landing (a
+  flight runs at most `shot_max_steps`, 60 s);
+- movement and item, 1 h: the server's clock at payment; an item's use row
+  refuses a second use while one plays, and a later request is a new use;
+- dap, 1 h: the pair row's id, never reused;
+- collectible, 1 h: a one-off stays claimed by its `collected` row forever,
+  a repeatable one's key carries its rising claim count.
+
+A scheduled `roll_up_xp`, every `server.xp_rollup_interval_hours` (no longer
+than the shortest keep), sums at most `server.xp_rollup_batch_awards` of the
+oldest due awards into `xp_rollup` rows per golfer, skill and UTC month
+(`progress_rollup.h`); the rest wait for the next run. A skill's XP is its
 awards plus its rollups. Online progress belongs to a
 golfer (`golfer_progress`: an account in a scope, 0 its permanent one); its
 tables are Private, listed once in `each_golfer_table`, and read through the
 `my_*` views. A shot's event carries the levels it was played with. Plan:
 `docs/todo/skills.md`.
 
+**Statistics, achievements and the round history** (`game/statistics.h`,
+`game/achievements.h`). Statistics are golfer progress like XP: `golfer_statistic`
+and `golfer_course` rows, written by `store_progress` from the same accepted
+event that scores the hole (`finish_shot`, with the shot's `ball_tally` row
+for fairways, greens in regulation and putts), finishes the round, ends a
+session (`session.signed_in_at`, hours played), or plays movement steps
+(walked and driven metres kept on `motion_state` until
+`server.distance_count_meters` wait, and when leaving the room; carts tipped).
+Never a client's claim. Achievements are the account's (`achievement`), never
+in `each_golfer_table`, so they are kept through release when the alpha's
+progress goes; they are earned from the statistics and skill levels in
+`store_progress`, and a named account signing in earns the release stage's.
+A title is `player.title` (Public: others see it on name tags), set by
+`set_golfer` only to an earned achievement that gives one. Each booked round
+is one `round_history` row (one byte a hole), linked from its
+`tee_reservation.history_id` and written hole by hole; the client never
+subscribes to the table: `my_round_history` holds one page
+(`server.history_page_rounds`, newest first), `open_round_history(before_id,
+request_id)` turns it, `my_history_page` says which request it answers, and
+the client keeps the pages it has read until the session ends.
+
 **Saves.** `src/game/save_data.h` is the offline save; any change to its shape
 bumps `current_save_version` (in the alpha an older save may be refused). Version 10
 added `bodies`: offline knocked-out bodies with their place and real-time expiry.
+Version 11 added offline's own `statistics`, `achievements`, `title` and `rounds`.
 Parsing ignores unknown fields and refuses newer versions. Save on hole and
 course completion, leaving a round and clean exit; never mid-hole or transient
 state. An unreadable save is backed up, never overwritten. Settings live in
@@ -366,11 +400,17 @@ knock_out)` (the god menu's STRIKE ME) applies the same strike (`apply_lightning
 caller, refused with `god_disabled` unless `server_config.allow_god` (set by `admin_set_config`;
 only the local dev server, never a real one).
 
-**Paired Social greetings.** Protocol 24 adds `dap(expected_room, target)` and
-room-scoped `dap_pair` rows. The reducer reads both accepted `motion_state`
-positions and memberships, refuses self/distance/busy pairs, then inserts one
-pair and calls `progress_rules` / `store_progress` for each permanent golfer
-with that golfer's own effects. `dap:<pair id>:<golfer id>:<skill>` identifies
+**Paired Social greetings.** Protocol 40: `offer_dap(expected_room, target)`
+replaces the asker's one room-scoped `dap_offer` row (keyed by asker, with its
+target and server-clock expiry), refused for self, distance or a busy caller
+(`not_available`) or target (`dap_busy`). `accept_dap(expected_room, asker)`
+works only for the offer's target while it is open (`dap_offer_gone`
+otherwise), reads both accepted `motion_state` positions and memberships again
+(`check_dap_accept`), erases both golfers' offers and pairs, inserts one
+`dap_pair` (asker first), stops both avatars and calls `progress_rules` /
+`store_progress` for each permanent golfer with that golfer's own effects. A
+pending offer holds nothing on the client; a pending accept holds walking until
+the pair row or a refusal. Leaving the room erases offers by and to the golfer. `dap:<pair id>:<golfer id>:<skill>` identifies
 immutable awards. Hub/warmup shot and movement XP gates do not apply to Social.
 The row's server UTC start drives all three views (local hand, partner figure,
 observer); snapshot inserts do not trigger rewards or restart animations.

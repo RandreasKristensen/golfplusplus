@@ -227,6 +227,111 @@ not necessarily amount to independent creation of an underlying design: a
 measurement may still describe an arrangement devised by someone else. Whether
 that arrangement is protected remains the earlier jurisdiction-specific question.
 
+## Publishing anonymous course data under the ODbL
+
+Research date: 2026-12-02. Question: may packages that carry no real name, OSM
+ID or fine coordinates satisfy the ODbL? Sources are the licence text, the
+OSMF FAQ and community guidelines, LWG minutes and community discussion.
+
+### The packages are a Derivative Database
+
+The ODbL defines a Derivative Database as any "adaptation, arrangement,
+modification, or any other alteration" of the database. The board-endorsed
+Produced Work guideline (2014-06-06) decides by intent: "If the published
+result of your project is intended for the extraction of the original data,
+then it is a database and not a Produced Work." The LWG called an OSM-derived
+JSON file "a derivative database - so it's under ODbL" (minutes 2026-04-13).
+The 2009 legal-counsel use cases, now marked historic, already required a game
+shipping OSM data in its own format to offer an open copy. The rendered game
+is a Produced Work (section 4.5b); the course files are not.
+
+A course import cannot rely on insubstantiality. The board-endorsed Substantial
+guideline (2014-06-06) allows a one-off extraction of under 100 features and
+regards "repeated small extractions as one big extraction". A course has
+hundreds of features and courses are imported systematically.
+
+Consequences: the packages are publicly conveyed under the ODbL itself (4.4),
+with the licence URI and notices in or beside them (4.2). Anyone receiving
+them may reuse the course data; the game's code and art remain proprietary.
+Restrictive technical measures need an unrestricted parallel copy (4.7b).
+
+### What must be offered, and to whom
+
+Section 4.6 requires offering "to recipients of the Derivative Database or
+Produced Work a copy in a machine readable form of: a. The entire Derivative
+Database; or b. A file containing all of the alterations ... or the method of
+making the alterations", free of charge over the internet. The licensee picks
+(a) or (b). Option (a), the anonymous packages themselves, reveals nothing;
+option (b) would reveal which OSM data was selected. The OSMF FAQ says the
+offer is to recipients "upon request"; publishing proactively also satisfies it.
+
+No licence clause, guideline or FAQ entry requires OSM IDs, metadata or
+georeferencing in the offered database. The draft Trivial Transformations
+guideline lists "Faster access for a game" and changing "latitude/longitude
+values into a different coordinate system" as transformations that add nothing
+to share. The 2021 Attribution Guidelines require attribution to
+"OpenStreetMap" and the ODbL; qualifying which content was used is optional.
+Their games section accepts a credits page or menu, with detailed information,
+including the copyright page link, in a suitable location.
+
+### Mixed sources
+
+Under the board-endorsed Horizontal Map Layers (2014) and Collective Database
+(2016) guidelines, data of a feature type that mixes OSM and non-OSM sources
+falls under share-alike. Trees estimated from the Meta/WRI canopy product
+beside OSM-mapped trees are one feature type, so the combined trees are
+shared under the ODbL. The canopy product's CC BY 4.0 permits that with
+attribution and an indication of changes. Terrain that references no OSM data
+stays a separate section under its own licence; ground shaped by OSM features
+is part of the derivative data.
+
+### Remaining risks
+
+1. The local georeferenced import data is itself a Derivative Database. Internal
+   use is not public (4.5c), and the game is produced from the anonymous
+   package. But 4.4c treats a Derivative Database as publicly used when "a
+   Produced Work created from" it is; a complainant could argue the game is
+   created from the local data at one remove and demand it. No guideline or
+   decision settles a chain of derivative databases.
+2. The Trivial Transformations guideline excludes changes made "with the prime
+   motive of preventing access". The purpose here is removing branding while
+   sharing the whole geometry, but data without georeferencing is hard to merge
+   back into OSM. The guideline's page says "proposal stage" while the
+   guideline index lists it as endorsed.
+3. "adding or correcting data would not ever be considered trivial": hand
+   edits must be in the offered data. Real-world corrections belong upstream.
+4. The LWG enforces actively (2025-2026 attribution cases; an issue opened
+   against Organic Maps' packed map files) and cannot grant exceptions. A first
+   notice of breach leaves 30 days to cure with rights reinstated (9.4). The
+   worst-case cure is publishing coordinates or withdrawing the course.
+
+### Options assessed
+
+| Option | Anonymity | Licence risk |
+|---|---|---|
+| A. Publish anonymous packages as JSON under ODbL, linked from credits | Kept | Low; risk 1 remains |
+| B. Same data, only on request | Kept | Similar; manual handling, no public record |
+| C. Treat packages as Produced Works | Kept | Higher; contradicts the 2026 LWG position |
+| D. Publish georeferenced data | Lost | Lowest |
+| E. Ask the LWG first | Kept if accepted | Settles risk 1; minutes are public |
+
+Owner decision 2026-12-02: option A, with the canopy-enriched vegetation
+published the same anonymous way. The plan is in
+[global course imports](todo/global_course_pipeline.md) section 13.
+
+Sources: [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/),
+[OSMF FAQ](https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ),
+[Attribution Guidelines](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines),
+[community guidelines index](https://osmfoundation.org/wiki/Licence/Community_Guidelines),
+[Produced Work](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Produced_Work_-_Guideline),
+[Substantial](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Substantial_-_Guideline),
+[Trivial Transformations](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Trivial_Transformations_-_Guideline),
+[Collective Database](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Collective_Database_Guideline_Guideline),
+[Horizontal Map Layers](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Horizontal_Map_Layers_-_Guideline),
+[LWG minutes 2026-04-13](https://osmfoundation.org/wiki/Licensing_Working_Group/Minutes/2026-04-13),
+[2009 use cases (historic)](https://wiki.openstreetmap.org/wiki/Open_Data_License/Use_Cases),
+[Organic Maps issue 11138](https://github.com/organicmaps/organicmaps/issues/11138).
+
 ## Why identity and market still matter
 
 A private lookup does not require a trademark licence merely to record which
@@ -256,13 +361,15 @@ Continue implementing the agreed OSM/terrain/canopy pipeline. Nothing in this
 research requires a course-specific renderer, secret identity or negotiated
 source licensing. Keep the no-paid/no-bespoke-source-permission policy.
 
-- Preserve source versions, licences and acquisition records and supply ODbL
-  derived data/notices as required.
+- Preserve source versions, licences and acquisition records locally and
+  publish the anonymous ODbL course data with notices (option A above).
 - Publish neutral course branding. Omit logos, characteristic buildings,
   monuments, signature signs and copied course-guide art. Do not replace real
   names with obvious brand imitations or imply an official relationship.
 - Keep the local identity lookup for maintenance and provenance. It does not
-  enter release packages; source IDs and compulsory attribution remain truthful.
+  enter release packages. Owner decision 2026-12-02: packages also omit source
+  IDs and fine coordinates; compulsory attribution remains truthful. As noted
+  below, this is not an established legal substitute.
 - Keep factual geometry and authored gameplay/presentation independent. The
   ability to change or remove a course should not require a core-game rewrite.
 - Treat destination-market scope as a commercial-launch decision. Do not mark

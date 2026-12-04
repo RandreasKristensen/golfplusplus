@@ -243,8 +243,7 @@ TEST_CASE("knocking me out offline leaves my body in the save for an hour and se
     CHECK(state.save.bodies.size() == 1U);
 }
 
-TEST_CASE("bodies in the save round trip, the version is 10, and an older save reads with none") {
-    CHECK(current_save_version == 10);
+TEST_CASE("bodies in the save round trip, and an older save reads with none") {
     save_data save;
     fallen_body lying = body_at(glm::vec3(1.5f, 2.25f, -3.0f), 0.5f, "practice_ground", 123456789012LL);
     lying.bag_on_back = true;
@@ -253,7 +252,7 @@ TEST_CASE("bodies in the save round trip, the version is 10, and an older save r
     save.bodies = {lying, body_at(glm::vec3(0.0f), 0.0f, "other_course", 5)};
     const std::optional<save_data> read = parse_save_data(save_data_to_json(save));
     REQUIRE(read.has_value());
-    CHECK(read->version == 10);
+    CHECK(read->version == current_save_version);
     REQUIRE(read->bodies.size() == 2U);
     CHECK(read->bodies[0].place_id == "practice_ground");
     CHECK(near(read->bodies[0].position, lying.position));
@@ -271,7 +270,7 @@ TEST_CASE("bodies in the save round trip, the version is 10, and an older save r
 
     const std::optional<save_data> old = parse_save_data(R"({"version": 9, "holes_completed": 2})");
     REQUIRE(old.has_value());
-    CHECK(old->version == 10);
+    CHECK(old->version == current_save_version);
     CHECK(old->bodies.empty());
     // A body that does not read whole is dropped, never the save.
     const std::optional<save_data> broken =

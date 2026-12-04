@@ -126,7 +126,8 @@
     "glint_sharpness": 300,
     "caustic_strength": 1.5,
     "caustic_cell_meters": 0.7,
-    "wobble_height_share": 0.003
+    "wobble_height_share": 0.003,
+    "shore_soft_meters": 1.0
   },
   "terrain_lod": {
     "levels": 3,
@@ -286,6 +287,7 @@
     "speck_calm_share": 0.1,
     "speck_seconds": 0.03,
     "speck_tumble": 0.4,
+    "speck_near_fade": 0.3,
     "speck_color": [0.62, 0.56, 0.32]
   },
   "glow": {
@@ -295,14 +297,15 @@
     "flag": 0.65,
     "ember": 1.0,
     "flight_path": 1.0,
-    "window": 0.6
+    "window": 0.6,
+    "display": 0.9
   },
   "ground": {
     "fairway": [0.17, 0.44, 0.17],
     "fairway_edge": [0.21, 0.36, 0.19],
     "rough": [0.12, 0.27, 0.12],
     "heavy_rough": [0.16, 0.27, 0.11],
-    "green": [0.20, 0.68, 0.28],
+    "green": [0.13, 0.425, 0.20],
     "bunker": [0.66, 0.55, 0.22],
     "water": [0.10, 0.22, 0.60],
     "backdrop": [0.10, 0.26, 0.13],

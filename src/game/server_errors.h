@@ -54,6 +54,9 @@ inline constexpr const char* error_bag_on_back = "bag_on_back";
 inline constexpr const char* error_flag_changed = "flag_changed";
 inline constexpr const char* error_bag_out_of_reach = "bag_out_of_reach";
 inline constexpr const char* error_bag_spot_taken = "bag_spot_taken";
+inline constexpr const char* error_dap_busy = "dap_busy";
+inline constexpr const char* error_dap_offer_gone = "dap_offer_gone";
+inline constexpr const char* error_title_not_earned = "title_not_earned";
 
 // Tee times
 inline constexpr const char* error_stale_booking = "stale_booking";

@@ -10,6 +10,7 @@ local multiplayer server.
 | `art/make_art.py` | Draws the rough's grass texture and every course's sky and land backdrop panoramas |
 | `practice_ground/make_practice_ground.py` | Writes the made-up practice ground: a driving range and a putting and chipping green |
 | `audio/make_thunder.py` | Draws the thunder heard after lightning, close and far, from seeded noise |
+| `audio/make_book_page.py` | Draws the book's page turning, a short paper flick, from seeded noise |
 | `audio/make_placeholders.py` | A short silence for each placeholder sound in the manifest that has none yet |
 | `clean.ps1` | Frees disk space: removes build output, cargo's target folder, Python caches, `%TEMP%\golfpp-*` and MSYS2's package cache; `-DryRun` lists, `-ImportCache` also clears the importer's download cache |
 | `gb.cmd` / `gb.ps1` | Windows release build helper, and local multiplayer testing (see below) |

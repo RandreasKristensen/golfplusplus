@@ -56,12 +56,14 @@ private:
         handedness hand = handedness::right;
         std::uint8_t natural_shape = natural_shape_unset;
         std::uint8_t favourite_colour = 0;
+        std::string title;
     };
 
     std::map<std::uint64_t, member> members_;
     std::map<std::uint64_t, named> names_;
     std::map<std::uint64_t, motion> motions_;
     std::map<std::uint64_t, room_dap> daps_;
+    std::map<std::uint64_t, room_dap_offer> dap_offers_;  // by asker
     std::map<std::uint64_t, room_ball> balls_;
     std::map<std::uint64_t, spare_ball> spares_;  // practice_ball rows by id
     std::map<std::uint64_t, fallen_body> bodies_;  // body rows by id

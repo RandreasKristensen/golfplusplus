@@ -160,8 +160,9 @@ TEST_CASE("subscriptions go from protocol and content to my views to my rows to 
     CHECK(any_query_contains(subscriptions[3], "FROM my_skills"));
     CHECK(any_query_contains(subscriptions[3], "FROM my_golfer_progress"));
     CHECK(any_query_contains(subscriptions[3], "FROM room_member WHERE account_id = 42"));
-    // The score history stays on the server: nothing shows it.
-    CHECK(!any_query_contains(subscriptions[3], "hole_score"));
+    // The round history comes a page at a time through its view, never the table.
+    CHECK(any_query_contains(subscriptions[3], "FROM my_round_history"));
+    CHECK(!any_query_contains(subscriptions[3], "FROM round_history"));
 
     queue_event(member_row(42, 7, STDB_ROW_INSERT));
     client.update(state);
@@ -1661,15 +1662,21 @@ TEST_CASE("dap C transport is room scoped and refusal or room teardown releases 
     game_state state=started_hole(); state.play=play_mode::online; auto client=connected_client(state,42);
     queue_event(member_row(42,7,STDB_ROW_INSERT)); client.update(state);
     CHECK(any_query_contains(fake_bridge().subscriptions.back(),"FROM dap_pair WHERE room_id = 7"));
-    net_command command; command.type=net_command_type::dap; command.room_id=7; command.target_account=43;
+    CHECK(any_query_contains(fake_bridge().subscriptions.back(),"FROM dap_offer WHERE room_id = 7"));
+    net_command command; command.type=net_command_type::offer_dap; command.room_id=7; command.target_account=43;
     fake_bridge().calls.clear(); state.net_commands.push_back(command); client.update(state);
-    REQUIRE(fake_bridge().calls.size()==1); CHECK(fake_bridge().calls[0].name=="stdb_dap_up"); CHECK(fake_bridge().calls[0].number==43);
-    state.dap_pending=43;
-    auto refusal=fake_event(STDB_EVENT_REDUCER_FAILED); refusal.reducer=fake_text("dap"); refusal.text=fake_text("not_available");
-    queue_event(refusal); client.update(state); update_online_play(state,0); CHECK(!(state.dap_pending));
-    state.dap_pending=43; state.net_commands.push_back(command);
+    REQUIRE(fake_bridge().calls.size()==1); CHECK(fake_bridge().calls[0].name=="stdb_offer_dap"); CHECK(fake_bridge().calls[0].number==43);
+    net_command accept=command; accept.type=net_command_type::accept_dap;
+    fake_bridge().calls.clear(); state.net_commands.push_back(accept); client.update(state);
+    REQUIRE(fake_bridge().calls.size()==1); CHECK(fake_bridge().calls[0].name=="stdb_accept_dap"); CHECK(fake_bridge().calls[0].number==43);
+    for (const char* reducer : {"offer_dap","accept_dap"}) {
+        state.dap_pending=dap_request{43,true,0};
+        auto refusal=fake_event(STDB_EVENT_REDUCER_FAILED); refusal.reducer=fake_text(reducer); refusal.text=fake_text("not_available");
+        queue_event(refusal); client.update(state); update_online_play(state,0); CHECK(!(state.dap_pending));
+    }
+    state.dap_pending=dap_request{43,true,0}; state.net_commands.push_back(command);
     queue_event(member_row(42,8,STDB_ROW_UPDATE)); client.update(state);
-    CHECK(!(state.dap_pending)); CHECK(state.net_commands.empty()); CHECK(state.online.daps.empty());
+    CHECK(!(state.dap_pending)); CHECK(state.net_commands.empty()); CHECK(state.online.daps.empty()); CHECK(state.online.dap_offers.empty());
     fake_bridge().calls.clear(); state.net_commands.push_back(command); client.update(state); CHECK(fake_bridge().calls.empty());
 }
 

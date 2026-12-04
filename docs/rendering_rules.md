@@ -15,6 +15,9 @@ them without regrowing them.
 same OpenGL 3.3 core / GLSL 330 path, which macOS supports. No faster path
 for newer GL on some platforms: anything not in 3.3 (base-instance or
 indirect draws, compute, persistent mapping, bindless textures) is out.
+Lines are one pixel wide in core GL (macOS) and in SDL_GPU, so anything
+wider is triangles: the flight line is a camera-facing ribbon
+(`renderer/flight_ribbon.h`), its width a share of the picture's height.
 
 **One lighting path.** All scene light and haze come from
 `assets/picture/shaders/lighting.glsl` and its `frame_lighting` block, uploaded
@@ -39,9 +42,10 @@ what is held, mine pinned to the camera too) is drawn by the one lit prop path
 the sun, the shadow map and the night lights on the side facing them; a new
 model file needs no shader or drawing code. Everything standing in the world
 casts the sun's shadow: a model casts from the prop path's own uploads
-(`prop_frame.h`), anything drawn outside it (flagsticks, signs, fence posts,
+(`prop_frame.h`), anything drawn outside it (flags, signs, fence posts,
 figures) from the world markers' upload or the static caster list
-(`src/renderer/shadow_casters.h`). What never moves is uploaded once per course
+(`src/renderer/shadow_casters.h`); a flagstick's pole casts exactly, outside the
+map (below). What never moves is uploaded once per course
 (placed models, sign and fence casters, tee boxes, cups) and carries its glow
 floors as slots (`prop_glow.h`) the frame fills, so night glow is never baked
 into it; what moves is built and uploaded once a frame (`stage_frame_geometry`),
@@ -65,6 +69,19 @@ Online the start time comes from the action's server row (as the dap's
 does), so client and server agree on where each animation is. A test for each
 animation poses it in the first-person and figure frames and fails when the
 two differ, compared in the holder's frame.
+
+**The dap** (`src/renderer/dap_pose.h`) is a right-hand greeting for everyone,
+whatever their golf handedness: the hand raised thumb up with the fingers at
+the partner, swung in faster and faster until the palms slap side by side at
+the pair's contact point (where `dap_slap` sounds, once per pair, never for a
+pair first seen after the contact), the fingers and thumb curled round the
+other's hand, held, then let go. The hand is seven blocks (palm, the four
+fingers as one band per joint, the thumb's three; box faces from
+`prop_pieces.h`), and the arm is bent at a ball elbow, the same limb for a
+figure and in first person. Figures have no hands otherwise
+(`docs/todo/figure_cart_covers.md`). Its placement tests project both hands for
+first person, the partner and an observer; `golfpp-picture-check --dap=<label>`
+writes review frames of all three.
 
 **The crowd is instances, never rebuilt vertices.** Every piece of a model,
 and every part of a figure and its ball, is a `mesh_instance`
@@ -99,6 +116,16 @@ texel, the sun turning `map_sun_degrees`) or sway moved a leaf more than
 never the static buffers. Every shader that includes `shadow_map_light.glsl` is
 told its texture unit by `shadow_map_pass::bind` (the one place);
 `golfpp-picture-check` reads it back from every linked program.
+A flagstick's pole is thinner than a texel, so it is never drawn into the map: its
+sun shadow is an exact term inside `shadow_map_light` (`flagstick_shadow.h` mirrors
+it for tests): a point is shaded where the ray to the sun passes within the shadow's
+half-width of the pole, that is its real radius or half a pixel where wider, the pixel
+measured on the receiving surface in the way the shadow's edge faces (from the screen
+derivatives of its world position, so the picture, the zoom and the mirrors each have
+their own and a shadow lying across a grazing view is still a pixel thick), for every
+standing pin of the area (a uniform block the shadow pass holds, `max_shadow_flagsticks`, which a
+content test holds every shipped area to) and with no map reach or edge fade. The
+sun shafts read the map alone.
 
 **Light in the air is real, never boosted.** The air's light all lives in
 `lighting.glsl` (on the CPU for tests: `src/renderer/scattered_light.h`):
@@ -170,6 +197,23 @@ sound, which carries as far as its `max_distance`. The hub bus's door leaf (part
 the leaf each frame (`append_bus_doors`), so the static props never rebuild for it.
 A new course, or a clock not yet known online, stands the doors at the state.
 
+**The cart radio is heard from its cart and played from its face** (owner
+decisions, 2026-12-03). It plays the player's own songs (`game/radio_playlist.h`;
+listing and loading on a worker thread, `audio/radio_feed.h`) on its own track
+and group, clean, placed at the radio in the cart it was last pressed in, so
+it fades as I walk off and keeps playing; `radio` in `sounds.json` says how far
+it carries, `radio_volume` how loud. Nobody else hears it, online or off. In
+either seat, the right button frees the cursor (`core/effect_cursor.h`) and a
+click on the dash radio's back, play/stop, next or mix button, or the volume
+knob's left or right half, works it (`core/cart_radio.h`, projected through the
+camera as drawn); play, and a tap on next or back, also send the system's
+media keys (`core/media_keys.h`, Windows only so far). Holding next or back
+searches the song like a CD player: short fragments heard between jumps, faster
+after a while, the display showing the time into the song (`search` in
+`sounds.json`'s `radio`); no media key can search, so other players do not follow. Its display's dots are lit in the
+model's `radio_lit` at the `display` glow floor, the song scrolling when longer
+than the display. It stops when I leave the course.
+
 **Text always goes in a box.** Draw with `draw_label` / `layout_text`
 (`src/renderer/pixel_font.h`) into a `ui_rect` cut from its panel, never at a
 free point or a hand-picked size; the layout picks a whole-number scale, wraps
@@ -217,6 +261,13 @@ pond in either view, or the eye under water, nothing is masked: water reads
 what lies beside its pixel (`water.frag`). The trees' depth-first decision
 still counts the hidden ones, so the draw mode never changes.
 
+**Names follow the zoom.** With the rangefinder up, a name tag whose figure the
+eyepiece's disc covers is projected through the eyepiece's zoom
+(`project_through_eyepiece`) and drawn only if that lands inside the disc, its
+font-pixel quads clipped to the disc (`clip_to_eyepiece_view`); outside the disc
+it is as without the rangefinder. The flag brackets use the same zoom; other
+overlay items placed in the world still project with the main view.
+
 **Water reflects the real scene.** Each visible water level gets a mirrored
 scene pass, at quarter scene resolution, clipped at its surface (`reflection_pass.h`,
 `water_reflection.h`). Current-frame depth queries reject occluded water
@@ -235,7 +286,14 @@ image, distorted by its world-fixed waves; there is no screen march or sky
 fallback. The sky disc is integrated by the filtered glint, so it is not also
 painted into the reflected backdrop. Ripples too small to resolve pass their slope to reflection blur,
 projected-area Fresnel filtering and the broadened sun glint in `water.frag`
-(`water_light.h` mirrors Fresnel for tests). Fading normals must never turn a
+(`water_light.h` mirrors Fresnel for tests). Rough water also streaks the
+reflection down the picture, by its roughness (`streak_spread`), as real
+ripples do, which hides the mirror's quarter-scale texels (the owner keeps
+quarter scale: a sharper, cheaper reflection pass is not wanted for now). Within
+`shore_soft_meters` of a pond's outline (each surface point's distance to it,
+`render_water_vertex::shore`) the reflection gives way to the water's own light,
+as shallow water and a wet bank do, so the mirrored bank never meets the real one
+at a hard, stepped line. Fading normals must never turn a
 windy pond into a flat mirror. Wave faces pointing into the next wave see the
 water's own light, as the share of the undrawn slopes that tilt the ray down
 (`water_masked_share`), never a per-pixel noise pick, which speckles far water. Shallow angles reflect more; never fix a pale pond with
@@ -264,6 +322,10 @@ pond mirrors through the whole renderer with the full ground, and draws them at 
 (0, 1, 2 exact) and the eight horizon sines as bytes. Every setter rounds the way the GPU reads the value back, so the
 coarse levels' attribute error, the grass field and the cart paths see the vertex as drawn; the rounding is fixed steps of
 the value (0.1 degrees of normal, 0.002 of colour), never of the view. Add an attribute through the setters, not a field.
+A pond's bed is the zones' overlay inside its outline (the ground under it is the bank's grass, so no mud shows past
+the outline on a ground triangle across it): the normal's spare bits mark it and its rough byte holds its depth under
+the pond's level (`set_pond_depth`), which is linear across a flat triangle, so `terrain.frag` turns it to mud per
+pixel (`pond_bed_fade_meters`) and the brown band follows the true outline, not the ground's cells.
 
 **The rough grows only on the rough.** The zones' overlay alone draws their
 shapes: the ground under it is drawn in what `sample_area` finds there with
@@ -336,7 +398,8 @@ pixels for drawing and hit tests (`renderer/effect_shelf_layout.h`: square on sc
 `+N` square when the rows would reach the mode label) and drawn by
 `renderer/effect_shelf_overlay.h` with code-drawn icons (`effect_icons.h`; a shipped
 effect naming an icon it cannot draw fails a test). Holding the right button while
-walking on foot (`wants_effect_cursor`, `core/effect_cursor.h`) frees the mouse; the
+walking on foot or sat in either seat of a cart (`wants_effect_cursor`,
+`core/effect_cursor.h`; driving keys still drive) frees the mouse; the
 square under it shows a tooltip. The mouse's counts never turn the look while it is
 free or for two frames after it is captured again.
 
@@ -389,8 +452,10 @@ only selects runs of it, and the clock and wind are uniforms. Whole crowns that
 would cover the picture `depth_first_coverage` times over are drawn twice, depth
 first with the casters' shader (`invariant gl_Position` in both vertex shaders)
 and then lit where the depth is equal, so leaves overlapping many deep are lit
-once. Flagsticks are fixed cylinders at their real radius in every
-pass; they never turn toward the eye or widen with distance. Falling leaves (`falling_leaf.h`, presentation
+once. Flagsticks are vertical cylinders that never turn toward the eye;
+the picture widens a pole to the anti-aliasing floor of its pass (`flagstick_draw_radius`:
+its real radius, or where thinner, one scene pixel; the zoom has its own, `zoom_poles`).
+Falling leaves (`falling_leaf.h`, presentation
 only) are a pure function of a near tree's instance, the leaf's slot and the clock, drawn from the near runs in
 the picture, zoom and mirror passes, never in a shadow map or bake, and only where a leaf covers at least
 `trees.falling_leaves.min_pixels` of the pass's picture (smaller is below what it resolves); the rendered check

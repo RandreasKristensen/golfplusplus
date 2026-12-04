@@ -2,9 +2,9 @@
 
 // The game's whole renderer on a checked course at a chosen window size and
 // scene line count, so a check can capture the scene before picture
-// processing and the final TV output of the same frame. Only the stuff a
-// caller asks to leave out (trees, ponds, props) is removed; nothing shipped
-// changes.
+// processing and the final TV output of the same frame. Trees, ponds and the
+// placed world (props, fences, floodlights) are drawn only when a camera asks;
+// nothing shipped changes.
 
 #include "check_support.h"
 #include "core/light_frame.h"
@@ -49,26 +49,30 @@ struct rig_camera {
     glm::vec2 wind{0.0f};  // m/s, x and z
     bool ponds = false;    // draw the course's water, mirrors included
     bool trees = false;    // draw the course's trees and their shadows
+    bool world = false;    // draw the course's placed props, fences and floodlights
     float magnification = 0.0f;  // above 0: held up the rangefinder at this zoom
     std::optional<glm::vec3> ball;  // draw a ball with its centre here
     // Other players, their balls and the carts they drive (core/render_gear.h scripted_carts).
     std::vector<render_remote_avatar> figures;
     std::vector<render_remote_ball> balls;
     std::vector<cart_in_world> carts;
+    std::vector<render_name_tag> name_tags;  // drawn over the picture as the HUD draws them
+    std::optional<dap_hand_pose> dap_hand;   // my hand in a dap, in view
 };
 
 class picture_rig {
 public:
-    // The window is resized to `window_height` (16:9). `target_lines` replaces the
-    // picture's shipped line count, and `blade_min_pixels` the grass's least blade
-    // width, for this rig only.
+    // The window is resized to `window_height` (16:9 unless `window_width` is
+    // given). `target_lines` replaces the picture's shipped line count, and
+    // `blade_min_pixels` the grass's least blade width, for this rig only.
     bool init(SDL_Window* window, const check_course& course, const game_content& content,
               const lighting_palette& palette, const std::string& asset_root, int window_height, int target_lines,
-              std::optional<float> blade_min_pixels = std::nullopt);
+              std::optional<float> blade_min_pixels = std::nullopt, std::optional<int> window_width = std::nullopt);
     void shutdown();
     // The hour on the course's clock (a winter date when `winter`, a true night
     // under floodlights at 24) and the weather shown, for the frames to come.
     void set_conditions(float hour, bool winter, const shown_weather& weather);
+    void set_sky(const sky_controls& sky, const shown_weather& weather);
     const render_lighting& lighting() const { return light_; }
     // Leaves props, and trees and ponds unless the camera asks, out.
     rig_capture capture(const rig_camera& camera);
@@ -77,6 +81,7 @@ public:
     const renderer& drawn_by() const { return draw_; }
     bool limit_grass_tiles(int layers) { return draw_.limit_grass_tiles(layers); }
     const render_water& water() const { return water_; }
+    const picture_style& picture() const { return *picture_; }
 
 private:
     SDL_Window* window_ = nullptr;

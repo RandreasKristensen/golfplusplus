@@ -178,6 +178,7 @@ void launch_shot(game_state& state) {
                                                shot_unix_ms(state));
         }
         number = shot_number_for(record, my_golfer(state), lie, current_shot_course(state).green_stimp_feet, state.tuning, state.clubs);
+        record_shot_played(state, lie, setup.ball_start, result);
     }
     if (number) {
         state.shot_number = shot_number_popup{*number, 0.0f};
@@ -288,17 +289,22 @@ void update_addressing(game_state& state, const game_input& input, const float d
 
     look_at_address(state, input, turn_head(address, dt, state.tuning.camera));
     const bool down = !address.snap && looking_down(address.look, state.tuning.camera);
+    const ball_lie lie = lie_at(state.area, address.setup.ball_start);
+    const float face_lean = natural_face_bias(*club, my_golfer(state).natural, state.tuning.golfer);
+    // The stock path turns from the player's aim (a bunker aims the body left to open the face).
+    const float stock_offset = stock_path_offset(*club, lie, address.setup.hand, face_lean, state.tuning.setup);
     if (input.reset_setup) {
-        address.setup = stock_setup(*club, lie_at(state.area, address.setup.ball_start), address.setup.ball_start,
-                                    address.setup.aim_angle, address.setup.hand,
-                                    natural_face_bias(*club, my_golfer(state).natural, state.tuning.golfer), state.tuning.setup);
+        address.setup = stock_setup(*club, lie, address.setup.ball_start, address.setup.aim_angle - stock_offset,
+                                    address.setup.hand, face_lean, state.tuning.setup);
     }
     address.setup = stepped_setup(address.setup, dial_steps_this_frame(state, input, dt, down), limits, state.tuning.setup);
     if (input.aim_at_view && !down) {
         const eye_view eye = my_address_eye(state);
         if (const std::optional<glm::vec3> ground =
                 ground_hit(state.area, eye.position, eye.direction, state.tuning.rangefinder, state.tuning.scale)) {
-            address.setup = clamped_setup(aimed_at(address.setup, *ground), limits);
+            shot_setup aimed = aimed_at(address.setup, *ground);
+            aimed.aim_angle = wrap_angle(aimed.aim_angle + stock_offset);
+            address.setup = clamped_setup(aimed, limits);
         }
     }
     stand_to_setup(state, profile);
@@ -340,15 +346,19 @@ shot_preview preview_shot(const game_state& state, const shot_setup& setup) {
         }
         return preview;
     }
-    // Only how it starts: how far it goes is the player's to know.
+    // Only how it starts, a share of the carry: the line's length tells the player about how far the shot
+    // goes (owner decision).
     const shot_result result = simulate_shot(setup, course, state.tuning, state.clubs);
-    const float start_line = state.tuning.shot_preview.start_line_meters / state.tuning.scale.meters_per_world_unit;
-    const float interval = state.tuning.shot_preview.step_seconds;
+    const shot_preview_tuning& tuning = state.tuning.shot_preview;
     // A short shot's line ends where it first comes down, so it fades out
     // over its whole flight to there.
     const auto landing = std::find_if(result.events.begin(), result.events.end(),
                                       [](const shot_event& event) { return event.kind == shot_event_kind::land; });
     const float flight_end = landing != result.events.end() ? landing->time : result.duration;
+    const float carry = horizontal_distance(shot_position_at(result, flight_end), setup.ball_start);
+    const float start_line =
+        std::max(tuning.start_line_share * carry, tuning.start_line_min_meters / state.tuning.scale.meters_per_world_unit);
+    const float interval = tuning.step_seconds;
     for (float time = 0.0f; time < result.duration; time += interval) {
         const glm::vec3 point = shot_position_at(result, std::min(time, flight_end));
         preview.line.push_back(point);

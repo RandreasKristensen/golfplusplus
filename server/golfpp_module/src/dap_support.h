@@ -15,3 +15,9 @@ bool dap_busy(ReducerContext& ctx, const std::uint64_t account) {
 void erase_daps(ReducerContext& ctx, const std::uint64_t account) {
     for (const auto& row : daps_of(ctx, account)) { ctx.db[dap_pair_id].delete_by_key(row.id); }
 }
+// The account's own offer and every offer made to it.
+void erase_dap_offers(ReducerContext& ctx, const std::uint64_t account) {
+    std::vector<std::uint64_t> askers{account};
+    for (const auto& row : ctx.db[dap_offer_target].filter(account)) { askers.push_back(row.asker); }
+    for (const auto asker : askers) { ctx.db[dap_offer_asker].delete_by_key(asker); }
+}

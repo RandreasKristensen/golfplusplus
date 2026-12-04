@@ -72,7 +72,6 @@ struct game_input {
     bool rangefinder_held = false;
     bool course_map_held = false;
     bool scorecard_held = false;
-    bool skills_panel_held = false;
     // Start pacing a distance off on foot, or stop (game/pacing.h).
     bool toggle_pacing = false;
     // Crouch on foot to read the green (game/green_read.h).

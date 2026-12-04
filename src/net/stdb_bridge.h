@@ -88,6 +88,12 @@ typedef enum stdb_table {
     STDB_TABLE_MY_KNOCKOUT_NOTICE = 31,
     STDB_TABLE_BALL_CONTACT_EVENT = 32,
     STDB_TABLE_LIGHTNING_STRIKE_EVENT = 33,
+    STDB_TABLE_DAP_OFFER = 34,
+    STDB_TABLE_MY_STATISTICS = 35,
+    STDB_TABLE_MY_COURSE_RECORDS = 36,
+    STDB_TABLE_MY_ACHIEVEMENTS = 37,
+    STDB_TABLE_MY_ROUND_HISTORY = 38,
+    STDB_TABLE_MY_HISTORY_PAGE = 39,
     STDB_TABLE_MY_TEE_BOOK_STATUS = 26
 } stdb_table;
 
@@ -104,6 +110,7 @@ typedef struct stdb_player {  // also my_account
     uint8_t hand;           // handedness in game/shot_setup.h
     uint8_t natural_shape;  // natural_shape in game/golfer.h, or natural_shape_unset
     uint8_t favourite_colour;  // game/gear_paint.h, 0 for none
+    stdb_string title;         // an earned achievement giving a title (game/achievements.h), empty for none
 } stdb_player;
 
 // My progress, through the my_* views: my permanent golfer's.
@@ -141,6 +148,43 @@ typedef struct stdb_world_flag {  // my_world_flags
     uint64_t golfer_id;
     stdb_string flag;
 } stdb_world_flag;
+
+typedef struct stdb_golfer_statistic {  // my_statistics
+    uint64_t id;
+    uint64_t golfer_id;
+    stdb_string statistic_id;
+    int64_t value;
+} stdb_golfer_statistic;
+
+typedef struct stdb_golfer_course {  // my_course_records
+    uint64_t id;
+    uint64_t golfer_id;
+    stdb_string course_id;
+    int32_t holes_played;
+    int32_t rounds_completed;
+    int32_t best_round;  // 0: no full card yet
+    int32_t best_round_par;
+    int32_t round_holes;
+} stdb_golfer_course;
+
+typedef struct stdb_achievement {  // my_achievements
+    uint64_t id;
+    uint64_t account_id;
+    stdb_string achievement_id;
+} stdb_achievement;
+
+typedef struct stdb_round_history {  // my_round_history: a page, newest first
+    uint64_t id;
+    uint64_t golfer_id;
+    stdb_string course_id;
+    const int32_t* strokes;  // per hole, 0: not played
+    size_t strokes_count;
+} stdb_round_history;
+
+typedef struct stdb_history_page {  // my_history_page: the page my_round_history holds
+    uint64_t before_id;
+    uint64_t request_id;
+} stdb_history_page;
 
 typedef struct stdb_room {
     uint64_t room_id;
@@ -381,6 +425,13 @@ typedef struct stdb_dap {
     float second_z;
 } stdb_dap;
 
+typedef struct stdb_dap_offer {
+    uint64_t asker;
+    uint64_t room_id;
+    uint64_t target;
+    int64_t expires_at;
+} stdb_dap_offer;
+
 typedef struct stdb_item_use_event {
     uint64_t room_id;
     uint64_t account_id;
@@ -503,6 +554,11 @@ typedef union stdb_row {
     stdb_completed_course completed_course;
     stdb_collected collected;
     stdb_world_flag world_flag;
+    stdb_golfer_statistic golfer_statistic;
+    stdb_golfer_course golfer_course;
+    stdb_achievement achievement;
+    stdb_round_history round_history;
+    stdb_history_page history_page;
     stdb_room room;
     stdb_room_member room_member;
     stdb_golf_group golf_group;
@@ -516,6 +572,7 @@ typedef union stdb_row {
     stdb_lightning_strike lightning_strike;
     stdb_item_use_event item_use_event;
     stdb_dap dap;
+    stdb_dap_offer dap_offer;
     stdb_link_code link_code;
     stdb_link_status link_status;
     stdb_server_protocol server_protocol;
@@ -616,8 +673,13 @@ void stdb_set_flag(stdb_client* client, uint64_t expected_room, int32_t hole, bo
 void stdb_god_strike(stdb_client* client, uint64_t expected_room, bool knock_out);
 void stdb_place_bag(stdb_client* client, uint64_t expected_room, uint8_t place, uint8_t seat, uint64_t cart_owner, float x, float y, float z, float yaw);
 void stdb_take_club(stdb_client* client, uint64_t expected_room, const char* club_id, size_t len);
-void stdb_set_golfer(stdb_client* client, uint8_t hand, uint8_t natural_shape, uint8_t favourite_colour);
-void stdb_dap_up(stdb_client* client, uint64_t expected_room, uint64_t target);
+void stdb_set_golfer(stdb_client* client, uint8_t hand, uint8_t natural_shape, uint8_t favourite_colour, const char* title,
+                     size_t title_len);
+void stdb_offer_dap(stdb_client* client, uint64_t expected_room, uint64_t target);
+// My book's history turns to the rounds before `before_id` (0: the newest);
+// my_history_page answers with `request_id`.
+void stdb_open_round_history(stdb_client* client, uint64_t before_id, uint64_t request_id);
+void stdb_accept_dap(stdb_client* client, uint64_t expected_room, uint64_t asker);
 void stdb_use_item(stdb_client* client, uint64_t expected_room, const char* item_id, size_t len);
 void stdb_claim_collectible(stdb_client* client, uint64_t expected_room, const char* collectible_id, size_t len);
 void stdb_create_link_code(stdb_client* client);

@@ -106,6 +106,10 @@ std::string check_item_use(const std::string& item_id, const loadout& equipped, 
     return {};
 }
 
+std::string item_award_key(const std::uint64_t golfer_id, const std::string& item_id, const std::int64_t now_ms) {
+    return "item:" + std::to_string(golfer_id) + ":" + item_id + ":" + std::to_string(now_ms);
+}
+
 shot_check check_shot(const shot_request& request,
                       const server_ball& ball,
                       const glm::vec3& player_position,

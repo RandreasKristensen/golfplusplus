@@ -36,6 +36,9 @@ audio_levels audio_levels_from_settings(const settings_values& values, const std
     if (const setting_definition* music = find_setting(definitions, setting_music_volume)) {
         levels.music = setting_fraction(values, *music);
     }
+    if (const setting_definition* radio = find_setting(definitions, setting_radio_volume)) {
+        levels.radio = setting_fraction(values, *radio);
+    }
     return levels;
 }
 
@@ -48,6 +51,10 @@ float sound_mix_gain(const audio_manifest& manifest, const audio_sound_definitio
 float played_gain(const float mix_gain, const audio_sound_type type, const audio_levels& levels) {
     const float music = type == audio_sound_type::ambience ? clamped_volume(levels.music) : 1.0f;
     return clamped_volume(mix_gain) * clamped_volume(levels.master) * music;
+}
+
+float played_radio_gain(const audio_levels& levels) {
+    return clamped_volume(levels.master) * clamped_volume(levels.radio);
 }
 
 audio_manifest_parse_result parse_audio_manifest(const std::string& text) {
@@ -79,6 +86,30 @@ audio_manifest_parse_result parse_audio_manifest(const std::string& text) {
         return fail("audio manifest needs underwater with cutoff_hz (50..20000), gain (0..1) and glide_seconds (> 0)");
     }
     manifest.underwater = underwater_sound{*cutoff, *gain, *glide};
+
+    const json* radio = json_object(*root, "radio");
+    const std::optional<float> radio_reference = radio != nullptr ? json_float(*radio, "reference_distance") : std::nullopt;
+    const std::optional<float> radio_max = radio != nullptr ? json_float(*radio, "max_distance") : std::nullopt;
+    if (!radio_reference || !radio_max || *radio_reference <= 0.0f || *radio_max < *radio_reference) {
+        return fail("audio manifest needs radio with reference_distance and max_distance (0 < reference <= max)");
+    }
+    manifest.radio = sound_spread{*radio_reference, *radio_max};
+
+    const json* search = json_object(*radio, "search");
+    const auto search_float = [search](const char* key) {
+        return search != nullptr ? json_float(*search, key) : std::nullopt;
+    };
+    const std::optional<float> hold = search_float("hold_seconds");
+    const std::optional<float> fragment = search_float("fragment_seconds");
+    const std::optional<float> speed = search_float("speed");
+    const std::optional<float> fast_speed = search_float("fast_speed");
+    const std::optional<float> fast_after = search_float("fast_after_seconds");
+    if (!hold || !fragment || !speed || !fast_speed || !fast_after || *hold <= 0.0f || *fragment <= 0.0f || *speed <= 1.0f ||
+        *fast_speed < *speed || *fast_after < 0.0f) {
+        return fail("audio manifest needs radio search with hold_seconds, fragment_seconds (> 0), speed (> 1), "
+                    "fast_speed (>= speed) and fast_after_seconds (>= 0)");
+    }
+    manifest.search = radio_search{*hold, *fragment, *speed, *fast_speed, *fast_after};
 
     if (root->contains("categories")) {
         const json* categories = json_object(*root, "categories");

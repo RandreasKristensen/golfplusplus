@@ -62,18 +62,13 @@ game_input crouching() {
 }
 }
 
-TEST_CASE("Caps Lock starts or stops pacing, K holds up the skills and C crouches") {
+TEST_CASE("Caps Lock starts or stops pacing and C crouches") {
     input_state caps;
     caps.caps_lock.is_down = true;
     caps.caps_lock.pressed = true;
     CHECK(game_input_from_keys(caps, 0.0f, setup_tuning{}).toggle_pacing);
-    CHECK(!game_input_from_keys(caps, 0.0f, setup_tuning{}).skills_panel_held);
     caps.caps_lock.pressed = false;
     CHECK(!game_input_from_keys(caps, 0.0f, setup_tuning{}).toggle_pacing);
-
-    input_state k;
-    k.key_k.is_down = true;
-    CHECK(game_input_from_keys(k, 0.0f, setup_tuning{}).skills_panel_held);
 
     input_state c;
     c.key_c.is_down = true;

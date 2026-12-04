@@ -123,8 +123,13 @@ try {
         exit $LASTEXITCODE
     }
 
+    # Idle priority, inherited by the compilers, so a game being played keeps
+    # the CPU; restored before the game launches.
     Write-Host "[gb] building release"
+    $self = Get-Process -Id $PID
+    $self.PriorityClass = "Idle"
     & cmake --build $build_dir
+    $self.PriorityClass = "Normal"
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }

@@ -36,6 +36,24 @@ bool natural_shape_picked(const game_state& state);
 // Online: set_golfer, with my hand and favourite colour.
 void record_natural_shape(game_state& state, natural_shape shape);
 
+// The title I wear (an earned achievement giving one, game/achievements.h),
+// empty for none: offline the save's, online my player row's.
+std::string my_title(const game_state& state);
+
+// I chose the title I wear (empty: none). Offline: the save's, written at
+// once. Online: set_golfer, with the rest of my row as it is.
+void record_title(game_state& state, const std::string& title);
+
+// Every round I have played, newest first: offline the save's, online the
+// pages read so far.
+std::vector<played_round> round_history(const game_state& state);
+// Whether rounds older than round_history's may still come: online, until
+// a page answered holds fewer than server.history_page_rounds.
+bool more_round_history(const game_state& state);
+// Online: asks for the next page of older rounds, or the newest again when
+// `newest`, unless a request is on its way. Offline nothing.
+void request_round_history(game_state& state, bool newest);
+
 // Online, my player row keeps my hand and favourite colour as my settings
 // have them: set_golfer when they differ (once per change), once the row has
 // my natural shot. Offline nothing.
@@ -82,6 +100,20 @@ xp_effects current_xp_effects(const game_state& state);
 // leftover kept in `pending_meters`. Online the server counts movement from
 // motion updates, so nothing happens here.
 void record_movement(game_state& state, const movement_xp_rate& rate, float& pending_meters, float meters);
+
+// I walked or drove `meters` (stat_walked_m or stat_driven_m). Offline:
+// whole metres on the save's statistics, the rest kept for the next. Online
+// the server counts its own steps.
+void record_distance(game_state& state, const char* statistic, float meters);
+
+// My cart went over under me. Offline: counted when it tipped (not sank).
+// Online the server's steps tip it and count it.
+void record_cart_overturned(game_state& state);
+
+// My shot from `from`, lying on `lie`, played as `result`; called before
+// the stroke is counted. Offline: my scored ball's hole tally. Online the
+// server keeps it.
+void record_shot_played(game_state& state, ball_lie lie, const glm::vec3& from, const shot_result& result);
 
 // Offline: claims it on the save. Online: claim_collectible.
 void record_collectible_claim(game_state& state, const course_world_collectible& collectible);
@@ -132,7 +164,8 @@ std::int64_t shared_unix_ms(const game_state& state, std::int64_t local_unix_ms)
 const room_player* my_room_player(const game_state& state);
 
 // Called once state.round has the hole. Offline: the save's hole count, the
-// course when the round is finished, and a save request. Online the server
+// hole's statistics, the course and the round's when the round is finished,
+// and a save request. Online the server
 // records it from the holed shot.
 void record_hole_completed(game_state& state);
 

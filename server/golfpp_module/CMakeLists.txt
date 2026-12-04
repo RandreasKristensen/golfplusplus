@@ -133,6 +133,8 @@ set(GOLFPP_SHARED_SOURCES
   src/game/play_area.cpp
   src/game/tree_season.cpp
   src/game/progress_rules.cpp
+  src/game/statistics.cpp
+  src/game/achievements.cpp
   src/game/progression.cpp
   src/game/reward_rules.cpp
   src/game/skill_catalog.cpp

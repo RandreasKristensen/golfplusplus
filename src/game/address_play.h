@@ -18,9 +18,10 @@ void step_up_to_ball(game_state& state);
 void update_addressing(game_state& state, const game_input& input, float dt, frame_profile* profile = nullptr);
 
 // How `setup` would start from my ball: the shot as set up (no dice), in
-// still air, from its lie and slope, its first start_line_meters, or to where
-// it first comes down if sooner; a putt's
-// line putt_line_meters along where it starts (tuning.shot_preview).
+// still air, from its lie and slope, the first start_line_share of its carry
+// (at least start_line_min_meters), or to where it first comes down if
+// sooner; a putt's line putt_line_meters along where it starts
+// (tuning.shot_preview).
 shot_preview preview_shot(const game_state& state, const shot_setup& setup);
 // Previews my setup again when it is not what the preview shows.
 void refresh_shot_preview(game_state& state);

@@ -100,6 +100,12 @@ pub enum StdbTable {
     Dap = 27,
     BallContactEvent = 32,
     LightningStrikeEvent = 33,
+    DapOffer = 34,
+    MyStatistics = 35,
+    MyCourseRecords = 36,
+    MyAchievements = 37,
+    MyRoundHistory = 38,
+    MyHistoryPage = 39,
     PracticeBall = 28,
     DepartureBoard = 29,
     Body = 30,
@@ -127,6 +133,8 @@ pub struct StdbPlayer {
     pub natural_shape: u8,
     /// game/gear_paint.h, 0 for none.
     pub favourite_colour: u8,
+    /// An earned achievement giving a title (game/achievements.h), empty for none.
+    pub title: StdbString,
 }
 
 #[repr(C)]
@@ -165,6 +173,55 @@ pub struct StdbCollected {
     pub claim_count: i32,
     /// -1: never.
     pub claimed_at_holes_completed: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StdbGolferStatistic {
+    pub id: u64,
+    pub golfer_id: u64,
+    pub statistic_id: StdbString,
+    pub value: i64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StdbGolferCourse {
+    pub id: u64,
+    pub golfer_id: u64,
+    pub course_id: StdbString,
+    pub holes_played: i32,
+    pub rounds_completed: i32,
+    /// 0: no full card yet.
+    pub best_round: i32,
+    pub best_round_par: i32,
+    pub round_holes: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StdbAchievement {
+    pub id: u64,
+    pub account_id: u64,
+    pub achievement_id: StdbString,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StdbRoundHistory {
+    pub id: u64,
+    pub golfer_id: u64,
+    pub course_id: StdbString,
+    /// Per hole, 0: not played.
+    pub strokes: *const i32,
+    pub strokes_count: usize,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StdbHistoryPage {
+    pub before_id: u64,
+    pub request_id: u64,
 }
 
 #[repr(C)]
@@ -425,6 +482,15 @@ pub struct StdbDap {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct StdbDapOffer {
+    pub asker: u64,
+    pub room_id: u64,
+    pub target: u64,
+    pub expires_at: i64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct StdbBallContact {
     pub room_id: u64,
     pub account_id: u64,
@@ -615,6 +681,11 @@ pub union StdbRow {
     pub completed_course: StdbCompletedCourse,
     pub collected: StdbCollected,
     pub world_flag: StdbWorldFlag,
+    pub golfer_statistic: StdbGolferStatistic,
+    pub golfer_course: StdbGolferCourse,
+    pub achievement: StdbAchievement,
+    pub round_history: StdbRoundHistory,
+    pub history_page: StdbHistoryPage,
     pub room: StdbRoom,
     pub room_member: StdbRoomMember,
     pub golf_group: StdbGolfGroup,
@@ -628,6 +699,7 @@ pub union StdbRow {
     pub lightning_strike: StdbLightningStrike,
     pub item_use_event: StdbItemUseEvent,
     pub dap: StdbDap,
+    pub dap_offer: StdbDapOffer,
     pub link_code: StdbLinkCode,
     pub link_status: StdbLinkStatus,
     pub server_protocol: StdbServerProtocol,
@@ -679,12 +751,17 @@ pub fn layout() -> Vec<usize> {
     describe!(out, StdbString, data, len);
     describe!(out, StdbConfig, server_uri, database, auth_issuer, auth_client_id, auth_scopes, auth_authorization_endpoint,
               auth_token_endpoint, page_signed_in, page_failed, anonymous);
-    describe!(out, StdbPlayer, account_id, display_name, online, hand, natural_shape, favourite_colour);
+    describe!(out, StdbPlayer, account_id, display_name, online, hand, natural_shape, favourite_colour, title);
     describe!(out, StdbGolferSkill, id, golfer_id, skill_id, xp);
     describe!(out, StdbGolferProgress, golfer_id, account_id, scope_id, holes_completed);
     describe!(out, StdbCompletedCourse, id, golfer_id, course_id);
     describe!(out, StdbCollected, id, golfer_id, collectible_id, repeatable, claim_count, claimed_at_holes_completed);
     describe!(out, StdbWorldFlag, id, golfer_id, flag);
+    describe!(out, StdbGolferStatistic, id, golfer_id, statistic_id, value);
+    describe!(out, StdbGolferCourse, id, golfer_id, course_id, holes_played, rounds_completed, best_round, best_round_par, round_holes);
+    describe!(out, StdbAchievement, id, account_id, achievement_id);
+    describe!(out, StdbRoundHistory, id, golfer_id, course_id, strokes, strokes_count);
+    describe!(out, StdbHistoryPage, before_id, request_id);
     describe!(out, StdbRoom, room_id, course_id, player_count, world_id, kind);
     describe!(out, StdbRoomMember, account_id, room_id, group_id, round_strokes, round_strokes_count, round_started);
     describe!(out, StdbGolfGroup, group_id, room_id, member_count);
@@ -706,6 +783,7 @@ pub fn layout() -> Vec<usize> {
     describe!(out, StdbBallContact, room_id, account_id, hole, stroke, index, step, kind, x, y, z, yaw, shooter, account, time, speed_mps, height_m);
     describe!(out, StdbLightningStrike, room_id, account_id, x, y, z);
     describe!(out, StdbDap, id, room_id, first, second, started_at, first_x, first_y, first_z, second_x, second_y, second_z);
+    describe!(out, StdbDapOffer, asker, room_id, target, expires_at);
     describe!(out, StdbItemUseEvent, room_id, account_id, item_id);
     describe!(out, StdbLoadoutMount, mount, item_id);
     describe!(out, StdbPlayerLoadout, account_id, cart, cart_mounts, cart_mounts_count, smokable, drinkable, bag);

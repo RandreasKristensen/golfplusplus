@@ -67,7 +67,7 @@ TEST_CASE("the shaders carry the constants the lookup reach is derived from") {
     const std::optional<std::string> source =
         read_text_file(std::filesystem::path(asset_root()) / "picture" / "shaders" / "water.frag");
     REQUIRE(source.has_value());
-    for (const char* text : {"(0.08 * distance(haze_eye.xyz,world))", "vec2 spread = vec2(0.003, 0.04) * smear;",
+    for (const char* text : {"(0.08 * distance(haze_eye.xyz,world))", "vec2 spread = vec2(0.003, 0.04) * smear + vec2(0.0, streak_spread * rough);", "const float streak_spread = 0.03;",
                              "spread * (float(i) / float(SMEAR_SAMPLES - 1) - 0.5)", "#define SMEAR_SAMPLES 4",
                              "vec3(0.0, 1.0, 0.34), vec3(0.6, 0.63, 0.24), vec3(-0.5, 0.41, 0.18),",
                              "vec3(1.1, 0.26, 0.14), vec3(-1.0, 0.17, 0.10)",

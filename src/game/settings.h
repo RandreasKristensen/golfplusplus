@@ -6,7 +6,8 @@
 // progress and settings apply online too. A golfer setting (the natural
 // shot) is shown with them but kept with the golfer's progress, never in
 // that file. A setting is a whole number
-// stepped between a minimum and a maximum; the settings screen
+// stepped between a minimum and a maximum, or an action carried out from its
+// tile (opening the music folder); the settings screen
 // (core/settings_menu.h) lists every definition in file order.
 
 #include <filesystem>
@@ -21,6 +22,7 @@ inline constexpr const char* setting_definitions_path = "interface/settings.json
 // without them.
 inline constexpr const char* setting_master_volume = "master_volume";  // every sound, music included
 inline constexpr const char* setting_music_volume = "music_volume";
+inline constexpr const char* setting_radio_volume = "radio_volume";  // the cart radio, on top of master
 inline constexpr const char* setting_field_of_view = "field_of_view";  // the gameplay camera's, in degrees
 inline constexpr const char* setting_mouse_sensitivity = "mouse_sensitivity";  // percent of the tuning's mouse look
 inline constexpr const char* setting_fullscreen = "fullscreen";  // 0 windowed, 1 borderless fullscreen
@@ -32,8 +34,13 @@ inline constexpr const char* setting_interact_prompt = "interact_prompt";  // 0 
 inline constexpr const char* setting_handedness = "handedness";  // 0 right-handed, 1 left-handed
 // 0 any, else the paint my bag and cart wear (game/gear_paint.h).
 inline constexpr const char* setting_favourite_colour = "favourite_colour";
+// My shots' tracer: an index into flight_path.colors (game/game_tuning.h).
+inline constexpr const char* setting_tracer_colour = "tracer_colour";
 // A golfer setting: game/golfer.h natural_shape by its index.
 inline constexpr const char* setting_natural_shape = "natural_shape";
+// A golfer setting: the title worn, 0 none, else the n-th earned title
+// (game/achievements.h earned_titles); its choices are filled in at runtime.
+inline constexpr const char* setting_title = "title";
 
 struct setting_definition {
     std::string id;
@@ -45,7 +52,19 @@ struct setting_definition {
     int step = 0;
     int default_value = 0;
     bool golfer = false;  // kept with progress, not in the settings file
+    // An action tile instead of a number: what it does (setting_action_*),
+    // its value_key shown on it and its hint_key, given {folder}, under the
+    // list while it is selected. It has no range and no stored value.
+    std::string action;
+    std::string hint_key;
+    // A list known only at runtime (the titles earned): its shown values,
+    // min 0 to max, filled in before the screen shows it ("titles": true).
+    bool runtime_values = false;
+    std::vector<std::string> value_texts{};
 };
+
+// What an action tile does.
+inline constexpr const char* setting_action_open_music_folder = "open_music_folder";
 
 // The player's values by setting id. A setting missing here has its default.
 using settings_values = std::map<std::string, int>;
@@ -53,7 +72,8 @@ using settings_values = std::map<std::string, int>;
 // nullopt when the text is not a valid definitions file: every setting
 // needs an id, a label, either "value" or "values" (one key per step, the
 // range a whole number of steps), min < max, a positive step and a default
-// in range, and ids are unique.
+// in range, and ids are unique. An action needs an id, a label, a "value"
+// and a known "action"; its "hint" is optional.
 std::optional<std::vector<setting_definition>> parse_setting_definitions_from_text(const std::string& text);
 
 // Whether `definitions` has every setting the code applies.

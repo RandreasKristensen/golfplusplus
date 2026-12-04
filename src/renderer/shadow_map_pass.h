@@ -1,7 +1,7 @@
 #pragma once
 
 // The shadow map: while the sun is up, the instanced tree batch, the
-// floodlights' mesh and the figures, carts, flagsticks, signs and fence posts
+// floodlights' mesh and the figures, carts, flags, signs and fence posts
 // (renderer/shadow_casters.h; the models and figures are instances in the
 // buffers the prop and marker passes already hold, drawn instanced by
 // shadow_map.vert's MODEL_CASTER, the signs and posts a static buffer of
@@ -11,6 +11,10 @@
 // into the sun the land lets through (lighting.glsl's sun_shadow). Chunky and
 // soft on purpose: a camcorder never saw a crisp shadow edge. With the sun
 // down the pass is skipped and the ground sees no cast shadow.
+// The flagsticks' poles are never drawn into the map (a pole is thinner than a
+// texel): the pass holds every standing pole of the area in a uniform block
+// (set_flagsticks) and each receiver works its shadow out exactly
+// (flagstick_shadow.h), as wide as a pixel of its own pass, with no map reach.
 
 #include "renderer/gl_storage.h"
 #include "game/lighting_loader.h"
@@ -18,6 +22,7 @@
 #include "profiling/profiling.h"
 #include "renderer/caster_motion.h"
 #include "renderer/dynamic_buffer.h"
+#include "renderer/flagstick_shadow.h"
 #include "renderer/floodlight_renderer.h"
 #include "renderer/gl_timer.h"
 #include "renderer/caster_index.h"
@@ -81,6 +86,10 @@ public:
               const marker_caster_source& figures, const prop_caster_source& models, const glm::vec3& towards_sun, float sun_share,
               const glm::vec3& eye,
               gl_timer_pool& timers, frame_profile* profile);
+    // Holds `poles` (real radius `radius`) as the standing flagsticks every receiver shades by, changing the
+    // upload only when they differ from the held ones. False, and the first max_shadow_flagsticks only held,
+    // when there are more than the block holds.
+    bool set_flagsticks(const std::vector<shadow_flagstick>& poles, float radius, frame_profile* profile);
     // Binds the map to `unit` and tells `receiver` (any shader including
     // shadow_map_light.glsl, in use) which unit it is on and how to read it; with no map this frame it shades nothing.
     void bind(const shader_program& receiver, int unit) const;
@@ -163,6 +172,11 @@ private:
     unsigned int fbo_ = 0;
     unsigned int depth_texture_ = 0;
     glm::mat4 view_proj_{1.0f};
+    glm::mat4 world_from_map_{1.0f};
+    unsigned int pole_buffer_ = 0;  // the flagstick_shadows block, on flagstick_shadow_binding
+    std::vector<shadow_flagstick> poles_;
+    float pole_radius_ = 0.0f;
+    bool poles_fit_ = true;
     float strength_ = 0.0f;
     float depth_bias_ = 0.0f;  // in the map's depth units
 };

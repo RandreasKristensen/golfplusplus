@@ -95,6 +95,7 @@ struct move_outcome {
     net_motion shown;               // the avatar row's motion
     float walked_meters = 0.0f;     // on foot, for movement XP
     float road_meters = 0.0f;       // at my wheel on a cart road
+    float driven_meters = 0.0f;     // at my wheel anywhere
     bool overturned = false;        // my cart tipped or sank under me
     // Where my feet and my cart were after each step played, on the shared
     // clock, from where they were before when that is known: what contacts

@@ -16,6 +16,29 @@ const glm::vec3 ahead(0.0f, 0.0f, 1.0f);
 constexpr std::size_t box_faces = 6;
 }
 
+std::array<glm::mat4, 6> box_face_models(const glm::mat4& box, const glm::vec3& half) {
+    const float quarter = glm::radians(90.0f);
+    std::array<glm::mat4, 6> faces;
+    std::size_t next = 0;
+    // `axis`: what the unit quad (facing z) turns a quarter about to face its side.
+    const auto face = [&](const glm::vec3& centre, const glm::vec3& axis, const glm::vec2& face_half) {
+        glm::mat4 quad = glm::translate(glm::mat4(1.0f), centre);
+        if (axis != glm::vec3(0.0f)) {
+            quad = glm::rotate(quad, quarter, axis);
+        }
+        faces[next++] = box * glm::scale(quad, glm::vec3(face_half, 1.0f));
+    };
+    const glm::vec3 none(0.0f);
+    const glm::vec3 x_axis(1.0f, 0.0f, 0.0f);
+    const glm::vec3 y_axis(0.0f, 1.0f, 0.0f);
+    for (const float side : {-1.0f, 1.0f}) {
+        face(glm::vec3(0.0f, 0.0f, half.z * side), none, glm::vec2(half.x, half.y));
+        face(glm::vec3(half.x * side, 0.0f, 0.0f), y_axis, glm::vec2(half.z, half.y));
+        face(glm::vec3(0.0f, half.y * side, 0.0f), x_axis, glm::vec2(half.x, half.z));
+    }
+    return faces;
+}
+
 std::vector<prop_piece> prop_pieces(const prop_model& model, const glm::mat4& frame,
                                      const std::optional<prop_part_pose>& pose) {
     std::vector<prop_piece> pieces;
@@ -38,25 +61,9 @@ std::vector<prop_piece> prop_pieces(const prop_model& model, const glm::mat4& fr
                                         part.color, &part});
             break;
         case prop_shape::box: {
-            // Each face a quad in the box's own turned frame.
             const glm::mat4 box = placed * camera_local_model(origin, ahead, part.at, turn, glm::vec3(1.0f));
-            const glm::vec3 half = part.size * 0.5f;
-            const float quarter = glm::radians(90.0f);
-            // `axis`: what the unit quad (facing z) turns a quarter about to face its side.
-            const auto face = [&](const glm::vec3& centre, const glm::vec3& axis, const glm::vec2& face_half) {
-                glm::mat4 quad = glm::translate(glm::mat4(1.0f), centre);
-                if (axis != glm::vec3(0.0f)) {
-                    quad = glm::rotate(quad, quarter, axis);
-                }
-                pieces.push_back(prop_piece{prop_mesh::quad, box * glm::scale(quad, glm::vec3(face_half, 1.0f)), part.color, &part});
-            };
-            const glm::vec3 none(0.0f);
-            const glm::vec3 x_axis(1.0f, 0.0f, 0.0f);
-            const glm::vec3 y_axis(0.0f, 1.0f, 0.0f);
-            for (const float side : {-1.0f, 1.0f}) {
-                face(glm::vec3(0.0f, 0.0f, half.z * side), none, glm::vec2(half.x, half.y));
-                face(glm::vec3(half.x * side, 0.0f, 0.0f), y_axis, glm::vec2(half.z, half.y));
-                face(glm::vec3(0.0f, half.y * side, 0.0f), x_axis, glm::vec2(half.x, half.z));
+            for (const glm::mat4& face : box_face_models(box, part.size * 0.5f)) {
+                pieces.push_back(prop_piece{prop_mesh::quad, face, part.color, &part});
             }
             break;
         }

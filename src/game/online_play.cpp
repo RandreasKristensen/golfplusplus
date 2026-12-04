@@ -96,7 +96,7 @@ bool swing_refused(game_state& state, const reducer_failure& refusal) {
 
 void take_refusals(game_state& state) {
     for (const reducer_failure& refusal : state.online.refusals) {
-        if (refusal.reducer == reducer_dap) {
+        if (refusal.reducer == reducer_offer_dap || refusal.reducer == reducer_accept_dap) {
             state.dap_pending.reset();
             state.notice = game_notice{online_error_text_key(refusal.error), 0.0f, message_severity::error};
             continue;
@@ -312,6 +312,7 @@ void update_online_play(game_state& state, const float dt) {
         return;
     }
     reconcile_dap(state);
+    sound_daps(state);
     take_refusals(state);
     if (state.hub_flow.ball_request == net_command_type::start_booked_round && reservation_expired(state)) {
         // Expiry can win after preparation committed but before its rows arrive.

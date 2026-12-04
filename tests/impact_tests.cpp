@@ -18,6 +18,7 @@
 #include <optional>
 #include <string>
 
+#include <glm/gtc/constants.hpp>
 #include <glm/trigonometric.hpp>
 
 namespace {
@@ -213,4 +214,43 @@ TEST_CASE("opening the face launches every club higher; wide open, a wedge slide
     const launch_conditions open_launch = club_strike(lob, open, ball_on_lie{}, tuning).launch;
     CHECK(open_launch.launch_angle > square_launch.launch_angle + glm::radians(8.0f));
     CHECK(open_launch.spin < square_launch.spin);
+}
+
+TEST_CASE("a strike never launches backwards or down, however far the face is turned: a glancing blow passes on nothing") {
+    const game_tuning& tuning = shipped_content().tuning;
+    const float angles_degrees[] = {-89.0f, -60.0f, -30.0f, 0.0f, 30.0f, 60.0f, 89.0f};
+    const ball_lie lies[] = {ball_lie::tee,  ball_lie::fairway, ball_lie::rough,      ball_lie::green,
+                             ball_lie::bunker, ball_lie::water,   ball_lie::heavy_rough};
+    int strikes = 0;
+    for (const club_definition& club : shipped_content().clubs) {
+        const float loft = glm::radians(club.spec.delivered_loft_degrees);
+        for (const ball_lie lie : lies) {
+            for (const float uphill_degrees : {0.0f, 20.0f}) {
+                ball_on_lie on;
+                on.lie = lie;
+                on.stance.uphill = glm::radians(uphill_degrees);
+                const lie_contact contact = lie_contact_for(on, tuning.lies);
+                for (const float vertical_degrees : angles_degrees) {
+                    for (const float sideways_degrees : angles_degrees) {
+                        delivery swing = stock(club);
+                        swing.dynamic_loft = loft;
+                        swing.attack = loft - glm::radians(vertical_degrees);
+                        swing.path = 0.3f;
+                        swing.face = swing.path + glm::radians(sideways_degrees);
+                        const launch_conditions launch =
+                            impact(club.spec, swing, contact, tuning.physics.aero.mass, tuning.scale.ball_physics_radius_meters).launch;
+                        CHECK(std::isfinite(launch.ball_speed));
+                        CHECK(std::isfinite(launch.spin));
+                        CHECK(std::isfinite(launch.spin_axis_tilt));
+                        CHECK(std::isfinite(launch.launch_angle));
+                        CHECK(launch.ball_speed >= 0.0f);
+                        CHECK(launch.launch_angle >= 0.0f);
+                        CHECK(std::abs(wrap_angle(launch.direction - swing.path)) < glm::half_pi<float>());
+                        ++strikes;
+                    }
+                }
+            }
+        }
+    }
+    CHECK(strikes > 0);
 }

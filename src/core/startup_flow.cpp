@@ -208,6 +208,7 @@ startup_menu_result update_startup_menu(startup_flow_state& state,
             update_settings_menu(state.settings_view, state.settings, catalog.settings, catalog.setting_labels, input, pointer,
                                  result.sounds);
         result.settings_changed = settings.changed;
+        result.settings_action = settings.action;
         if (settings.back) {
             return_to_main_menu(state);
         }
@@ -314,6 +315,7 @@ confirm_menu_result update_confirm_menu(startup_flow_state& state,
             update_settings_menu(state.settings_view, state.settings, catalog.settings, catalog.setting_labels, input, pointer,
                                  result.sounds);
         result.settings_changed = outcome.changed;
+        result.settings_action = outcome.action;
         state.confirm_settings = !outcome.back;
         return result;
     }
@@ -375,7 +377,7 @@ render_startup_menu make_startup_menu_render_data(const startup_flow_state& stat
         break;
     }
     case startup_flow::settings:
-        return make_settings_menu_render_data(state.settings_view, state.settings, catalog.settings, text);
+        return make_settings_menu_render_data(state.settings_view, state.settings, catalog.settings, text, state.music_folder);
     case startup_flow::exit_prompt:
         menu.title = lookup_text(text, text_menu_exit_title);
         add_tile(menu, lookup_text(text, text_menu_confirm_yes), "", selected(exit_yes));
@@ -413,7 +415,7 @@ render_startup_menu make_confirm_menu_render_data(const startup_flow_state& stat
                                                   const text_assets& text,
                                                   const std::vector<setting_definition>& settings) {
     if (state.confirm_settings) {
-        return make_settings_menu_render_data(state.settings_view, state.settings, settings, text);
+        return make_settings_menu_render_data(state.settings_view, state.settings, settings, text, state.music_folder);
     }
     render_startup_menu menu;
     menu.screen = startup_menu_screen::confirm;

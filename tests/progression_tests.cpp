@@ -1,5 +1,6 @@
 #include "doctest.h"
 
+#include "game/effects.h"
 #include "game/progress_rules.h"
 #include "game/progression.h"
 #include "game/round_state.h"
@@ -12,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <string>
 
 namespace {
@@ -80,15 +82,75 @@ TEST_CASE("the skill catalog gives every skill a rising curve") {
 TEST_CASE("xp paid into a skill not listed, or retired, is refused") {
     const skill_catalog skills = test_skills();
     reward_rules rewards;
-    rewards.shot = xp_reward{"fitness", 25};
+    rewards.shot = shot_xp_reward{{"fitness"}, 25};
     rewards.dap = xp_reward{"fitness", 10};
     rewards.walking = movement_xp_rate{"fitness", 10.0f};
     rewards.cart_on_road = movement_xp_rate{"fitness", 20.0f};
     CHECK(unpayable_skill(skills, rewards, item_catalog{}).empty());
+    rewards.shot.skill_ids = {"fitness", "strenth"};
+    CHECK(unpayable_skill(skills, rewards, item_catalog{}) == "strenth");
+    rewards.shot.skill_ids = {"fitness"};
     rewards.walking.skill_id = "smoking";
     CHECK(unpayable_skill(skills, rewards, item_catalog{}) == "smoking");
     rewards.walking.skill_id = "fitnes";
     CHECK(unpayable_skill(skills, rewards, item_catalog{}) == "fitnes");
+}
+
+TEST_CASE("one shot pays every listed skill the same xp in one update, each through the effects") {
+    const shot_xp_reward reward{{"golf_swing", "strength"}, 25};
+    const progress_update plain = award_shot_xp(save_data{}, reward, xp_effects{});
+    CHECK(skill_xp(plain.progress.skills, "golf_swing") == 25);
+    CHECK(skill_xp(plain.progress.skills, "strength") == 25);
+    REQUIRE(plain.awarded.size() == 2U);
+    CHECK(plain.awarded[0].skill_id == "golf_swing");
+    CHECK(plain.awarded[0].xp == 25);
+    CHECK(plain.awarded[1].skill_id == "strength");
+    CHECK(plain.awarded[1].xp == 25);
+
+    // One award per skill: the server keys each by event and skill, so a skill pays once per event.
+    std::set<std::string> paid;
+    for (const awarded_xp& award : plain.awarded) {
+        paid.insert(award.skill_id);
+    }
+    CHECK(paid.size() == plain.awarded.size());
+
+    item_effect boost;
+    boost.target = std::string(effect_target_xp_prefix) + "strength";
+    boost.bucket = effect_bucket::increased;
+    boost.value = 1.0f;
+    boost.duration = effect_duration::seconds;
+    boost.seconds = 30.0f;
+    const xp_effects boosted{{active_effect{item_source("charm"), boost, 0, 30000}}, 1000};
+    const progress_update with_boost = award_shot_xp(save_data{}, reward, boosted);
+    CHECK(skill_xp(with_boost.progress.skills, "golf_swing") == 25);
+    CHECK(skill_xp(with_boost.progress.skills, "strength") == 50);
+
+    const progress_update twice = award_shot_xp(plain.progress, reward, xp_effects{});
+    CHECK(skill_xp(twice.progress.skills, "golf_swing") == 50);
+    CHECK(skill_xp(twice.progress.skills, "strength") == 50);
+}
+
+TEST_CASE("the shot reward loader needs a non-empty list of distinct skills and a positive xp") {
+    const auto rewards_with = [](const std::string& shot) {
+        return R"({"dap_xp":{"skill":"social","xp":10},"shot_xp":)" + shot +
+               R"(,"movement_xp":{"walking":{"skill":"fitness","meters_per_xp":10},"cart_on_road":{"skill":"cart_driving","meters_per_xp":20}}})";
+    };
+    const std::optional<reward_rules> good = parse_rewards_from_text(rewards_with(R"({"skills":["golf_swing","strength"],"xp":25})"));
+    REQUIRE(good.has_value());
+    const std::vector<std::string> shot_skills{"golf_swing", "strength"};
+    CHECK(good->shot.skill_ids == shot_skills);
+    CHECK(good->shot.xp == 25);
+
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"xp":25})")).has_value());
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"skills":[],"xp":25})")).has_value());
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"skills":["golf_swing",""],"xp":25})")).has_value());
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"skills":["golf_swing",7],"xp":25})")).has_value());
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"skills":"golf_swing","xp":25})")).has_value());
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"skills":["strength","strength"],"xp":25})")).has_value());
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"skills":["golf_swing"]})")).has_value());
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"skills":["golf_swing"],"xp":0})")).has_value());
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"skills":["golf_swing"],"xp":-5})")).has_value());
+    CHECK(!parse_rewards_from_text(rewards_with(R"({"skill":"golf_swing","xp":25})")).has_value());
 }
 
 TEST_CASE("movement xp carries leftover meters") {

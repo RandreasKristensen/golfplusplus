@@ -64,6 +64,10 @@ button_state* button_for_scancode(input_state& input, const SDL_Scancode scancod
         return &input.key_2;
     case SDL_SCANCODE_K:
         return &input.key_k;
+    case SDL_SCANCODE_Q:
+        return &input.key_q;
+    case SDL_SCANCODE_E:
+        return &input.key_e;
     case SDL_SCANCODE_P:
         return &input.key_p;
     case SDL_SCANCODE_T:
@@ -72,6 +76,8 @@ button_state* button_for_scancode(input_state& input, const SDL_Scancode scancod
         return &input.key_f1;
     case SDL_SCANCODE_F2:
         return &input.key_f2;
+    case SDL_SCANCODE_F9:
+        return &input.key_f9;
     default:
         return nullptr;
     }

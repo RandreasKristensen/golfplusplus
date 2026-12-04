@@ -218,7 +218,7 @@ struct rain_style {
 // box round the camera with the wind at speck_height metres: max_specks of
 // them at speck_full_speed and up, speck_calm_share of that in calm, each a
 // streak as long as it moves in speck_seconds, tumbling speck_tumble metres
-// up and down.
+// up and down, fading out nearer the camera than speck_near_fade metres.
 struct wind_style {
     float flag_calm_speed = 0.0f;
     float flag_full_speed = 0.0f;
@@ -232,6 +232,7 @@ struct wind_style {
     float speck_calm_share = 0.0f;
     float speck_seconds = 0.0f;
     float speck_tumble = 0.0f;
+    float speck_near_fade = 0.0f;
     glm::vec3 speck_color{0.0f};
 };
 
@@ -320,6 +321,7 @@ struct glow_floors {
     float ember = 0.0f;
     float flight_path = 0.0f;
     float window = 0.0f;  // a lit window's glass
+    float display = 0.0f;  // a lit dot on a display (the cart radio's face)
 };
 
 struct scene_colors {
@@ -415,7 +417,9 @@ struct shaft_style {
 // scatter fog the view along its path, the sun's light shimmers on what lies
 // under the surface in caustics (caustic_strength times the sun, patterns
 // caustic_cell_meters across), and the view wobbles by wobble_height_share
-// of the picture height.
+// of the picture height. Within shore_soft_meters of a pond's outline the
+// reflection gives way to the water's own light, as shallow water and a wet
+// bank show, so the mirrored bank never meets the real one at a hard line.
 struct water_style {
     float absorption_red = 0.0f;
     float absorption_green = 0.0f;
@@ -441,6 +445,7 @@ struct water_style {
     float caustic_strength = 0.0f;
     float caustic_cell_meters = 0.0f;
     float wobble_height_share = 0.0f;
+    float shore_soft_meters = 0.0f;
 };
 
 // The grass as drawn (terrain.frag). Fairways and greens are one even colour

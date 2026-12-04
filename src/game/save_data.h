@@ -8,13 +8,14 @@
 #include "game/golfer.h"
 #include "game/loadout.h"
 #include "game/progression.h"
+#include "game/statistics.h"
 
 #include <map>
 #include <optional>
 #include <string>
 #include <vector>
 
-inline constexpr int current_save_version = 10;
+inline constexpr int current_save_version = 11;
 
 struct repeatable_collectible_state {
     int claim_count = 0;
@@ -40,6 +41,13 @@ struct save_data {
     // My body, or bodies, lying where I was knocked out (v10), each in its
     // place and until its real-time expiry: dropped once expired.
     std::vector<fallen_body> bodies;
+    // Offline's own statistics, achievements earned, the title worn and the
+    // rounds played (v11;
+    // game/statistics.h, game/achievements.h). Empty title: none.
+    golfer_statistics statistics;
+    std::vector<std::string> achievements;
+    std::string title;
+    std::vector<played_round> rounds;  // every round played, oldest first (v11)
 };
 
 save_data migrate_save_data(save_data save);

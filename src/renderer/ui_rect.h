@@ -24,5 +24,7 @@ ui_rect inset_rect(const ui_rect& rect, glm::vec2 amount);
 ui_rect slice_x(const ui_rect& rect, float from, float to);
 // The part between fractions `from` and `to` of the height, measured from the top.
 ui_rect slice_y(const ui_rect& rect, float from, float to);
+// Whether `point` is inside `rect` or on its edge.
+bool rect_contains(const ui_rect& rect, glm::vec2 point);
 // Row `index` of `count` equal rows, top to bottom.
 ui_rect rect_row(const ui_rect& rect, int index, int count);

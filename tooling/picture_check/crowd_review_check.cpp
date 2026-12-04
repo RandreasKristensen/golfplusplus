@@ -9,8 +9,6 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
-#include <fstream>
-#include <iterator>
 #include <vector>
 
 #include <glm/geometric.hpp>
@@ -132,56 +130,6 @@ std::vector<review_view> views_of(const game_state& game, const render_water& wa
     return views;
 }
 
-std::vector<float> floats_of(const std::vector<glm::vec4>& pixels) {
-    std::vector<float> values;
-    values.reserve(pixels.size() * 3);
-    for (const glm::vec4& pixel : pixels) {
-        values.insert(values.end(), {pixel.r, pixel.g, pixel.b});
-    }
-    return values;
-}
-
-bool write_floats(const std::filesystem::path& path, const std::vector<float>& values) {
-    std::ofstream file(path, std::ios::binary);
-    file.write(reinterpret_cast<const char*>(values.data()), static_cast<std::streamsize>(values.size() * sizeof(float)));
-    return static_cast<bool>(file);
-}
-
-std::vector<float> read_floats(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary);
-    std::vector<char> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-    std::vector<float> values(bytes.size() / sizeof(float));
-    std::copy(bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(values.size() * sizeof(float)),
-              reinterpret_cast<char*>(values.data()));
-    return values;
-}
-
-bool write_bmp(const std::filesystem::path& path, const std::vector<glm::vec4>& pixels, const int width, const int height) {
-    std::vector<std::array<std::uint8_t, 3>> rgb;
-    rgb.reserve(pixels.size());
-    const auto byte_of = [](const float value) {
-        return static_cast<std::uint8_t>(std::lround(255.0f * std::pow(std::clamp(value, 0.0f, 1.0f), 1.0f / 2.2f)));
-    };
-    for (const glm::vec4& pixel : pixels) { rgb.push_back({byte_of(pixel.r), byte_of(pixel.g), byte_of(pixel.b)}); }
-    return write_check_bmp(path, width, height, rgb);
-}
-
-// How many pixels differ and by how much at most, in the scene's linear values.
-bool compare(const std::string& name, const std::vector<float>& now, const std::vector<float>& before) {
-    if (before.size() != now.size() || now.empty()) {
-        std::printf("    %-18s no matching picture to compare\n", name.c_str());
-        return false;
-    }
-    std::size_t differing = 0;
-    float largest = 0.0f;
-    for (std::size_t i = 0; i < now.size(); i += 3) {
-        const float apart = std::max({std::abs(now[i] - before[i]), std::abs(now[i + 1] - before[i + 1]), std::abs(now[i + 2] - before[i + 2])});
-        differing += apart > 0.0f ? 1U : 0U;
-        largest = std::max(largest, apart);
-    }
-    std::printf("    %-18s %zu of %zu pixels differ, largest %.6f\n", name.c_str(), differing, now.size() / 3, largest);
-    return true;
-}
 }
 
 bool run_crowd_review(const check_course& course, const game_content& content, const lighting_palette& palette,
@@ -204,11 +152,11 @@ bool run_crowd_review(const check_course& course, const game_content& content, c
                 continue;
             }
             const std::string name = std::string(view.name) + "_" + weather.name;
-            const std::vector<float> values = floats_of(capture.scene);
-            ok = write_floats(options.out / (options.label + "_" + name + ".f32"), values) && ok;
-            ok = write_bmp(options.out / (options.label + "_" + name + ".bmp"), capture.scene, capture.scene_width, capture.scene_height) && ok;
+            const std::vector<float> values = scene_floats(capture.scene);
+            ok = write_float_file(options.out / (options.label + "_" + name + ".f32"), values) && ok;
+            ok = write_scene_bmp(options.out / (options.label + "_" + name + ".bmp"), capture.scene, capture.scene_width, capture.scene_height) && ok;
             if (!options.against.empty()) {
-                ok = compare(name, values, read_floats(options.out / (options.against + "_" + name + ".f32"))) && ok;
+                ok = compare_floats(name, values, read_float_file(options.out / (options.against + "_" + name + ".f32"))) && ok;
             }
         }
     }

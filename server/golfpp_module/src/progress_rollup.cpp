@@ -1,10 +1,21 @@
 #include "progress_rollup.h"
 
 #include <map>
+#include <optional>
 #include <tuple>
 
 namespace {
 constexpr std::int64_t micros_per_day = 86400LL * 1000000LL;
+constexpr double micros_per_hour = 3600.0 * 1000000.0;
+
+std::optional<float> keep_hours(const xp_award_keeps& keeps, const std::string& source) {
+    if (source == award_source_shot) { return keeps.shot; }
+    if (source == award_source_movement) { return keeps.movement; }
+    if (source == award_source_item) { return keeps.item; }
+    if (source == award_source_collectible) { return keeps.collectible; }
+    if (source == award_source_dap) { return keeps.dap; }
+    return std::nullopt;
+}
 
 // Floor division, so times before the epoch land in the day they belong to.
 std::int64_t floor_div(const std::int64_t value, const std::int64_t by) {
@@ -26,12 +37,26 @@ std::int32_t award_month(const std::int64_t micros) {
     return static_cast<std::int32_t>(year * 100 + month);
 }
 
+std::int64_t hours_to_micros(const float hours) {
+    return static_cast<std::int64_t>(static_cast<double>(hours) * micros_per_hour);
+}
+
 std::string rollup_key(const std::uint64_t golfer_id, const std::string& skill_id, const std::int32_t month) {
     return std::to_string(golfer_id) + ":" + skill_id + ":" + std::to_string(month);
 }
 
-std::int64_t rollup_cutoff_micros(const std::int64_t now_micros, const int keep_days) {
-    return now_micros - static_cast<std::int64_t>(keep_days) * micros_per_day;
+std::int64_t shortest_keep_micros(const xp_award_keeps& keeps) {
+    return hours_to_micros(keeps.shortest());
+}
+
+due_awards::due_awards(const std::int64_t now_micros, const xp_award_keeps& keeps, const std::size_t batch)
+    : now_micros_(now_micros), keeps_(keeps), batch_(batch) {}
+
+void due_awards::offer(const rolled_award& award) {
+    const std::optional<float> keep = keep_hours(keeps_, award.source);
+    if (!full() && keep && now_micros_ - award.at_micros > hours_to_micros(*keep)) {
+        taken_.push_back(award);
+    }
 }
 
 std::vector<rollup_sum> rolled_up(const std::vector<rolled_award>& awards) {

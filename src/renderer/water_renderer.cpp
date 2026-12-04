@@ -19,6 +19,7 @@ namespace {
 constexpr GLuint position_location = 0;
 constexpr GLuint fetch_low_location = 1;
 constexpr GLuint fetch_high_location = 2;
+constexpr GLuint shore_location = 3;
 constexpr int beneath_color_unit = 6;
 constexpr int beneath_depth_unit = 7;
 constexpr int reflection_unit = 9;
@@ -61,6 +62,9 @@ bool water_renderer::init(const std::string& surface_vertex, const std::string& 
     glEnableVertexAttribArray(fetch_high_location);
     glVertexAttribPointer(fetch_high_location, 4, GL_FLOAT, GL_FALSE, stride,
                           reinterpret_cast<const void*>(offsetof(render_water_vertex, fetch) + 4 * sizeof(float)));
+    glEnableVertexAttribArray(shore_location);
+    glVertexAttribPointer(shore_location, 1, GL_FLOAT, GL_FALSE, stride,
+                          reinterpret_cast<const void*>(offsetof(render_water_vertex, shore)));
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     return true;
@@ -177,6 +181,7 @@ void water_renderer::draw_surfaces(const render_water* water, const std::vector<
     surface_shader_.set_vec4("u_ripples", glm::vec4(style.ripple_slope, style.ripple_wavelength_meters, style.ripple_speed,
                                                     style.ripple_fade_meters));
     surface_shader_.set_vec2("u_glint", glm::vec2(style.glint_strength, style.glint_sharpness));
+    surface_shader_.set_float("u_shore_soft", style.shore_soft_meters);
     surface_shader_.set_vec2("u_wind", glm::vec2(weather.surface_wind.x, weather.surface_wind.z));
     surface_shader_.set_float("u_rain", weather.surface_rain);
     surface_shader_.set_vec4("u_wind_rough", glm::vec4(water_wind_roughness(style, glm::length(weather.surface_wind)),

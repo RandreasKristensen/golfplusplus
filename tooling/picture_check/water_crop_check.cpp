@@ -92,6 +92,7 @@ render_water make_ponds() {
             render_water_vertex v;
             v.position = {p.x, level, p.y};
             std::fill(std::begin(v.fetch), std::end(v.fetch), water_fetch_cap_meters);
+            v.shore = water_fetch_cap_meters;
             ponds.triangles.push_back(v);
         }
     }

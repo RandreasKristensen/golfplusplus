@@ -1,9 +1,10 @@
 {
   "skills": [
     { "id": "golf_swing", "icon": "golf_swing", "curve": "standard" },
-    { "id": "smoking", "icon": "smoking", "curve": "standard" },
+    { "id": "smoking", "icon": "vices", "curve": "standard" },
     { "id": "fitness", "icon": "fitness", "curve": "standard" },
-    { "id": "social", "icon": "generic", "curve": "standard" },
-    { "id": "cart_driving", "icon": "generic", "curve": "standard" }
+    { "id": "social", "icon": "social", "curve": "standard" },
+    { "id": "cart_driving", "icon": "cart_driving", "curve": "standard" },
+    { "id": "strength", "icon": "strength", "curve": "standard" }
   ]
 }

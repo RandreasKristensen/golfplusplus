@@ -175,20 +175,21 @@ TEST_CASE("what I smoke and what I drink play together, each for its use, and en
 TEST_CASE("an item's timed effect raises XP while it runs, and walking speed by its bucket") {
     game_state state = started_hole();
     item_effect smoker;
-    smoker.target = std::string(effect_target_xp_prefix) + state.rewards.shot.skill_id;
+    smoker.target = std::string(effect_target_xp_prefix) + state.rewards.shot.skill_ids.front();
     smoker.bucket = effect_bucket::increased;
     smoker.value = 1.0f;
     smoker.duration = effect_duration::seconds;
     smoker.seconds = 30.0f;
     const std::int64_t now = shot_unix_ms(state);
     state.effects.push_back(active_effect{item_source("lucky_charm"), smoker, now, now + 30000});
-    const int before = xp_of(state, state.rewards.shot.skill_id);
+    const std::string swing = state.rewards.shot.skill_ids.front();
+    const int before = xp_of(state, swing);
     record_shot(state, shot_setup{});
-    CHECK(xp_of(state, state.rewards.shot.skill_id) - before == 2 * state.rewards.shot.xp);
+    CHECK(xp_of(state, swing) - before == 2 * state.rewards.shot.xp);
     // Once it has run out, XP is as it was.
     state.local_unix_ms += 31000;
     record_shot(state, shot_setup{});
-    CHECK(xp_of(state, state.rewards.shot.skill_id) - before == 3 * state.rewards.shot.xp);
+    CHECK(xp_of(state, swing) - before == 3 * state.rewards.shot.xp);
 
     item_effect quicker;
     quicker.target = effect_target_walk_speed;
@@ -407,7 +408,9 @@ TEST_CASE("hitting launches the ball, counts a stroke and awards swing xp once")
     REQUIRE(state.shot.has_value());
     CHECK(state.shot->result.duration > 0.0f);
     CHECK(state.shot_start_position != glm::vec3(0.0f));
-    CHECK(xp_of(state, state.rewards.shot.skill_id) == state.rewards.shot.xp);
+    for (const std::string& skill_id : state.rewards.shot.skill_ids) {
+        CHECK(xp_of(state, skill_id) == state.rewards.shot.xp);
+    }
 
     const glm::vec3 launched = state.ball->position;
     update_game(state, game_input{}, 0.016f);
@@ -569,18 +572,15 @@ TEST_CASE("overlays show only while held, the rangefinder in a cart too") {
     input.rangefinder_held = true;
     input.course_map_held = true;
     input.scorecard_held = true;
-    input.skills_panel_held = true;
     update_game(state, input, 0.016f);
     CHECK(state.rangefinder_active);
     CHECK(state.course_map_active);
     CHECK(state.scorecard_active);
-    CHECK(state.skills_panel_active);
 
     update_game(state, game_input{}, 0.016f);
     CHECK(!state.rangefinder_active);
     CHECK(!state.course_map_active);
     CHECK(!state.scorecard_active);
-    CHECK(!state.skills_panel_active);
 
     sit_in_cart(state);
     update_game(state, input, 0.016f);
@@ -591,7 +591,6 @@ TEST_CASE("overlays show only while held, the rangefinder in a cart too") {
     update_game(addressing, input, 0.016f);
     CHECK(!addressing.rangefinder_active);
     CHECK(!addressing.course_map_active);
-    CHECK(addressing.skills_panel_active);
 }
 
 TEST_CASE("xp drops pool small gains and every award of one skill is its own drop") {

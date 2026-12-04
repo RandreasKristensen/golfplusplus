@@ -188,6 +188,7 @@ void add_carts_and_bags(render_data& data, const game_state& game, const prop_ca
         }
         render_cart drawn = drawn_cart(game, cart, model->first, model->second, fits);
         drawn.model = model->first;
+        drawn.owner = cart.owner;
         if (game.bag.where == bag_where::on_cart && strapped_on(game, game.bag, 0) == cart.owner && !bag_moving(game, 0)) {
             drawn.bags[mount_of(game.bag.seat)] = render_strapped_bag{bag_model_of(game, 0), gear_paint_of(game, 0)};
         }

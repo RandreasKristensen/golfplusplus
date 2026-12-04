@@ -115,12 +115,20 @@ settings_menu_result update_settings_menu(settings_view& view,
     }
 
     const setting_definition& definition = definitions[static_cast<std::size_t>(matches[static_cast<std::size_t>(view.selection)])];
+    if (!definition.action.empty()) {
+        if (input.enter.pressed || input.space.pressed || hit >= 0) {
+            sounds.push_back(ui_sound::select);
+            result.action = definition.action;
+        }
+        return result;
+    }
     settings_values adjusted = adjust_setting(values, definition, (input.right.pressed ? 1 : 0) - (input.left.pressed ? 1 : 0));
     // A click steps the way of the arrow on its side of the value; a list of
     // values (on and off) goes round, so a click always switches it.
     if (hit >= 0) {
         const int steps = pointer.click->x >= startup_tile_center(startup_menu_screen::main, hit, tiles).x ? 1 : -1;
-        adjusted = definition.value_keys.empty() ? adjust_setting(adjusted, definition, steps) : cycle_setting(adjusted, definition, steps);
+        adjusted = definition.value_keys.empty() && definition.value_texts.empty() ? adjust_setting(adjusted, definition, steps)
+                                                                                   : cycle_setting(adjusted, definition, steps);
     }
     if (setting_value(adjusted, definition) != setting_value(values, definition)) {
         values = adjusted;
@@ -133,7 +141,8 @@ settings_menu_result update_settings_menu(settings_view& view,
 render_startup_menu make_settings_menu_render_data(const settings_view& view,
                                                    const settings_values& values,
                                                    const std::vector<setting_definition>& definitions,
-                                                   const text_assets& text) {
+                                                   const text_assets& text,
+                                                   const std::string& music_folder) {
     render_startup_menu menu;
     menu.screen = startup_menu_screen::main;
     menu.title = lookup_text(text, text_menu_settings_title);
@@ -154,10 +163,18 @@ render_startup_menu make_settings_menu_render_data(const settings_view& view,
         const int index = view.scroll + row;
         const setting_definition& definition = definitions[static_cast<std::size_t>(matches[static_cast<std::size_t>(index)])];
         const std::string value =
-            definition.value_keys.empty()
+            definition.runtime_values && definition.value_texts.empty() ? lookup_text(text, text_menu_settings_title_none)
+            : !definition.value_texts.empty()
+                ? definition.value_texts[static_cast<std::size_t>(std::min<int>(setting_step_index(values, definition),
+                                                                                static_cast<int>(definition.value_texts.size()) - 1))]
+            : !definition.action.empty() ? lookup_text(text, definition.value_key.c_str())
+            : definition.value_keys.empty()
                 ? format_text(text, definition.value_key.c_str(), {{"value", std::to_string(setting_value(values, definition))}})
                 : lookup_text(text, definition.value_keys[static_cast<std::size_t>(setting_step_index(values, definition))].c_str());
         add_tile(menu, labels[static_cast<std::size_t>(matches[static_cast<std::size_t>(index)])], value, index == view.selection);
+        if (index == view.selection && !definition.hint_key.empty()) {
+            set_message(menu, format_text(text, definition.hint_key.c_str(), {{"folder", music_folder}}), message_severity::status);
+        }
     }
     add_tile(menu, lookup_text(text, text_menu_settings_back), lookup_text(text, text_menu_settings_back_hint),
              view.selection >= count);

@@ -1,6 +1,6 @@
 // Repeatable photographs of a prop through the game's loader, lit prop
 // renderer, board text and complete recording pipeline: the four inspection
-// views, its rear and a close look at its board. The Python driver writes PNGs.
+// views, its rear, a close look at its board and, on request, a close-up. The Python driver writes PNGs.
 #include "core/window.h"
 #include "core/screenshot.h"
 #include "core/sky_frame.h"
@@ -19,6 +19,8 @@
 #include <cstdlib>
 #include <filesystem>
 #include <glm/geometric.hpp>
+#include <string>
+#include <vector>
 
 int main(const int argc, char** argv) {
     if (argc != 3 && argc != 4) {
@@ -61,10 +63,20 @@ int main(const int argc, char** argv) {
     const glm::vec3 extent = fixture ? model->point("body_max") - model->point("body_min") : glm::vec3(4);
     const float fit = fixture ? std::clamp(std::max({extent.x, extent.y, extent.z}) / 4.0f, 0.25f, 3.0f) : 1.0f;
     const float centre_height = fixture ? std::max(0.3f, model->point("body_max").y * 0.45f) : model->kind == "hub_book" ? 1.0f : 1.5f;
-    const std::array<glm::vec3, 6> eyes{{{-12*fit,1.7f,0}, {0,1.7f,12*front*fit},
+    std::vector<glm::vec3> eyes{{-12*fit,1.7f,0}, {0,1.7f,12*front*fit},
         {-8.485281f*fit,1.7f,8.485281f*front*fit}, {-17.67767f*fit,1.7f,17.67767f*front*fit}, {0,1.7f,-12*front*fit},
-        {0, std::max(1.7f, board.y), board.z + 3*front}}};
-    const std::array<const char*,6> names{{"side", "front", "three_quarter", "tape_25m", "rear", "board"}};
+        {0, std::max(1.7f, board.y), board.z + 3*front}};
+    std::vector<std::string> names{"side", "front", "three_quarter", "tape_25m", "rear", "board"};
+    std::vector<glm::vec3> targets(eyes.size(), glm::vec3(0, centre_height, 0));
+    targets[5] = board;
+    // GOLFPP_PREVIEW_CLOSE=POINT adds close (0.9 m in front of the point) and
+    // seat (from the driver's eye, x = 0.3, 1.2 m up) views of that model point.
+    const char* close_env = std::getenv("GOLFPP_PREVIEW_CLOSE");
+    if (close_env != nullptr && model->points.count(close_env)) {
+        const glm::vec3 spot = model->point(close_env);
+        eyes.push_back(spot + glm::vec3(0, 0.15f, -0.9f)); names.push_back("close"); targets.push_back(spot);
+        eyes.push_back({0.3f, 1.2f, spot.z - 0.8f}); names.push_back("seat"); targets.push_back(spot);
+    }
     // GOLFPP_PREVIEW_DOORS=0..1 photographs a bus with its doors that far through their swing.
     const char* swing_env = std::getenv("GOLFPP_PREVIEW_DOORS");
     const float swing = swing_env != nullptr && model->kind == "hub_bus" ? std::clamp(static_cast<float>(std::atof(swing_env)), 0.0f, 1.0f) : 0.0f;
@@ -73,7 +85,7 @@ int main(const int argc, char** argv) {
         render_data frame;
         frame.world_props = &area.props; frame.trees_revision = 1 + view;  // each view starts with its doors shut frame.hole_signs = &boards;
         frame.camera_position = eyes[view];
-        frame.camera_target = view == 5 ? board : glm::vec3(0, centre_height, 0);
+        frame.camera_target = targets[view];
         frame.camera_fov_degrees = 50; frame.viewmodel_fov_degrees = 50;
         frame.area_extent = 80; frame.area_center = {0,2,0}; // backdrop ground at y=0
         frame.lighting = make_render_lighting(game, *light, sky, 0);

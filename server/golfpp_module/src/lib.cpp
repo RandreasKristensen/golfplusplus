@@ -18,6 +18,7 @@
 #include "hit_effect_rules.h"
 #include "knockout_rules.h"
 #include "lightning_check_rules.h"
+#include "game/hole_sign.h"
 #include "game/play_area.h"
 #include "game/progress_rules.h"
 #include "game/progression.h"
@@ -25,6 +26,7 @@
 #include "game/save_data.h"
 #include "game/shot_simulation.h"
 #include "game/shot_snapshot.h"
+#include "game/statistics.h"
 #include "game/weather.h"
 #include "module_cache.h"
 #include "movement_rules.h"
@@ -90,9 +92,10 @@ struct player_row {
     std::uint8_t hand;
     std::uint8_t natural_shape;
     std::uint8_t favourite_colour;
+    std::string title;  // an earned achievement that gives one (game/achievements.h), empty for none
 };
 SPACETIMEDB_STRUCT(player_row, account_id, display_name, name_key, online, created_at, last_login, hand, natural_shape,
-                   favourite_colour)
+                   favourite_colour, title)
 SPACETIMEDB_TABLE(player_row, player, Public)
 FIELD_PrimaryKeyAutoInc(player, account_id)
 FIELD_Index(player, name_key)
@@ -115,8 +118,9 @@ struct session_row {
     std::uint64_t account_id;
     Identity identity;
     ConnectionId connection_id;
+    Timestamp signed_in_at;  // counted into hours played when it ends
 };
-SPACETIMEDB_STRUCT(session_row, account_id, identity, connection_id)
+SPACETIMEDB_STRUCT(session_row, account_id, identity, connection_id, signed_in_at)
 SPACETIMEDB_TABLE(session_row, session, Private)
 FIELD_PrimaryKey(session, account_id)
 
@@ -199,9 +203,10 @@ FIELD_Index(golfer_skill, golfer_id)
 
 // Every XP award, never changed: what earned it (`source`) and the event it
 // came from (`dedupe_key`, unique, so one event pays once). A correction is
-// another award, negative if need be. Kept server.xp_award_keep_days, then
-// summed into xp_rollup (roll_up_xp): by then no request can come again,
-// and a one-off collectible stays claimed by its collected row.
+// another award, negative if need be. Kept its source's
+// server.xp_award_keep_hours, then summed into xp_rollup (roll_up_xp): by then
+// no request can come again, and a one-off collectible stays claimed by its
+// collected row.
 struct xp_award_row {
     std::uint64_t id;
     std::string dedupe_key;
@@ -219,7 +224,8 @@ FIELD_Index(xp_award, golfer_id)
 FIELD_Index(xp_award, at)
 
 // A golfer's awards of a skill in a calendar month (UTC, yyyymm), summed
-// once they are older than server.xp_award_keep_days (progress_rollup.h).
+// once they are older than their source's server.xp_award_keep_hours
+// (progress_rollup.h).
 struct xp_rollup_row {
     std::uint64_t id;
     std::string key;  // rollup_key
@@ -234,29 +240,17 @@ FIELD_PrimaryKeyAutoInc(xp_rollup, id)
 FIELD_Unique(xp_rollup, key)
 FIELD_Index(xp_rollup, golfer_id)
 
-// Runs roll_up_xp every server.xp_rollup_interval_hours: one row.
+// Runs roll_up_xp every server.xp_rollup_interval_hours: one row. every_micros
+// repeats the interval because the SDK reads scheduled_at's interval back as 0.
 struct xp_rollup_run_row {
     std::uint64_t scheduled_id;
     ScheduleAt scheduled_at;
+    std::int64_t every_micros;
 };
-SPACETIMEDB_STRUCT(xp_rollup_run_row, scheduled_id, scheduled_at)
+SPACETIMEDB_STRUCT(xp_rollup_run_row, scheduled_id, scheduled_at, every_micros)
 SPACETIMEDB_TABLE(xp_rollup_run_row, xp_rollup_run, Private)
 FIELD_PrimaryKeyAutoInc(xp_rollup_run, scheduled_id)
 SPACETIMEDB_SCHEDULE(xp_rollup_run, 1, roll_up_xp)
-
-struct hole_score_row {
-    std::uint64_t id;
-    std::uint64_t golfer_id;
-    std::string course_id;
-    std::int32_t hole_index;
-    std::int32_t strokes;
-    std::int32_t par;
-    Timestamp at;
-};
-SPACETIMEDB_STRUCT(hole_score_row, id, golfer_id, course_id, hole_index, strokes, par, at)
-SPACETIMEDB_TABLE(hole_score_row, hole_score, Private)
-FIELD_PrimaryKeyAutoInc(hole_score, id)
-FIELD_Index(hole_score, golfer_id)
 
 struct completed_course_row {
     std::uint64_t id;
@@ -374,6 +368,7 @@ FIELD_Index(avatar_motion, area_key)
 #include "knockout_schema.h"
 #include "flight_schema.h"
 #include "lightning_schema.h"
+#include "statistics_schema.h"
 
 // A player's ball, as game_state::ball offline: in play on its hole, or
 // in_cup (the cup's centre on the ground, with the strokes it was holed in)
@@ -493,11 +488,14 @@ struct motion_state_row {
     float walk_meters_this_hour;
     float cart_meters_this_hour;
     std::int64_t step_time_ms;  // shared clock: when the last step played was (step_timeline.h), 0 none yet
+    // Metres walked and driven not yet in the statistics (server.distance_count_meters).
+    float walked_uncounted;
+    float driven_uncounted;
 };
 SPACETIMEDB_STRUCT(motion_state_row, account_id, x, y, z, mode, server_time, walk_meters_pending,
                    cart_meters_pending, step, credit_seconds, client_time, vertical_speed, grounded, cart_velocity_x,
                    cart_velocity_z, cart_yaw_rate, cart_lift_seconds, cart_vertical_speed, cart_grounded, hour_started,
-                   walk_meters_this_hour, cart_meters_this_hour, step_time_ms)
+                   walk_meters_this_hour, cart_meters_this_hour, step_time_ms, walked_uncounted, driven_uncounted)
 SPACETIMEDB_TABLE(motion_state_row, motion_state, Private)
 FIELD_PrimaryKey(motion_state, account_id)
 
@@ -769,8 +767,10 @@ void each_golfer_table(ReducerContext& ctx, const std::uint64_t golfer_id, Visit
     visit(ctx.db[golfer_skill_golfer_id].filter(golfer_id), ctx.db[golfer_skill_id]);
     visit(ctx.db[xp_award_golfer_id].filter(golfer_id), ctx.db[xp_award_id]);
     visit(ctx.db[xp_rollup_golfer_id].filter(golfer_id), ctx.db[xp_rollup_id]);
-    visit(ctx.db[hole_score_golfer_id].filter(golfer_id), ctx.db[hole_score_id]);
+    visit(ctx.db[round_history_golfer_id].filter(golfer_id), ctx.db[round_history_id]);
     visit(ctx.db[completed_course_golfer_id].filter(golfer_id), ctx.db[completed_course_id]);
+    visit(ctx.db[golfer_statistic_golfer_id].filter(golfer_id), ctx.db[golfer_statistic_id]);
+    visit(ctx.db[golfer_course_golfer_id].filter(golfer_id), ctx.db[golfer_course_id]);
     visit(ctx.db[collected_golfer_id].filter(golfer_id), ctx.db[collected_id]);
     visit(ctx.db[world_flag_golfer_id].filter(golfer_id), ctx.db[world_flag_id]);
 }
@@ -874,7 +874,7 @@ motion_state_row joined_motion_state(const std::uint64_t account, const glm::vec
     const server_tuning& tuning = cached_content()->tuning.server;
     motion_state_row row{account, spawn.x, spawn.y, spawn.z, static_cast<std::uint8_t>(motion_mode::idle), now,
                          0.0f, 0.0f, 0, tuning.max_motion_gap_seconds, 0.0, 0.0f, true,
-                         0.0f, 0.0f, 0.0f, 0.0f, 0.0f, true, now, 0.0f, 0.0f, 0};
+                         0.0f, 0.0f, 0.0f, 0.0f, 0.0f, true, now, 0.0f, 0.0f, 0, 0.0f, 0.0f};
     return row;
 }
 
@@ -916,18 +916,28 @@ save_data load_progress(ReducerContext& ctx, const golfer_progress_row& owner) {
     for (const world_flag_row& flag : ctx.db[world_flag_golfer_id].filter(owner.golfer_id)) {
         progress.world_flags.push_back(flag.flag);
     }
+    for (const golfer_statistic_row& statistic : ctx.db[golfer_statistic_golfer_id].filter(owner.golfer_id)) {
+        progress.statistics.totals[statistic.statistic_id] = statistic.value;
+    }
+    for (const golfer_course_row& row : ctx.db[golfer_course_golfer_id].filter(owner.golfer_id)) {
+        course_record& record = progress.statistics.courses[row.course_id];
+        record.holes_played = row.holes_played;
+        record.rounds_completed = row.rounds_completed;
+        if (row.best_round > 0) {
+            record.best_round = row.best_round;
+            record.best_round_par = row.best_round_par;
+            record.round_holes = row.round_holes;
+        }
+    }
+    for (const achievement_row& earned : ctx.db[achievement_account_id].filter(owner.account_id)) {
+        progress.achievements.push_back(earned.achievement_id);
+    }
     return progress;
 }
 
 bool contains(const std::vector<std::string>& values, const std::string& value) {
     return std::find(values.begin(), values.end(), value) != values.end();
 }
-
-// What earned an award (xp_award_row::source).
-constexpr const char* award_source_shot = "shot";
-constexpr const char* award_source_movement = "movement";
-constexpr const char* award_source_item = "item";
-constexpr const char* award_source_collectible = "collectible";
 
 // The event awards come from: what it was and a key naming it, unique to it.
 struct award_event {
@@ -953,14 +963,62 @@ void pay_award(ReducerContext& ctx, const std::uint64_t golfer_id, const awarded
     ctx.db[golfer_skill].insert(golfer_skill_row{0, golfer_id, award.skill_id, award.xp});
 }
 
+// The golfer's statistics and the account's achievements as `after` has
+// them, where they differ from `before`.
+void store_statistics(ReducerContext& ctx, const golfer_progress_row& owner, const save_data& before, const save_data& after) {
+    for (const auto& [id, value] : after.statistics.totals) {
+        const auto was = before.statistics.totals.find(id);
+        if (was != before.statistics.totals.end() && was->second == value) {
+            continue;
+        }
+        std::optional<golfer_statistic_row> kept;
+        for (const golfer_statistic_row& row : ctx.db[golfer_statistic_golfer_id].filter(owner.golfer_id)) {
+            if (row.statistic_id == id) {
+                kept = row;
+            }
+        }
+        if (kept) {
+            kept->value = value;
+            ctx.db[golfer_statistic_id].update(*kept);
+        } else {
+            ctx.db[golfer_statistic].insert(golfer_statistic_row{0, owner.golfer_id, id, value});
+        }
+    }
+    for (const auto& [course_id, record] : after.statistics.courses) {
+        const golfer_course_row row{0, owner.golfer_id, course_id, record.holes_played, record.rounds_completed,
+                                    record.best_round.value_or(0), record.best_round_par, record.round_holes};
+        std::optional<golfer_course_row> kept;
+        for (const golfer_course_row& each : ctx.db[golfer_course_golfer_id].filter(owner.golfer_id)) {
+            if (each.course_id == course_id) {
+                kept = each;
+            }
+        }
+        if (!kept) {
+            ctx.db[golfer_course].insert(row);
+        } else if (kept->holes_played != row.holes_played || kept->rounds_completed != row.rounds_completed ||
+                   kept->best_round != row.best_round) {
+            golfer_course_row updated = row;
+            updated.id = kept->id;
+            ctx.db[golfer_course_id].update(updated);
+        }
+    }
+    for (const std::string& id : after.achievements) {
+        if (!contains(before.achievements, id)) {
+            ctx.db[achievement].insert(achievement_row{0, owner.account_id, id, ctx.timestamp});
+        }
+    }
+}
+
 // Writes what progress_rules changed from `before` (it only ever adds) to
 // the golfer's rows. XP goes in only as `update`'s awards, from `event`.
 void store_progress(ReducerContext& ctx, golfer_progress_row owner, const save_data& before, const progress_update& update,
                     const award_event& event) {
-    const save_data& after = update.progress;
+    const server_content& content = *cached_content();
+    const save_data after = apply_achievements(update.progress, content.skills, content.achievements);
     for (const awarded_xp& award : update.awarded) {
         pay_award(ctx, owner.golfer_id, award, event);
     }
+    store_statistics(ctx, owner, before, after);
     if (after.holes_completed != before.holes_completed) {
         owner.holes_completed = after.holes_completed;
         ctx.db[golfer_progress_golfer_id].update(owner);
@@ -1069,6 +1127,7 @@ void set_down_bags_from(ReducerContext& ctx, const std::uint64_t room_id, const 
 }
 
 #include "dap_support.h"
+#include "statistics_support.h"
 
 // Cancels every tow pending for `owner`'s cart.
 void cancel_tows(ReducerContext& ctx, const std::uint64_t owner) {
@@ -1094,11 +1153,16 @@ void land_flight_of(ReducerContext& ctx, std::uint64_t account_id, bool ball_has
 
 void leave_room_state(ReducerContext& ctx, const std::uint64_t account_id) {
     erase_daps(ctx, account_id);
+    erase_dap_offers(ctx, account_id);
     land_flight_of(ctx, account_id, false);
     std::optional<room_member_row> member = ctx.db[room_member_account_id].find(account_id);
     if (!member) {
         return;
     }
+    if (std::optional<motion_state_row> mover = ctx.db[motion_state_account_id].find(account_id)) {
+        count_distance(ctx, *mover, 0.0f, 0.0f, true);
+    }
+    ctx.db[ball_tally_account_id].delete_by_key(account_id);
     if (auto booking = ctx.db[tee_reservation_account_id].find(account_id)) {
         if (auto slot = ctx.db[tee_slot_slot_id].find(booking->slot_id); slot && slot->room_id == member->room_id) {
             booking->round_strokes = member->round_strokes;
@@ -1279,8 +1343,9 @@ member_result landed_first(ReducerContext& ctx, member_result me) {
 // Makes this connection the account's live session. An older session's room
 // state ends; its client sees its room_member row go.
 void start_session(ReducerContext& ctx, const std::uint64_t account_id) {
-    const session_row row{account_id, ctx.sender(), caller_connection(ctx)};
-    if (ctx.db[session_account_id].find(account_id)) {
+    const session_row row{account_id, ctx.sender(), caller_connection(ctx), ctx.timestamp};
+    if (std::optional<session_row> older = ctx.db[session_account_id].find(account_id)) {
+        count_session_time(ctx, *older);
         leave_room_state(ctx, account_id);
         ctx.db[session_account_id].update(row);
     } else {
@@ -1290,6 +1355,7 @@ void start_session(ReducerContext& ctx, const std::uint64_t account_id) {
         player->online = true;
         player->last_login = ctx.timestamp;
         ctx.db[player_account_id].update(*player);
+        earn_stage_achievement(ctx, *player);
     }
 }
 
@@ -1416,6 +1482,8 @@ void delete_account(ReducerContext& ctx, const std::uint64_t account_id) {
     }
     delete_rows(ctx.db[item_use_account_id].filter(account_id), ctx.db[item_use_id]);
     delete_rows(ctx.db[running_effect_account_id].filter(account_id), ctx.db[running_effect_id]);
+    delete_rows(ctx.db[achievement_account_id].filter(account_id), ctx.db[achievement_id]);
+    ctx.db[history_page_account_id].delete_by_key(account_id);
     ctx.db[player_loadout_account_id].delete_by_key(account_id);
     ctx.db[player_account_id].delete_by_key(account_id);
 }
@@ -1441,6 +1509,9 @@ void end_presence(ReducerContext& ctx, const std::uint64_t account_id) {
         return;
     }
     leave_room_state(ctx, account_id);
+    if (std::optional<session_row> ending = ctx.db[session_account_id].find(account_id)) {
+        count_session_time(ctx, *ending);
+    }
     ctx.db[session_account_id].delete_by_key(account_id);
     if (std::optional<player_row> account = ctx.db[player_account_id].find(account_id)) {
         account->online = false;
@@ -1669,19 +1740,31 @@ void record_link_attempt(ReducerContext& ctx, link_attempt_row attempt, const st
 // Lifecycle
 // =============================================================================
 
+// Keeps the rollup's one run at the tuning's interval and deletes any other; a
+// database kept across a republish may hold a run from older tuning.
+void schedule_xp_rollup(ReducerContext& ctx) {
+    const std::int64_t every_micros = hours_to_micros(cached_content()->tuning.server.xp_rollup_interval_hours);
+    std::vector<std::uint64_t> stale;
+    bool current = false;
+    for (const xp_rollup_run_row& run : ctx.db[xp_rollup_run]) {
+        if (!current && run.every_micros == every_micros) {
+            current = true;
+        } else {
+            stale.push_back(run.scheduled_id);
+        }
+    }
+    for (const std::uint64_t id : stale) {
+        ctx.db[xp_rollup_run_scheduled_id].delete_by_key(id);
+    }
+    if (!current) {
+        ctx.db[xp_rollup_run].insert(
+            xp_rollup_run_row{0, ScheduleAt::interval(TimeDuration::from_micros(every_micros)), every_micros});
+    }
+}
+
 // Writes the default config with the publisher as owner, and refuses to
 // publish a module whose embedded content does not load (as the game refuses
 // to start without its content). Real logins need admin_set_config.
-// The rollup's run, unless the database has it already.
-void schedule_xp_rollup(ReducerContext& ctx) {
-    if (ctx.db[xp_rollup_run].count() != 0) {
-        return;
-    }
-    const double hours = static_cast<double>(cached_content()->tuning.server.xp_rollup_interval_hours);
-    const TimeDuration every = TimeDuration::from_micros(static_cast<std::int64_t>(hours * 3600.0 * 1000000.0));
-    ctx.db[xp_rollup_run].insert(xp_rollup_run_row{0, ScheduleAt::interval(every)});
-}
-
 SPACETIMEDB_INIT(init, ReducerContext ctx) {
     if (cached_content() == nullptr) {
         return Err("embedded content does not load: " + content_error());
@@ -1692,25 +1775,30 @@ SPACETIMEDB_INIT(init, ReducerContext ctx) {
     return Ok();
 }
 
-// Sums every award older than server.xp_award_keep_days into its golfer's
-// rollup for that skill and month, and deletes it. Skill totals don't change.
+// Sums the oldest awards past their source's server.xp_award_keep_hours, at
+// most server.xp_rollup_batch_awards, into their golfer's rollup for that skill
+// and month, and deletes them; the rest wait for the next run. Skill totals
+// don't change.
 SPACETIMEDB_REDUCER(roll_up_xp, ReducerContext ctx, xp_rollup_run_row run) {
     static_cast<void>(run);
     if (ctx.sender() != ctx.database_identity()) {
         return Err(error_internal_only);
     }
-    const Timestamp cutoff = Timestamp::from_micros_since_epoch(
-        rollup_cutoff_micros(ctx.timestamp.micros_since_epoch(), cached_content()->tuning.server.xp_award_keep_days));
-    std::vector<rolled_award> expired;
-    std::vector<std::uint64_t> ids;
-    for (const xp_award_row& award : ctx.db[xp_award_at].filter(range_to(cutoff))) {
-        expired.push_back(rolled_award{award.golfer_id, award.skill_id, award.amount, award.at.micros_since_epoch()});
-        ids.push_back(award.id);
+    const server_tuning& server = cached_content()->tuning.server;
+    const std::int64_t now = ctx.timestamp.micros_since_epoch();
+    const Timestamp scan_to = Timestamp::from_micros_since_epoch(now - shortest_keep_micros(server.xp_award_keep_hours));
+    due_awards due(now, server.xp_award_keep_hours, static_cast<std::size_t>(server.xp_rollup_batch_awards));
+    for (const xp_award_row& award : ctx.db[xp_award_at].filter(range_to(scan_to))) {
+        due.offer(rolled_award{award.golfer_id, award.skill_id, award.amount, award.at.micros_since_epoch(), award.id,
+                               award.source});
+        if (due.full()) {
+            break;
+        }
     }
-    for (const std::uint64_t id : ids) {
-        ctx.db[xp_award_id].delete_by_key(id);
+    for (const rolled_award& award : due.taken()) {
+        ctx.db[xp_award_id].delete_by_key(award.id);
     }
-    for (const rollup_sum& sum : rolled_up(expired)) {
+    for (const rollup_sum& sum : rolled_up(due.taken())) {
         const std::string key = rollup_key(sum.golfer_id, sum.skill_id, sum.month);
         if (std::optional<xp_rollup_row> row = ctx.db[xp_rollup_key].find(key)) {
             row->amount += sum.amount;
@@ -1779,13 +1867,13 @@ SPACETIMEDB_CLIENT_CONNECTED(client_connected, ReducerContext ctx) {
     if (!login) {
         const player_row created =
             ctx.db[player].insert(player_row{0, "", "", false, ctx.timestamp, ctx.timestamp,
-                                             static_cast<std::uint8_t>(handedness::right), natural_shape_unset, 0});
+                                             static_cast<std::uint8_t>(handedness::right), natural_shape_unset, 0, ""});
         login = account_login_row{ctx.sender(), created.account_id, login_method_name(*method), ctx.timestamp};
         ctx.db[account_login].insert(*login);
     }
     start_session(ctx, login->account_id);
     permanent_golfer(ctx, login->account_id);
-    // A database made before the rollup existed gets its run here.
+    // Keeps the rollup's one run at the tuning's interval; a database kept across a republish may hold an older one.
     schedule_xp_rollup(ctx);
     schedule_lightning(ctx);
     return Ok();
@@ -1857,6 +1945,7 @@ SPACETIMEDB_REDUCER(claim_name, ReducerContext ctx, std::string name) {
     me.player->display_name = check.name;
     me.player->name_key = check.key;
     ctx.db[player_account_id].update(*me.player);
+    earn_stage_achievement(ctx, *me.player);
     return Ok();
 }
 
@@ -2239,6 +2328,9 @@ SPACETIMEDB_REDUCER(update_motion,
         if (moved.overturned && own_cart->condition == static_cast<std::uint8_t>(cart_condition::sunk)) {
             schedule_tow(ctx, account);
         }
+        if (moved.overturned && cart_tipped(static_cast<cart_condition>(own_cart->condition))) {
+            count_statistic(ctx, account, stat_carts_tipped, 1);
+        }
         index_motion(*own_cart);
         ctx.db[golf_cart_owner].update(*own_cart);
     }
@@ -2246,6 +2338,7 @@ SPACETIMEDB_REDUCER(update_motion,
     mover->server_time = ctx.timestamp;
     if (!course->course.rules.scored || me.member->round_started) {
         pay_movement(ctx, *mover, account, moved.walked_meters, moved.road_meters);
+        count_distance(ctx, *mover, moved.walked_meters, moved.driven_meters, false);
     }
     ctx.db[motion_state_account_id].update(*mover);
     const net_motion& shown = moved.shown;
@@ -2821,7 +2914,26 @@ SPACETIMEDB_REDUCER(take_club, ReducerContext ctx, std::uint64_t expected_room, 
 
 // My hand, natural shape (game/golfer.h) and favourite colour
 // (game/gear_paint.h) as a golfer, as my settings have them.
-SPACETIMEDB_REDUCER(set_golfer, ReducerContext ctx, std::uint8_t hand, std::uint8_t natural, std::uint8_t colour) {
+// My book turns to the rounds before `before_id` (0: the newest); my_history_page
+// returns `request_id` with them.
+SPACETIMEDB_REDUCER(open_round_history, ReducerContext ctx, std::uint64_t before_id, std::uint64_t request_id) {
+    caller_result me = caller(ctx);
+    if (!me.player) {
+        return Err(me.error);
+    }
+    const history_page_row page{me.player->account_id, before_id, request_id};
+    if (ctx.db[history_page_account_id].find(page.account_id)) {
+        ctx.db[history_page_account_id].update(page);
+    } else {
+        ctx.db[history_page].insert(page);
+    }
+    return Ok();
+}
+
+// My hand, natural shot, favourite colour and title (an earned achievement
+// that gives one, empty for none).
+SPACETIMEDB_REDUCER(set_golfer, ReducerContext ctx, std::uint8_t hand, std::uint8_t natural, std::uint8_t colour,
+                    std::string title) {
     caller_result me = caller(ctx);
     if (!me.player) {
         return Err(me.error);
@@ -2829,9 +2941,19 @@ SPACETIMEDB_REDUCER(set_golfer, ReducerContext ctx, std::uint8_t hand, std::uint
     if (!golfer_choice_valid(hand, natural, colour, cached_content()->favourite_colour_max)) {
         return Err(error_invalid_config);
     }
+    if (!title.empty()) {
+        std::vector<std::string> earned;
+        for (const achievement_row& row : ctx.db[achievement_account_id].filter(me.player->account_id)) {
+            earned.push_back(row.achievement_id);
+        }
+        if (!contains(earned_titles(cached_content()->achievements, earned), title)) {
+            return Err(error_title_not_earned);
+        }
+    }
     me.player->hand = hand;
     me.player->natural_shape = natural;
     me.player->favourite_colour = colour;
+    me.player->title = title;
     ctx.db[player_account_id].update(*me.player);
     return Ok();
 }
@@ -2975,8 +3097,7 @@ SPACETIMEDB_REDUCER(use_item, ReducerContext ctx, std::uint64_t expected_room, s
         const golfer_progress_row owner = permanent_golfer(ctx, account);
         const save_data before = load_progress(ctx, owner);
         store_progress(ctx, owner, before, award_xp(before, *item.use->xp_per_use, account_xp_effects(ctx, account)),
-                       award_event{award_source_item, "item:" + std::to_string(owner.golfer_id) + ":" + item_id + ":" +
-                                                          std::to_string(now)});
+                       award_event{award_source_item, item_award_key(owner.golfer_id, item_id, now)});
     }
     // The timed effects as effects_after_use leaves them, ended ones dropped.
     std::vector<active_effect> running;
@@ -3109,6 +3230,54 @@ SPACETIMEDB_VIEW(std::vector<golfer_skill_row>, my_skills, Public, ViewContext c
 
 SPACETIMEDB_VIEW(std::vector<completed_course_row>, my_completed_courses, Public, ViewContext ctx) {
     return viewer_rows<completed_course_row>(ctx, ctx.db[completed_course_golfer_id]);
+}
+
+SPACETIMEDB_VIEW(std::vector<golfer_statistic_row>, my_statistics, Public, ViewContext ctx) {
+    return viewer_rows<golfer_statistic_row>(ctx, ctx.db[golfer_statistic_golfer_id]);
+}
+
+SPACETIMEDB_VIEW(std::vector<golfer_course_row>, my_course_records, Public, ViewContext ctx) {
+    return viewer_rows<golfer_course_row>(ctx, ctx.db[golfer_course_golfer_id]);
+}
+
+// A page of the caller's round history, newest first: the
+// server.history_page_rounds rounds before the page the book asked for
+// (open_round_history), the newest until it asks.
+SPACETIMEDB_VIEW(std::vector<round_history_row>, my_round_history, Public, ViewContext ctx) {
+    std::vector<round_history_row> rows;
+    const std::optional<account_login_row> login = ctx.db[account_login_identity].find(ctx.sender());
+    const std::optional<golfer_progress_row> mine = viewer_golfer(ctx);
+    if (!login || !mine) {
+        return rows;
+    }
+    const std::optional<history_page_row> page = ctx.db[history_page_account_id].find(login->account_id);
+    const std::uint64_t before = page ? page->before_id : 0;
+    for (const round_history_row& row : ctx.db[round_history_golfer_id].filter(mine->golfer_id)) {
+        if (before == 0 || row.id < before) {
+            rows.push_back(row);
+        }
+    }
+    std::sort(rows.begin(), rows.end(), [](const round_history_row& a, const round_history_row& b) { return a.id > b.id; });
+    const std::size_t page_rounds = static_cast<std::size_t>(std::max(1, cached_content()->tuning.server.history_page_rounds));
+    rows.resize(std::min(rows.size(), page_rounds));
+    return rows;
+}
+
+// Which page my_round_history holds: the request it answers.
+SPACETIMEDB_VIEW(std::optional<history_page_row>, my_history_page, Public, ViewContext ctx) {
+    const std::optional<account_login_row> login = ctx.db[account_login_identity].find(ctx.sender());
+    return login ? ctx.db[history_page_account_id].find(login->account_id) : std::nullopt;
+}
+
+// The caller's achievements: the account's, whatever golfer it plays.
+SPACETIMEDB_VIEW(std::vector<achievement_row>, my_achievements, Public, ViewContext ctx) {
+    std::vector<achievement_row> rows;
+    if (const std::optional<account_login_row> login = ctx.db[account_login_identity].find(ctx.sender())) {
+        for (const achievement_row& row : ctx.db[achievement_account_id].filter(login->account_id)) {
+            rows.push_back(row);
+        }
+    }
+    return rows;
 }
 
 SPACETIMEDB_VIEW(std::vector<collected_row>, my_collected, Public, ViewContext ctx) {

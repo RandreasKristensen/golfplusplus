@@ -21,6 +21,7 @@
 #include "renderer/framebuffer.h"
 #include "renderer/gl_timer.h"
 #include "renderer/frustum.h"
+#include "renderer/rangefinder_overlay.h"
 #include "renderer/render_data.h"
 #include "renderer/shader.h"
 
@@ -30,9 +31,6 @@
 #include <glm/vec3.hpp>
 
 inline constexpr float eyepiece_mask_margin_pixels = 4.0f;
-
-// `proj` narrowed `magnification` times about the middle of the view.
-glm::mat4 zoomed_projection(const glm::mat4& proj, float magnification);
 
 class eyepiece_pass {
 public:

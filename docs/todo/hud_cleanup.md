@@ -1,4 +1,7 @@
-# HUD cleanup: a wristwatch for the time, a clearer bag sign, a quieter club UI
+# UI rework: the HUD, the menus and the prompts
+
+Parts 1-6 clean up the HUD: a wristwatch for the time, a clearer bag sign, a
+quieter club UI. Part 8 reworks the menus and prompts (owner, 2026-12-02).
 
 The owner wants less on-screen UI (`docs/ideas.md`: "Time would be a watch and
 an animation to look at it"; "clean up ui? the date and shit on the screen, the
@@ -17,7 +20,7 @@ implementers, one writer at a time; read-only reviewers alongside. Review every
 diff against AGENTS.md, run the checks, update the docs named in each part, and
 delete this file when built.
 
-Parts 1, 2, 4, 5, 6 and 7 are independent; none of them touch the protocol or
+Parts 1, 2, 4, 5, 6 and 8 are independent; none of them touch the protocol or
 the save. Part 3 depends on part 2 and follows part 6's pattern; it bumps
 `protocol_version` (bump last, after bringing the tree up to date with
 `main`, as other todos bump it too). Part 1 takes the time off the screen and
@@ -26,7 +29,8 @@ part 3 puts it on the wrist, so ship them together or 3 first.
 - Owns: `src/renderer/hud_overlay.cpp`, `hud_boxes.h`, `osd_overlay.*`,
   `vcr_overlay.*`, `src/core/vcr_frame.*`, `mode_label` in
   `src/core/render_frame.cpp`, `held_props.*`, the grip lines in
-  `remote_avatar_batch.cpp`, the new watch files.
+  `remote_avatar_batch.cpp`, the new watch files; for part 8
+  `src/core/startup_flow.*`, `src/renderer/menu_overlay.*`, `src/core/settings_menu.h`.
 - Shared: `assets/interface/text/en.json`, `styles.json`, `settings.json`,
   `render_data.h`, `effect_shelf_layout.h` (it keeps clear of the club label),
   `key_bindings.cpp`, `player.json`; for part 3 the server module, the
@@ -123,7 +127,7 @@ thick, steel, green digits on a black screen.
 figure (back), a bar on a line (ground). The owner finds them meaningless, and
 they sit among the effect squares.
 
-- Move the sign to the top-left corner, freed by part 7; lay it out from a
+- Move the sign to the top-left corner, empty since the stroke tally went; lay it out from a
   box in `hud_boxes.h` so nothing overlaps.
   Update `mode_label_box`'s comment and the effect shelf's room to the left.
 - One bag drawn the same way in all three, so the eye learns the bag first and
@@ -185,7 +189,7 @@ animation, seen alike by everyone"). Today it is broken by the held props:
 my can uses `camera_held_grip()` (`src/renderer/held_props.h`) while other
 players' figures type their own can and cigarette numbers
 (`remote_avatar_batch.cpp`, the `holder.grip` lines), so their can is the
-wrong way round and pours backwards (moved here from `picture_fixes.md`).
+wrong way round and pours backwards.
 
 - Give each held prop one grip and one timeline in the holder's frame, used by
   the first-person holder and the figure holder alike; a view supplies only
@@ -200,18 +204,85 @@ wrong way round and pours backwards (moved here from `picture_fixes.md`).
   in the holder's frame; for the can, the stream leaves the opening outward,
   projected through the camera (a wrong sign must fail).
 
-## 7. Take the stroke counter off the screen
+## 8. The menus and prompts
 
-**Today:** `draw_stroke_ticks` (`src/renderer/hud_overlay.cpp`) draws the
-hole's strokes top left as tally marks (a tall mark per ten, a short one per
-stroke). The owner wants it gone (2026-11-30): a golfer counts their own
-strokes, and the scorecard (Tab) shows them.
+The owner (2026-12-02): Esc should open a menu, not ask a question; menu and
+prompt UI is inconsistent and needs rules. Part 8 is a design first: write
+the rules and the menu layouts here, show the owner a rendered sheet of every
+screen at 360 lines, then build.
 
-- Delete `draw_stroke_ticks`, its call, and `render_data::stroke_count` if
-  nothing else reads it (the ball row's `stroke_count` in `net_types.h` is
-  game state and stays). Update `hud_boxes.h`'s comments that keep clear of
-  the ticks.
-- Docs: any rendering-rules or code-map line naming the ticks.
+**Problems today:**
+
+- **Esc asks a question.** On a course Esc opens `make_confirm_menu_render_data`
+  (`src/core/startup_flow.cpp`): the title `LEAVE THE ROUND?` over YES, NO,
+  SETTINGS, GIVE UP HOLE n, and online LEAVE GROUP and RETURN TO HUB. The title,
+  YES and NO and the last items are all about leaving, while a player pressing
+  Esc often only wants settings or the controls. NO means "resume", which it
+  never says.
+- **Two ways to give up a hole**: the HUD's `GIVE UP HOLE n? F YES ESC NO`
+  (`hud.give_up`) and the menu's tile.
+- **Settings are one long list** (`assets/interface/settings.json`): sound,
+  picture (field of view, fullscreen, scene resolution, tape wear), controls
+  (mouse speed), HUD (`interact_prompt`, `datestamp`) and golfer
+  (`handedness`, `natural_shape`, `favourite_colour`) mixed, found by typing to
+  search. `natural_shape` goes with `docs/todo/skills.md`, `datestamp` with
+  part 1.
+- **The main menu is a column of everything**: PLAY ONLINE, PLAY OFFLINE,
+  VISUAL TOUR, LINK ANOTHER LOGIN, SIGN OUT, HELP, SETTINGS, QUIT, with the
+  map credits as a long line at the bottom. HELP's hint says "SHOW CONTROLS"
+  but its title is CONTROLS.
+- **The visual tour is a player-facing entry** but is a look-tuning tool
+  (`src/core/visual_tour.h`, the F2 panel).
+- **No licences screen**: the credits line is the only attribution in game;
+  the launch todo's credits screen (`docs/todo/launch_todo.md`) needs one.
+- **Key hints have no one style**: menu footers say `ARROWS MOVE  ENTER SELECT
+  ESC BACK`, the settings `UP/DOWN MOVE  LEFT/RIGHT CHANGE`, the picker `W/S
+  CHOOSE  F TAKE  ESC CLOSE`, the give-up prompt `F YES   ESC NO` (three
+  spaces), the results `ENTER / SPACE / ESC`, the hub `PRESS R TO TRY AGAIN`
+  and `ENTER TO CHANGE`. Confirming is F in the world and Enter in menus; the
+  control icons (`src/renderer/control_icons.h`) are used in some places and
+  words in others.
+- **Esc means different things**: back, close, no, exit the game (the main
+  menu's footer `ESC EXIT`) and cancel.
+
+**Proposal:**
+
+- **Esc opens a pause menu**: RESUME (selected), SETTINGS, CONTROLS, GIVE UP
+  HOLE n (on a course with a ball in play), LEAVE GROUP and RETURN TO HUB
+  (online, when they apply), LEAVE ROUND. Only the leaving items ask, each
+  with its own question (`LEAVE THE ROUND?` YES/NO, focused on NO). Esc in
+  the pause menu resumes. The live world keeps ticking under it online, as
+  today (networking rules).
+- **Settings in sections**: Sound, Picture, Controls, HUD, Golfer, as tabs
+  or headed groups, search kept.
+- **The main menu** keeps the play choices and QUIT as words; SETTINGS,
+  CONTROLS and LICENCES become icons in a row (drawn by code, as the control
+  icons are), labelled when selected. Account items (LINK ANOTHER LOGIN, SIGN
+  OUT) move under one ACCOUNT item.
+- **The visual tour** is shown only with the god menu on (`GOLFPP_GOD`,
+  `--god`); `GOLFPP_TOUR` keeps working.
+- **A licences screen**: OpenStreetMap, elevation and library licences,
+  scrollable, from data.
+- **Rules for prompts and menus**, written into the rendering rules:
+  - One key-hint format everywhere: `KEY ACTION` pairs, two spaces apart, the
+    key as its control icon where one exists, in one text style.
+  - One confirm pattern: a question as the title, the safe answer first and
+    selected, the same keys (Enter or F to choose, Esc for the safe answer).
+  - Esc always goes back one step or closes; it never confirms anything and
+    never leaves the round or the game on its own.
+  - A menu title names the place (PAUSED, SETTINGS), never a question,
+    except in a confirm.
+  - Every menu screen has the same frame: title, optional subtitle, items,
+    footer hint; prompts in the world use one box and position.
+  - The text lives in `en.json` under one naming pattern
+    (`menu.<screen>.<item>`, `prompt.<what>`), and the hint strings are built
+    from the key bindings, not typed per screen.
+- **Tests**: Esc on a course opens the pause menu with RESUME selected and
+  never a question; Esc in it resumes; every footer and prompt string follows
+  the hint format (a test over `en.json`); the visual tour is absent without
+  god mode.
+- Docs: rendering rules (the prompt and menu rules), the gameplay rules' pause
+  menu line, the networking rules' pause menu lines, the code map's menu rows.
 
 ## Checks
 

@@ -1,5 +1,6 @@
 #include "doctest.h"
 
+#include "game/content_files.h"
 #include "game/play_area.h"
 #include "renderer/terrain_render_mesh.h"
 #include "renderer/water_batch.h"
@@ -8,7 +9,12 @@
 #include "test_support.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <optional>
+#include <string>
 
 namespace {
 // A long flat hole with `zones` on it, as the shipped tuning builds it.
@@ -179,43 +185,95 @@ TEST_CASE("a pond's fetch is nothing on its upwind shore and its width on the do
     CHECK(between >= std::min(east->fetch[0], east->fetch[1]) - 0.01f);
 }
 
-TEST_CASE("a pond's floor is the bank's grass at its edge, mud just inside it, and water on a map") {
+TEST_CASE("a pond's surface knows how far each point is from its shore, and the shader softens the reflection there") {
+    const glm::vec3 centre(0.0f, 0.0f, 150.0f);
+    const float radius = 12.0f;
+    const play_area area = flat_area({circle_zone(material_zone_type::water, centre, radius)});
+    const render_water water = build_render_water(area, 1);
+    REQUIRE(!water.triangles.empty());
+    float nearest = 1.0f;
+    float farthest = 0.0f;
+    for (const render_water_vertex& vertex : water.triangles) {
+        const float from_middle = glm::length(glm::vec2(vertex.position.x - centre.x, vertex.position.z - centre.z));
+        // The outline is a polygon round the circle: within a few centimetres of it.
+        CHECK(std::abs(vertex.shore - (radius - from_middle)) < 0.1f);
+        CHECK(vertex.shore >= 0.0f);
+        nearest = std::min(nearest, vertex.shore);
+        farthest = std::max(farthest, vertex.shore);
+    }
+    CHECK(nearest < 0.01f);
+    CHECK(farthest > 2.0f);
+    const std::optional<std::string> frag = read_text_file(std::filesystem::path(asset_root()) / "picture" / "shaders" / "water.frag");
+    REQUIRE(frag.has_value());
+    CHECK(frag->find("float shore = 1.0 - smoothstep(0.0, u_shore_soft, v_shore);") != std::string::npos);
+    CHECK(frag->find("float own = max(masked, shore);") != std::string::npos);
+}
+
+TEST_CASE("a pond's bed carries its depth under the pond's level, exact across each triangle, and the ground under it stays grass") {
     const glm::vec3 centre(0.0f, 0.0f, 150.0f);
     const play_area area = flat_area({circle_zone(material_zone_type::water, centre, 20.0f)});
     const ground_colors& colors = test_scene_colors().ground;
-    const render_static_mesh drawn = make_terrain_render_mesh({&area.ground}, 1U, colors, ground_light_bake{}, &area);
-    REQUIRE(drawn.vertices.size() == area.ground.vertices.size());
-    const auto mud = [&](const glm::vec3& color) {
-        return glm::length(color - colors.rough) / glm::length(colors.pond_bed - colors.rough);
-    };
-    bool any_floor = false;
-    for (std::size_t i = 0; i < drawn.vertices.size(); ++i) {
-        const terrain_vertex& vertex = area.ground.vertices[i];
-        if (vertex.material != terrain_material::water) {
-            CHECK(drawn.vertices[i].color() != colors.pond_bed);
-            continue;
-        }
-        CHECK(drawn.vertices[i].blades() == 0.0f);
-        // A hand's width down the bank, the floor is all mud.
-        if (area.water_levels[0] - vertex.position.y > 0.15f) {
-            CHECK(mud(drawn.vertices[i].color()) > 0.99f);
-        }
-        any_floor = true;
-    }
-    CHECK(any_floor);
-    // Its drawn shape keeps the bank's grass on the outline itself.
-    const render_static_mesh shape = make_terrain_render_mesh({&area.material_overlay}, 1U, colors, ground_light_bake{}, &area);
-    float edge_mud = 1.0f;
-    for (std::size_t i = 0; i < shape.vertices.size(); ++i) {
-        const glm::vec3& position = area.material_overlay.vertices[i].position;
-        if (zone_edge_distance(area.zones[0], position) < 0.001f) {
-            edge_mud = std::min(edge_mud, mud(shape.vertices[i].color()));
+    // The ground under the overlay: the bank's grass with no blades, so no mud
+    // shows past the outline on a triangle across it.
+    const render_static_mesh ground = make_terrain_render_mesh({&area.ground}, 1U, colors, ground_light_bake{}, nullptr);
+    REQUIRE(ground.vertices.size() == area.ground.vertices.size());
+    bool any_water = false;
+    for (std::size_t i = 0; i < ground.vertices.size(); ++i) {
+        CHECK(!ground.vertices[i].pond_bed());
+        if (area.ground.vertices[i].material == terrain_material::water) {
+            CHECK(ground.vertices[i].blades() == 0.0f);
+            CHECK(glm::length(ground.vertices[i].color() - colors.rough) < 0.01f);
+            any_water = true;
         }
     }
-    // Within the colour's byte steps.
-    CHECK(edge_mud < 0.05f);
-    // No pond given: it is drawn in its material's colour.
-    const render_static_mesh plain = make_terrain_render_mesh({&area.ground}, 1U, colors, ground_light_bake{}, nullptr);
-    CHECK(std::none_of(plain.vertices.begin(), plain.vertices.end(),
-                       [&](const render_terrain_vertex& vertex) { return vertex.color() == colors.pond_bed; }));
+    CHECK(any_water);
+    // The overlay's bed: every water vertex marked, its depth the pond's level
+    // less its height, so the depth the shader interpolates at any point of a
+    // triangle is that point's depth (the triangles are flat).
+    const render_static_mesh bed = make_terrain_render_mesh({&area.material_overlay}, 1U, colors, ground_light_bake{}, &area);
+    REQUIRE(bed.vertices.size() == area.material_overlay.vertices.size());
+    const float level = area.water_levels[0];
+    const float step = render_terrain_vertex::pond_depth_range / 255.0f;
+    float edge_depth = 1.0f;
+    int beds = 0;
+    for (std::size_t i = 0; i < bed.vertices.size(); ++i) {
+        const terrain_vertex& vertex = area.material_overlay.vertices[i];
+        if (vertex.material != terrain_material::water) { continue; }
+        REQUIRE(bed.vertices[i].pond_bed());
+        CHECK(bed.vertices[i].blades() == 0.0f);
+        CHECK(std::abs(bed.vertices[i].pond_depth() - std::clamp(level - vertex.position.y, 0.0f, render_terrain_vertex::pond_depth_range)) <= 0.5f * step + 1.0e-5f);
+        if (zone_edge_distance(area.zones[0], vertex.position) < 0.001f) { edge_depth = std::min(edge_depth, bed.vertices[i].pond_depth()); }
+        ++beds;
+    }
+    CHECK(beds > 0);
+    CHECK(edge_depth <= step);
+    for (std::size_t i = 0; i + 2 < bed.indices.size(); i += 3) {
+        const std::array<std::uint32_t, 3> corner{bed.indices[i], bed.indices[i + 1], bed.indices[i + 2]};
+        if (!bed.vertices[corner[0]].pond_bed()) { continue; }
+        glm::vec3 middle(0.0f);
+        float depth = 0.0f;
+        for (const std::uint32_t c : corner) {
+            REQUIRE(bed.vertices[c].pond_bed());
+            middle += bed.vertices[c].position / 3.0f;
+            depth += bed.vertices[c].pond_depth() / 3.0f;
+        }
+        if (level - middle.y < render_terrain_vertex::pond_depth_range) { CHECK(std::abs(depth - (level - middle.y)) <= step); }
+    }
+}
+
+TEST_CASE("the terrain shaders turn a bed's depth to mud as the vertex stores it") {
+    const std::optional<std::string> vert = read_text_file(std::filesystem::path(asset_root()) / "picture" / "shaders" / "terrain.vert");
+    const std::optional<std::string> frag = read_text_file(std::filesystem::path(asset_root()) / "picture" / "shaders" / "terrain.frag");
+    REQUIRE(vert.has_value());
+    REQUIRE(frag.has_value());
+    char range[64] = {};
+    std::snprintf(range, sizeof range, "const float pond_depth_range = %.1f;", static_cast<double>(render_terrain_vertex::pond_depth_range));
+    CHECK(vert->find(range) != std::string::npos);
+    CHECK(vert->find("bool bed = a_normal.w > 0.5;") != std::string::npos);
+    CHECK(frag->find("smoothstep(0.0, pond_bed_fade_meters, v_pond_depth)") != std::string::npos);
+    render_terrain_vertex v;
+    v.set_pond_depth(0.5f);
+    v.set_normal(glm::vec3(0.0f, 1.0f, 0.0f));
+    CHECK(v.pond_bed());
+    CHECK(!render_terrain_vertex{}.pond_bed());
 }

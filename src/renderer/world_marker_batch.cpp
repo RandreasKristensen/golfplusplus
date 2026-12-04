@@ -39,6 +39,8 @@ constexpr float flag_hang_radians = 0.35f;
 constexpr float flag_waves = 0.75f;
 constexpr float flag_phase_per_metre = 0.37f;
 constexpr float no_glow = 0.0f;
+// No pole is drawn, or shades, shorter than this.
+constexpr float least_pin_height = 0.1f;
 // A cup's hole: its round in this many sides; the cylinder that finds its
 // opening reaches this far over and under its centre, more than a green
 // rises or falls across a cup.
@@ -132,7 +134,7 @@ bool world_marker_batch::shown_in(const marker_part part, const marker_view view
     switch (part) {
     case marker_part::address_feet: return view == marker_view::scene || view == marker_view::zoom;
     case marker_part::my_figure: return view == marker_view::mirror || view == marker_view::sun_shadow;
-    case marker_part::poles: return view != marker_view::zoom;
+    case marker_part::poles: return view != marker_view::zoom && view != marker_view::sun_shadow;
     case marker_part::zoom_poles: return view == marker_view::zoom;
     case marker_part::flagsticks:
     case marker_part::avatars: return true;
@@ -390,6 +392,29 @@ float marker_height(const std::vector<float>* heights, const std::size_t index, 
 }
 }
 
+std::vector<shadow_flagstick> standing_flagsticks(const world_marker_scene& scene) {
+    const std::vector<glm::vec3> none;
+    const auto markers = [&none](const std::vector<glm::vec3>* positions) -> const std::vector<glm::vec3>& {
+        return positions != nullptr ? *positions : none;
+    };
+    const auto flag_out = [&](const glm::vec3& cup) {
+        const std::vector<glm::vec3>& out = markers(scene.flags_out);
+        return std::find(out.begin(), out.end(), cup) != out.end();
+    };
+    std::vector<shadow_flagstick> standing;
+    if (scene.show_hole && !flag_out(scene.pin_position)) {
+        standing.push_back(shadow_flagstick{scene.pin_position, std::max(least_pin_height, scene.pin_visual_height_meters)});
+    }
+    const std::vector<glm::vec3>& others = markers(scene.pin_markers);
+    for (std::size_t i = 0; i < others.size(); ++i) {
+        if (!flag_out(others[i])) {
+            standing.push_back(shadow_flagstick{
+                others[i], std::max(least_pin_height, marker_height(scene.pin_marker_heights, i, scene.pin_visual_height_meters))});
+        }
+    }
+    return standing;
+}
+
 float flagstick_draw_radius(const world_marker_scene& scene, const glm::vec3& position, const float height_meters,
                             const float pixel_per_meter) {
     // The farther end of the pole is the narrowest on screen.
@@ -401,7 +426,7 @@ float flagstick_draw_radius(const world_marker_scene& scene, const glm::vec3& po
 
 void append_pin_pole(world_marker_batch& batch, const glm::vec3& position, const float pin_visual_height_meters,
                      const marker_colors& colors, const glow_floors& glow, const float radius_meters) {
-    const float pin_height = std::max(0.1f, pin_visual_height_meters);
+    const float pin_height = std::max(least_pin_height, pin_visual_height_meters);
     batch.append_cylinder(glm::scale(glm::translate(glm::mat4(1), position),
                                     glm::vec3(radius_meters, pin_height, radius_meters)),
                           colors.pin_pole, glow.pin_pole, true);
@@ -416,7 +441,7 @@ void append_pin_flagstick(world_marker_batch& batch, const glm::vec3& position, 
 
 void append_pin_flag(world_marker_batch& batch, const glm::vec3& position, const float pin_visual_height_meters,
                      const marker_colors& colors, const glow_floors& glow, const flag_pose& flag) {
-    const float pin_height = std::max(0.1f, pin_visual_height_meters);
+    const float pin_height = std::max(least_pin_height, pin_visual_height_meters);
 
     // Hung from just under the pole's top, flying out from it at `angle`
     // from straight down, its fly end waving across the wind.
@@ -502,29 +527,11 @@ void build_world_marker_batch(world_marker_batch& batch, const world_marker_scen
     const marker_colors& marks = colors.markers;
     batch.clear();
 
-    const std::vector<glm::vec3> none;
-    const auto markers = [&none](const std::vector<glm::vec3>* positions) -> const std::vector<glm::vec3>& {
-        return positions != nullptr ? *positions : none;
-    };
-    const auto flag_out = [&](const glm::vec3& cup) {
-        const std::vector<glm::vec3>& out = markers(scene.flags_out);
-        return std::find(out.begin(), out.end(), cup) != out.end();
-    };
     if (!scene.cups_apart) {
         append_cups(batch, scene, colors);
     }
     batch.end_part(marker_part::cups);
-    // Every standing flagstick: the hole's, then the course's.
-    std::vector<std::pair<glm::vec3, float>> standing;
-    if (scene.show_hole && !flag_out(scene.pin_position)) {
-        standing.emplace_back(scene.pin_position, scene.pin_visual_height_meters);
-    }
-    const std::vector<glm::vec3>& others = markers(scene.pin_markers);
-    for (std::size_t i = 0; i < others.size(); ++i) {
-        if (!flag_out(others[i])) {
-            standing.emplace_back(others[i], marker_height(scene.pin_marker_heights, i, scene.pin_visual_height_meters));
-        }
-    }
+    const std::vector<shadow_flagstick> standing = standing_flagsticks(scene);
     for (const auto& [position, height] : standing) {
         append_pin_pole(batch, position, height, marks, colors.glow,
                         flagstick_draw_radius(scene, position, height, scene.pixel_per_meter));

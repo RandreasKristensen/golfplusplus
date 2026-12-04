@@ -177,6 +177,10 @@ TEST_CASE("the wind shows: flags stream out and flap faster, and more specks blo
     CHECK(gale.specks.center == glm::vec3(5.0f, 1.0f + fixture_palette().wind.speck_height, 5.0f));
     CHECK(gale.specks.size.y == 2.0f * fixture_palette().wind.speck_height);
     CHECK(gale.rain.count == 0);
+    // Both streaks fade out near the eye: smoothstep(0, 0, d) is undefined in GLSL.
+    CHECK(gale.specks.near_fade == fixture_palette().wind.speck_near_fade);
+    CHECK(gale.specks.near_fade > 0.0f);
+    CHECK(gale.rain.near_fade > 0.0f);
 }
 
 TEST_CASE("cloud cover dims the sun and its shadows and turns the light grey; rain darkens it further") {

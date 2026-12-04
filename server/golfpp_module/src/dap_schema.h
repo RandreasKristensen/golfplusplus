@@ -1,5 +1,16 @@
 #pragma once
-// SDK schema for the latest paired greeting; included in lib.cpp only.
+// SDK schema for dap offers and the latest paired greeting; included in lib.cpp only.
+struct dap_offer_row {
+    std::uint64_t asker;
+    std::uint64_t room_id;
+    std::uint64_t target;
+    std::int64_t expires_at;
+};
+SPACETIMEDB_STRUCT(dap_offer_row, asker, room_id, target, expires_at)
+SPACETIMEDB_TABLE(dap_offer_row, dap_offer, Public)
+FIELD_PrimaryKey(dap_offer, asker)
+FIELD_Index(dap_offer, room_id)
+FIELD_Index(dap_offer, target)
 struct dap_row {
     std::uint64_t id;
     std::uint64_t room_id;

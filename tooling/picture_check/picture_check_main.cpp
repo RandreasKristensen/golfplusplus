@@ -1,9 +1,12 @@
 // Rendered checks of the picture through the game's own shaders, on shipped
 // courses (tooling/picture_check/README.md). Exits 1 when any fails.
+#include "blip_sweep_check.h"
+#include "capture_replay_check.h"
 #include "check_support.h"
 #include "grass_check.h"
 #include "grass_horizon_check.h"
 #include "grass_motion_check.h"
+#include "grass_pond_check.h"
 #include "grass_tile_check.h"
 #include "water_check.h"
 #include "tree_check.h"
@@ -13,13 +16,17 @@
 #include "profile_check.h"
 #include "turf_review_check.h"
 #include "crowd_review_check.h"
+#include "dap_review_check.h"
+#include "pond_review_check.h"
 #include "eyepiece_check.h"
 #include "preset_check.h"
 #include "terrain_lod_check.h"
 
 #include "core/window.h"
+#include "game/content_files.h"
 #include "game/game_content.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -40,11 +47,18 @@ int main(const int argc, char** argv) {
     bool tiles_wanted = false;
     bool eyepiece_wanted = false;
     bool horizon_wanted = false;
+    bool ponds_wanted = false;
     bool presets_wanted = false;
     bool receivers_wanted = false;
     std::optional<std::string> turf_label;
     std::optional<std::string> crowd_label;
-    std::string crowd_against;
+    std::optional<std::string> dap_label;
+    std::optional<std::string> pond_label;
+    std::vector<std::filesystem::path> captures;
+    bool captures_wanted = false;
+    bool blip_sweep_wanted = false;
+    std::optional<int> only_hole;
+    std::string against;
     bool diagnose_wanted = false;
     bool tree_images_wanted = false;
     bool trees_wanted = false;
@@ -60,13 +74,30 @@ int main(const int argc, char** argv) {
         else if (argument == "--motion") { motion_wanted = true; }
         else if (argument.rfind("--turf=", 0) == 0) { turf_label = argument.substr(7); }
         else if (argument.rfind("--crowd=", 0) == 0) { crowd_label = argument.substr(8); }
-        else if (argument.rfind("--against=", 0) == 0) { crowd_against = argument.substr(10); }
+        else if (argument.rfind("--dap=", 0) == 0) { dap_label = argument.substr(6); }
+        else if (argument.rfind("--capture=", 0) == 0) {
+            captures.emplace_back(argument.substr(10));
+            captures_wanted = true;
+        } else if (argument == "--captures") {
+            captures_wanted = true;
+            const std::filesystem::path kept = std::filesystem::path(root).parent_path() / "tooling" / "picture_check" / "captures";
+            std::error_code listed;
+            for (const auto& entry : std::filesystem::directory_iterator(kept, listed)) {
+                if (entry.path().extension() == ".json") { captures.push_back(entry.path()); }
+            }
+            std::sort(captures.begin(), captures.end());
+        }
+        else if (argument == "--blip-sweep") { blip_sweep_wanted = true; }
+        else if (argument.rfind("--hole=", 0) == 0) { only_hole = std::stoi(argument.substr(7)); }
+        else if (argument.rfind("--pond-review=", 0) == 0) { pond_label = argument.substr(14); }
+        else if (argument.rfind("--against=", 0) == 0) { against = argument.substr(10); }
         else if (argument == "--diagnose") { diagnose_wanted = true; }
         else if (argument == "--tree-images") { tree_images_wanted = true; }
         else if (argument == "--trees") { trees_wanted = true; }
         else if (argument == "--tiles") { tiles_wanted = true; }
         else if (argument == "--eyepiece") { eyepiece_wanted = true; }
         else if (argument == "--horizon") { horizon_wanted = true; }
+        else if (argument == "--ponds") { ponds_wanted = true; }
         else if (argument == "--presets") { presets_wanted = true; }
         else if (argument == "--shadow-receivers") { receivers_wanted = true; grass_wanted = false; water_wanted = false; }
         else if (argument.rfind("--min-pixels=", 0) == 0) { motion_min_pixels = std::stof(argument.substr(13)); }
@@ -105,6 +136,30 @@ int main(const int argc, char** argv) {
         SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
         return horizon_ok;
     };
+    if (captures_wanted) {
+        // Every capture replays with no faulty pixel.
+        bool replayed = true;
+        for (const std::filesystem::path& file : captures) {
+            const std::optional<std::string> text = read_text_file(file);
+            const std::optional<json> value = text ? parse_json(*text) : std::nullopt;
+            const parsed<scene_capture> capture = value ? read_scene_capture(*value) : parsed<scene_capture>{std::nullopt, "not JSON"};
+            const auto course = capture.value ? std::find_if(content.content->courses.begin(), content.content->courses.end(),
+                                                             [&](const course_definition& c) { return c.id == capture.value->course; })
+                                              : content.content->courses.end();
+            if (course == content.content->courses.end()) {
+                std::fprintf(stderr, "%s: %s\n", file.string().c_str(), capture.value ? "no such course" : capture.error.c_str());
+                replayed = false;
+                continue;
+            }
+            const check_course loaded = load_check_course(*content.content, *course, *palette);
+            const capture_replay_result replay = replay_capture(loaded, *content.content, *palette, root, display.sdl_window(),
+                                                                *capture.value, file.stem().string(), out / "captures");
+            replayed = replay.ran && replay.non_finite == 0 && replay.over_smear == 0 && replayed;
+        }
+        display.shutdown();
+        std::printf("%s\n", replayed ? "all passed" : "FAILED (pictures in build/<preset>/picture_check/captures)");
+        return replayed ? 0 : 1;
+    }
     if (tree_images_wanted) {
         const bool images_ok = check_tree_images(*palette, root, tree_image_scope::full);
         display.shutdown();
@@ -117,7 +172,7 @@ int main(const int argc, char** argv) {
         display.shutdown();
         return trees_ok ? 0 : 1;
     }
-    bool passed = profile_wanted || receivers_wanted ||
+    bool passed = profile_wanted || receivers_wanted || ponds_wanted || pond_label || dap_label || blip_sweep_wanted ||
         (check_trees(*palette,root) && check_tree_seasons(*palette,content.content->tuning.trees,root) && check_tree_images(*palette,root,tree_image_scope::gate));
     for (const std::string& id : ids) {
         const course_definition* course = nullptr;
@@ -142,9 +197,15 @@ int main(const int argc, char** argv) {
             SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
             continue;
         }
+        if (dap_label) {
+            const std::filesystem::path review = std::filesystem::path(GOLFPP_BUILD_DIR) / "dap_review";
+            passed = run_dap_review(loaded, *content.content, *palette, root, display.sdl_window(), {*dap_label, review}) && passed;
+            SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
+            continue;
+        }
         if (crowd_label) {
             const std::filesystem::path review = std::filesystem::path(GOLFPP_BUILD_DIR) / "crowd_review";
-            passed = run_crowd_review(loaded, *content.content, *palette, root, display.sdl_window(), {*crowd_label, crowd_against, review}) && passed;
+            passed = run_crowd_review(loaded, *content.content, *palette, root, display.sdl_window(), {*crowd_label, against, review}) && passed;
             SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
             continue;
         }
@@ -154,6 +215,25 @@ int main(const int argc, char** argv) {
                         eyepiece.ran && eyepiece.failures == 0 ? "ok" : "FAILED");
             passed = eyepiece.ran && eyepiece.failures == 0 && passed;
             SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
+            continue;
+        }
+        if (blip_sweep_wanted) {
+            const std::filesystem::path found = std::filesystem::path(GOLFPP_BUILD_DIR) / "blip_sweep";
+            const blip_sweep_result sweep = run_blip_sweep(loaded, *course, *content.content, *palette, root, display.sdl_window(), found, only_hole);
+            std::printf("  blip sweep: %lld views, %d faulty%s\n", sweep.views, sweep.faulty, sweep.ran ? "" : " (cannot draw)");
+            passed = sweep.ran && sweep.faulty == 0 && passed;
+            SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
+            continue;
+        }
+        if (pond_label) {
+            const std::filesystem::path review = std::filesystem::path(GOLFPP_BUILD_DIR) / "pond_review" / id;
+            passed = run_pond_review(loaded, *content.content, *palette, root, display.sdl_window(), {*pond_label, against, review}) && passed;
+            SDL_SetWindowSize(display.sdl_window(), check_window_width, check_window_height);
+            continue;
+        }
+        if (ponds_wanted) {
+            const grass_check_result ponds = check_grass_pond_views(loaded, *palette, root, out / id);
+            passed = ponds.ran && ponds.wrong_pixels == 0 && passed;
             continue;
         }
         if (horizon_wanted) {

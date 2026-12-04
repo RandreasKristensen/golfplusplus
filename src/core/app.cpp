@@ -10,6 +10,7 @@
 #include "core/screenshot.h"
 #include "core/sky_frame.h"
 #include "core/tape_tracking.h"
+#include "core/titles.h"
 #include "core/vcr_frame.h"
 #include "game/asset_resolver.h"
 #include "game/boarding.h"
@@ -25,6 +26,7 @@
 #include "game/net_types.h"
 #include "game/picture_loader.h"
 #include "game/save_manager.h"
+#include "game/radio_playlist.h"
 #include "game/settings.h"
 #include "game/text_ids.h"
 #include "game/world_sounds.h"
@@ -153,6 +155,8 @@ std::string sound_for_event(const audio_event& event) {
         return sound_pa_boarding_call;
     case audio_event_type::bus_horn:
         return sound_bus_horn;
+    case audio_event_type::dap_slap:
+        return sound_dap_slap;
     }
     return {};
 }
@@ -268,6 +272,8 @@ bool app::init(const startup_options& options) {
         pref_directory.empty() ? std::filesystem::path(asset_root) / "saves" : std::filesystem::path(pref_directory);
     progress_saver_.path = save_file_path(save_root);
     settings_path_ = settings_file_path(save_root);
+    music_folder_ = music_folder_path(save_root);
+    menu_.music_folder = music_folder_.generic_u8string();
     if (!pref_directory.empty()) { grass_cache_dir_ = std::filesystem::path(pref_directory) / "cache" / "grass"; }
     const bool review_run = !screenshot_path_.empty() || !options.benchmark_directory.empty();
     menu_.settings = review_run ? settings_values{} : load_settings(settings_path_, content_.settings);
@@ -325,6 +331,7 @@ bool app::init(const startup_options& options) {
         audio_.init();
     }
     audio_.load_manifest(std::filesystem::path(asset_root) / sounds_path);
+    audio_.radio().set_folder(music_folder_);
     apply_settings(false);
     const bool on_course = menu_.flow == startup_flow::playing || menu_.flow == startup_flow::touring;
     audio_.start_ambience(on_course ? sound_ambience_course_day : sound_ambience_menu_vcr);
@@ -364,13 +371,30 @@ void app::return_to_menu() {
 #endif
     return_to_main_menu(menu_);
     reset_to_menu_backdrop();
+    stop_radio();
     audio_.set_loops({});
     audio_.start_ambience(sound_ambience_menu_vcr);
 }
 
-// The settings screen shows the golfer's own settings as they are kept with progress.
+// The settings screen shows the golfer's own settings as they are kept with
+// progress: the titles to choose from are the ones earned, NONE first.
 void app::show_golfer_settings() {
     menu_.settings[setting_natural_shape] = natural_shape_index(my_golfer(game_).natural);
+    const std::vector<std::string> titles = earned_titles(game_.achievements, active_progress(game_).achievements);
+    std::vector<std::string> shown{lookup_text(text_, text_menu_settings_title_none)};
+    for (const std::string& title : titles) {
+        shown.push_back(title_words(text_, game_.achievements, game_.course_names, title));
+    }
+    for (std::vector<setting_definition>* definitions : {&content_.settings, &catalog_.settings}) {
+        for (setting_definition& definition : *definitions) {
+            if (definition.id == setting_title) {
+                definition.max = static_cast<int>(titles.size());
+                definition.value_texts = shown;
+            }
+        }
+    }
+    const auto worn = std::find(titles.begin(), titles.end(), my_title(game_));
+    menu_.settings[setting_title] = worn != titles.end() ? static_cast<int>(worn - titles.begin()) + 1 : 0;
 }
 
 // Only the offline save is ever written: online progress lives on the server.
@@ -385,6 +409,12 @@ void app::apply_settings(const bool write) {
         setting_value(menu_.settings, *find_setting(content_.settings, setting_natural_shape)));
     if (write && natural != my_golfer(game_).natural) {
         record_natural_shape(game_, natural);
+    }
+    const std::vector<std::string> titles = earned_titles(game_.achievements, active_progress(game_).achievements);
+    const int worn = setting_value(menu_.settings, *find_setting(content_.settings, setting_title));
+    const std::string title = worn > 0 && worn <= static_cast<int>(titles.size()) ? titles[static_cast<std::size_t>(worn - 1)] : "";
+    if (write && title != my_title(game_)) {
+        record_title(game_, title);
     }
     audio_.set_levels(audio_levels_from_settings(menu_.settings, content_.settings));
     // load_game_content refuses settings without fullscreen.
@@ -406,6 +436,9 @@ void app::update_menu(const float dt, frame_profile* profile) {
     play_ui_sounds(audio_, result.sounds);
     if (result.settings_changed) {
         apply_settings(true);
+    }
+    if (result.settings_action == setting_action_open_music_folder) {
+        open_music_folder();
     }
     carry_out(result.requests);
     if (result.action == startup_action::start_course) {
@@ -473,6 +506,9 @@ void app::update_confirm_menu(frame_profile* profile) {
         play_ui_sounds(audio_, result.sounds);
         if (result.settings_changed) {
             apply_settings(true);
+        }
+        if (result.settings_action == setting_action_open_music_folder) {
+            open_music_folder();
         }
         if (result.leave_round) {
             return_to_menu();
@@ -653,6 +689,7 @@ void app::present_frame(render_data& data, frame_profile* profile) {
     }
 
     renderer_.render(data, text_);
+    if (god_.enabled && input_.key_f9.pressed) { capture_scene(data); }
     if (!screenshot_path_.empty() && ++frames_presented_ == screenshot_frame) {
         if (!save_screenshot(window_.sdl_window(), screenshot_path_, profile)) {
             SDL_Log("GOLFPP_SCREENSHOT: cannot write %s", screenshot_path_.string().c_str());

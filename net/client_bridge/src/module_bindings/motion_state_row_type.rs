@@ -30,6 +30,8 @@ pub struct MotionStateRow {
     pub walk_meters_this_hour: f32,
     pub cart_meters_this_hour: f32,
     pub step_time_ms: i64,
+    pub walked_uncounted: f32,
+    pub driven_uncounted: f32,
 }
 
 impl __sdk::InModule for MotionStateRow {
@@ -63,6 +65,8 @@ pub struct MotionStateRowCols {
     pub walk_meters_this_hour: __sdk::__query_builder::Col<MotionStateRow, f32>,
     pub cart_meters_this_hour: __sdk::__query_builder::Col<MotionStateRow, f32>,
     pub step_time_ms: __sdk::__query_builder::Col<MotionStateRow, i64>,
+    pub walked_uncounted: __sdk::__query_builder::Col<MotionStateRow, f32>,
+    pub driven_uncounted: __sdk::__query_builder::Col<MotionStateRow, f32>,
 }
 
 impl __sdk::__query_builder::HasCols for MotionStateRow {
@@ -107,6 +111,8 @@ impl __sdk::__query_builder::HasCols for MotionStateRow {
                 "cart_meters_this_hour",
             ),
             step_time_ms: __sdk::__query_builder::Col::new(table_name, "step_time_ms"),
+            walked_uncounted: __sdk::__query_builder::Col::new(table_name, "walked_uncounted"),
+            driven_uncounted: __sdk::__query_builder::Col::new(table_name, "driven_uncounted"),
         }
     }
 }

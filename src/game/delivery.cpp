@@ -33,15 +33,21 @@ delivery club_delivery(const club_definition& club, const shot_setup& setup, con
     return swing;
 }
 
+stance_slope stance_played(const stance_slope& stance, const lie_tuning& tuning) {
+    const float most = glm::radians(tuning.max_stance_degrees);
+    return stance_slope{tuning.stance_tilt_share * std::clamp(stance.ball_above_feet, -most, most),
+                        tuning.stance_tilt_share * std::clamp(stance.uphill, -most, most)};
+}
+
 delivery lie_delivery(const delivery& swing, const club_definition& club, const ball_on_lie& on, const float backswing,
                       const float ball_radius, const lie_tuning& tuning) {
     const club_spec& spec = club.spec;
     delivery out = swing;
-    const float tilt = on.stance.ball_above_feet;
+    const stance_slope played = stance_played(on.stance, tuning);
     const float lead_side = hand_sign(on.hand);
-    out.face += lead_side * det_atan2(det_sin(swing.dynamic_loft) * det_sin(tilt), det_cos(swing.dynamic_loft));
-    out.dynamic_loft += on.stance.uphill;
-    out.attack += on.stance.uphill;
+    out.face += lead_side * det_atan2(det_sin(swing.dynamic_loft) * det_sin(played.ball_above_feet), det_cos(swing.dynamic_loft));
+    out.dynamic_loft += played.uphill;
+    out.attack += played.uphill;
     // A ball lying in water is played as from soaked rough.
     const bool heavy = on.lie == ball_lie::heavy_rough;
     if (heavy || on.lie == ball_lie::rough || on.lie == ball_lie::water) {
@@ -57,7 +63,7 @@ delivery lie_delivery(const delivery& swing, const club_definition& club, const 
 
 lie_contact lie_contact_for(const ball_on_lie& on, const lie_tuning& tuning) {
     lie_contact contact;
-    contact.ground_slope = on.stance.uphill;
+    contact.ground_slope = stance_played(on.stance, tuning).uphill;
     float wetness = clamp01(on.wetness);
     switch (on.lie) {
     case ball_lie::tee:

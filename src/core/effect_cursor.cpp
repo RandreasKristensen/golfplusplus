@@ -11,9 +11,10 @@ namespace {
 constexpr int frames_to_settle = 2;
 }
 
-bool wants_effect_cursor(const game_state& game, const bool right_held) {
-    return right_held && game.mode == game_mode::walking && on_foot(game) &&
-        play_frame_for(game, false, false).screen == play_screen::round;
+bool wants_effect_cursor(const game_state& game, const bool right_held, const bool book_open) {
+    const bool seated = game.ride && !game.ride->step;
+    return right_held && game.mode == game_mode::walking &&
+        (book_open || ((on_foot(game) || seated) && play_frame_for(game, false, false).screen == play_screen::round));
 }
 
 effect_cursor_state next_effect_cursor(const effect_cursor_state& previous, const bool wants) {

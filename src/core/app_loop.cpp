@@ -26,10 +26,33 @@ void app::update_round(const float dt, frame_profile* profile) {
         : handedness::right;
     game_.favourite_colour = static_cast<std::uint8_t>(
         setting_value(menu_.settings, *find_setting(content_.settings, setting_favourite_colour)));
-    // Right held on foot frees the cursor over the effect shelf; its counts never turn the look.
-    effect_cursor_ = next_effect_cursor(effect_cursor_, wants_effect_cursor(game_, input_.mouse_right.is_down));
-    advance_game(game_input_from_keys(god_.open ? without_god_menu_keys(input_) : input_,
-                                      look_blocked(effect_cursor_) ? 0.0f : mouse_look_radians(), game_.tuning.setup), dt, profile);
+    game_.tracer_colour = static_cast<std::uint8_t>(
+        setting_value(menu_.settings, *find_setting(content_.settings, setting_tracer_colour)));
+    // Right held on foot, in a seat or with the book open frees the cursor over the effect shelf, the radio and
+    // the book; its counts never turn the look.
+    effect_cursor_ = next_effect_cursor(effect_cursor_, wants_effect_cursor(game_, input_.mouse_right.is_down, book_.open));
+    std::optional<glm::vec2> cursor;
+    if (effect_cursor_.freed) {
+        int width = 1;
+        int height = 1;
+        SDL_GetWindowSize(window_.sdl_window(), &width, &height);
+        cursor = mouse_clip_position(input_, width, height);
+    }
+    book_contents book;
+    if (book_.open || book_.openness > 0.0f || input_.key_k.pressed) {
+        book = make_book(game_, book_sources{text_, content_.skills, game_.course_names});
+    }
+    if (update_book(book_, input_, cursor, game_, book, dt)) {
+        audio_.play(sound_book_page);
+    }
+    // Both hands hold the open book: the mouse's buttons are its.
+    input_state played = god_.open ? without_god_menu_keys(input_) : input_;
+    if (book_.open) {
+        played.mouse_left = {};
+        played.mouse_right = {};
+    }
+    advance_game(game_input_from_keys(played, look_blocked(effect_cursor_) ? 0.0f : mouse_look_radians(), game_.tuning.setup), dt,
+                 profile);
     set_mouse_captured(window_.sdl_window(), !benchmark_ && !effect_cursor_.freed);
     set_text_input_enabled(window_.sdl_window(), false);
     if (game_.save_requested) {
@@ -43,12 +66,9 @@ void app::update_round(const float dt, frame_profile* profile) {
     }
 
     render_data data = make_frame(dt, false, profile, benchmark_ ? benchmark_->camera() : std::nullopt);
-    if (effect_cursor_.freed) {
-        int width = 1;
-        int height = 1;
-        SDL_GetWindowSize(window_.sdl_window(), &width, &height);
-        data.effect_cursor = mouse_clip_position(input_, width, height);
-    }
+    data.book = book_render(book_, book, cursor);
+    data.effect_cursor = cursor;
+    update_radio(data, dt);
     play_game_audio();
     present_frame(data, profile);
 }
@@ -121,6 +141,7 @@ void app::run(const frame_profile_sink& sink) {
                     breach.ack, breach.refusal.c_str());
         }
         game_.motion_sync.reports.clear();
+        audio_.radio().update();
         if (profile) {
             profile->frame_ms = static_cast<float>((SDL_GetPerformanceCounter() - counter) * 1000.0 / counter_frequency);
             profile->memory = sample_process_memory();

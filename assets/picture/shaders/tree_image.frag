@@ -74,7 +74,9 @@ void main() {
     // tree_bake.frag's leaf share and how far out: twigs and bark are shaded alike, bark at the surface.
     float kind = code.x > 0.5 ? 1.0 : 0.5;
     float depth = 1.0 - code.y;
-    vec3 n = normalize(stored.rgb / cover * 2.0 - 1.0) / v_scale;
+    // A barely covered texel's 8-bit normal can round to exactly none; it faces the eye.
+    vec3 stored_normal = stored.rgb / cover * 2.0 - 1.0;
+    vec3 n = (dot(stored_normal, stored_normal) > 1.0e-6 ? normalize(stored_normal) : toward) / v_scale;
     n = normalize(vec3(v_turn.x * n.x - v_turn.y * n.z, n.y, v_turn.y * n.x + v_turn.x * n.z));
     vec3 p = (point - v_plane) * v_scale;
     vec3 world = v_world + vec3(v_turn.x * p.x - v_turn.y * p.z, p.y, v_turn.y * p.x + v_turn.x * p.z);
